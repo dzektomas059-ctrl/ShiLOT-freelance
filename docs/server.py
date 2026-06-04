@@ -9,6 +9,14 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'DENY')
         self.send_header('Referrer-Policy', 'strict-origin-when-cross-origin')
+        self.send_header('Content-Security-Policy',
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "connect-src 'self' https://*.supabase.co wss://*.supabase.co; "
+            "img-src 'self' data: https://*.supabase.co; "
+            "frame-ancestors 'none'"
+        )
         SimpleHTTPRequestHandler.end_headers(self)
 
     def guess_type(self, path):
