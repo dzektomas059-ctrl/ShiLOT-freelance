@@ -3,11 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy"
-  content="default-src 'self';
-           script-src 'self' 'unsafe-inline';
-           style-src 'self' 'unsafe-inline';
-           connect-src 'self' https://*.supabase.co wss://*.supabase.co;
-           img-src 'self' data: https://*.supabase.co;">
+  content="
+    default-src 'self';
+    script-src 'self' 'unsafe-inline' 'unsafe-eval'
+               https://unpkg.com
+               https://cdn.jsdelivr.net;
+    style-src 'self' 'unsafe-inline'
+              https://fonts.googleapis.com;
+    font-src 'self'
+             https://fonts.gstatic.com;
+    connect-src 'self'
+                https://*.supabase.co
+                wss://*.supabase.co;
+    img-src 'self' data:
+            https://*.supabase.co
+            https://*.githubusercontent.com;
+    frame-ancestors 'none'
+  ">
 <title>MiniLIT — фриланс-маркетплейс</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
