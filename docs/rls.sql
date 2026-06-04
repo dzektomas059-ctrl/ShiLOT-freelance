@@ -131,7 +131,12 @@ create policy "own delete portfolio" on portfolio for delete using (auth.uid() =
 -- proposals: freelancer creates; both parties read; freelancer updates/withdraws
 alter table proposals enable row level security;
 
-create policy "public read proposals" on proposals for select using (true);
+-- Только автор отклика (freelancer_id) и заказчик задачи могут читать proposal
+create policy "members read proposals" on proposals for select
+  using (
+    auth.uid() = freelancer_id
+    or auth.uid() in (select client_id from jobs where id = task_id)
+  );
 
 create policy "own insert proposal" on proposals for insert with check (
   auth.uid() = freelancer_id and
