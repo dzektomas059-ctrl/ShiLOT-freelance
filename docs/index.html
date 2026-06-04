@@ -3915,7 +3915,7 @@ case 'admin-complaints': html = viewAdminComplaints(); break;
     $('#googleLoginBtn').onclick = () => {
       sb.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: 'https://dzektomas059-ctrl.github.io/minilit-freelance/' }
+        options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
       });
     };
     $('#loginForm').addEventListener('submit', async e => {
@@ -4060,7 +4060,7 @@ case 'admin-complaints': html = viewAdminComplaints(); break;
     $('#googleRegisterBtn').onclick = () => {
       sb.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: 'https://dzektomas059-ctrl.github.io/minilit-freelance/' }
+        options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
       });
     };
     const picker = $('[data-role-picker]');
