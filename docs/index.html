@@ -2049,6 +2049,8 @@ const fromOrder = o => o && ({
       users: [], tasks: [], responses: [], services: [], orders: [],
       chats: [], messages: [], reviews: [], proposals: [], portfolio: [], session: null,
       ready: false, unread: 0, notifUnread: 0, notifications: [], bookmarks: [],
+      pages: { jobs: 0, proposals: 0, users: 0 },
+      hasMore: { jobs: true, proposals: true, users: true },
     },
     _channels: [],
     _pendingRender: null,
@@ -2161,19 +2163,19 @@ const fromOrder = o => o && ({
     },
     async fetchAll(){
             const [p, j, s, a, o, c, m, r, pr, pf, nn, bk, tp] = await Promise.all([
-        sb.from('public_profiles').select('*'),
-        sb.from('jobs').select('*').order('created_at', { ascending: false }),
-        sb.from('services').select('*').order('created_at', { ascending: false }),
-        sb.from('applications').select('*').order('created_at', { ascending: false }),
-        sb.from('orders').select('*').order('created_at', { ascending: false }),
-        sb.from('chats').select('*').order('last_at', { ascending: false }),
-        sb.from('messages').select('*').order('created_at', { ascending: true }),
-        sb.from('reviews').select('*').order('created_at', { ascending: false }),
-        sb.from('proposals').select('*').order('created_at', { ascending: false }),
-        sb.from('portfolio').select('*').order('created_at', { ascending: false }),
+        sb.from('public_profiles').select('*').range(0, 49),
+        sb.from('jobs').select('*').order('created_at', { ascending: false }).range(0, 49),
+        sb.from('services').select('*').order('created_at', { ascending: false }).limit(100),
+        sb.from('applications').select('*').order('created_at', { ascending: false }).limit(100),
+        sb.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
+        sb.from('chats').select('*').order('last_at', { ascending: false }).limit(100),
+        sb.from('messages').select('*').order('created_at', { ascending: true }).limit(100),
+        sb.from('reviews').select('*').order('created_at', { ascending: false }).limit(100),
+        sb.from('proposals').select('*').order('created_at', { ascending: false }).range(0, 49),
+        sb.from('portfolio').select('*').order('created_at', { ascending: false }).limit(100),
         sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50),
-        sb.from('bookmarks').select('*'),
-        sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false }),
+        sb.from('bookmarks').select('*').limit(100),
+        sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false }).limit(100),
       ]);
       this.state.users    = (p.data||[]).map(fromProfile);
       this.state.tasks    = (j.data||[]).map(fromJob);
@@ -2190,6 +2192,29 @@ const fromOrder = o => o && ({
       this.state.bookmarks = (bk?.data||[]).map(fromBookmark);
       this._tavernProjects = (tp?.data||[]).map(fromTavernProject);
       if (pf.error) console.warn('portfolio table error:', pf.error.message);
+    },
+    /* ===== load more (pagination for top-3) ===== */
+    async loadMore(table){
+      const cfg = {
+        jobs:      { sb: 'jobs',            state: 'tasks',     mapper: fromJob,      order: ['created_at', false] },
+        proposals: { sb: 'proposals',       state: 'proposals', mapper: fromProposal, order: ['created_at', false] },
+        users:     { sb: 'public_profiles', state: 'users',     mapper: fromProfile,  order: null },
+      }[table];
+      if (!cfg){ toast('Unknown table: ' + table, 'error'); return; }
+      const page = (this.state.pages[table] || 0) + 1;
+      const from = page * 50;
+      const to = from + 49;
+      let q = sb.from(cfg.sb).select('*').range(from, to);
+      if (cfg.order) q = q.order(cfg.order[0], { ascending: cfg.order[1] });
+      const { data, error } = await q;
+      if (error){ toast('Ошибка загрузки: ' + error.message, 'error'); return; }
+      if (!data || data.length === 0){
+        this.state.hasMore[table] = false;
+        return;
+      }
+      this.state[cfg.state].push(...data.map(cfg.mapper));
+      this.state.pages[table] = page;
+      if (data.length < 50) this.state.hasMore[table] = false;
     },
     /* ===== auth ===== */
     me(){
@@ -4560,6 +4585,7 @@ case 'admin-complaints': html = viewAdminComplaints(); break;
       </div>
       <div class="muted small" style="margin:6px 2px 14px">Найдено: <b>${tasks.length}</b></div>
       <div class="stagger-list">${tasks.length ? tasks.map(t => taskCard(t, myResponses.has(t.id), !!(me && me.id === t.clientId))).join('') : emptyState('Подходящих заданий не нашлось. Попробуйте сменить фильтры.')}</div>
+      ${App.state.hasMore.jobs ? `<div style="text-align:center;margin-top:16px"><button class="btn-outline" onclick="App.loadMore('jobs').then(()=>render())">Загрузить ещё задания</button></div>` : ''}
     </div>`;
   }
   function viewMyTasks(){
@@ -4979,6 +5005,7 @@ case 'admin-complaints': html = viewAdminComplaints(); break;
       </div>
       <div class="muted small" style="margin:6px 2px 14px">Найдено: <b>${freelancers.length}</b></div>
       <div class="stagger-list">${freelancers.length ? freelancers.map(freelancerCard).join('') : emptyState('Фрилансеры не найдены. Попробуйте изменить параметры поиска.')}</div>
+      ${App.state.hasMore.users ? `<div style="text-align:center;margin-top:16px"><button class="btn-outline" onclick="App.loadMore('users').then(()=>render())">Загрузить ещё фрилансеров</button></div>` : ''}
     </div>`;
   }
   function freelancerCard(u){
