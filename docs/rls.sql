@@ -23,7 +23,7 @@ end $$;
 -- public read profiles (non-sensitive fields only via view)
 create view public_profiles as
 select id, name, role, bio, avatar_url, cover_url, specialization, rating, reviews_count,
-       orders_done, orders_total, last_seen, notif_prefs, created_at
+       orders_done, orders_total, last_seen, notif_prefs, created_at, activity_status
 from profiles;
 create policy "public read profiles" on profiles for select using (true);
 create policy "public read jobs"     on jobs     for select using (true);

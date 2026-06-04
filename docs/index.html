@@ -2032,7 +2032,7 @@ const fromOrder = o => o && ({
       },1000);
     }
   }
-  function changeUserStatus(status){
+  async function changeUserStatus(status){
     const dot = document.querySelector('.status-indicator-dot');
     const label = document.querySelector('.status-text-label');
     if(dot){ dot.className='status-indicator-dot';
@@ -2041,9 +2041,17 @@ const fromOrder = o => o && ({
       else if(status==='dota'){ dot.classList.add('status-dota'); if(label) label.textContent='В игре (Dota 2)'; }
     }
     localStorage.setItem('user_activity_status', status);
-    const uid = App.me()?.id;
-    if(uid){ sb.from('profiles').update({ activity_status: status }).eq('id', uid).then(); }
+    const me = App.me();
+    if(!me) return;
+    me.activity_status = status;
     incrementQuestProgress('changeStatus');
+    const { error } = await sb.from('profiles').update({ activity_status: status }).eq('id', me.id);
+    if (error){
+      console.error('changeUserStatus failed:', error.message, error);
+      toast('Не удалось сохранить статус: ' + error.message, 'error');
+      return;
+    }
+    render();
   }
   function updateCategoryCounters(){
     try {

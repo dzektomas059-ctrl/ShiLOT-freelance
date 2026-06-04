@@ -30,6 +30,7 @@ create table profiles (
   is_admin boolean not null default false,
   notif_prefs jsonb default '{"order":true,"proposal":true,"message":true,"review":true,"system":true}'::jsonb,
   banned boolean not null default false,
+  activity_status text default 'free' check (activity_status in ('free','busy','dota')),
   created_at timestamptz default now()
 );
 

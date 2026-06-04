@@ -300,6 +300,12 @@ BEGIN
   ) THEN
     ALTER TABLE profiles ADD COLUMN banned boolean not null default false;
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'profiles' AND column_name = 'activity_status'
+  ) THEN
+    ALTER TABLE profiles ADD COLUMN activity_status text DEFAULT 'free' CHECK (activity_status IN ('free','busy','dota'));
+  END IF;
 END $$;
 
 -- ============================================================
@@ -800,7 +806,7 @@ CREATE TRIGGER trg_escrow_release
 -- Публичное view для профилей (без sensitive полей)
 CREATE OR REPLACE VIEW public_profiles AS
 SELECT id, name, role, bio, avatar_url, cover_url, specialization, rating, reviews_count,
-       orders_done, orders_total, last_seen, notif_prefs, created_at
+       orders_done, orders_total, last_seen, notif_prefs, created_at, activity_status
 FROM profiles;
 
 -- Добавляем orders в realtime
