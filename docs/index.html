@@ -2893,15 +2893,25 @@ async sendMessage(chatId, senderId, text, imageUrl, fileName, fileType){
       const imgs = Array.isArray(image_urls) ? image_urls.filter(Boolean)
         : (image_url ? [image_url] : []);
       const cover = imgs[0] || image_url || '';
-      const { data, error } = await sb.from('portfolio')
-        .insert({
-          user_id: me.id, title, description,
-          image_url: cover,
-          image_urls: imgs,
-          project_url,
-        })
+      const basePayload = { user_id: me.id, title, description, project_url };
+      // 1) Пытаемся вставить с image_urls (Фаза 12: multi-image)
+      let attempt = await sb.from('portfolio')
+        .insert({ ...basePayload, image_url: cover, image_urls: imgs })
         .select()
         .single();
+      // 2) Fallback: если колонки image_urls ещё нет (миграция не применена) — пишем только image_url
+      if (attempt.error && /image_urls.*schema cache|column.*image_urls/i.test(attempt.error.message || '')){
+        console.warn('addPortfolio: image_urls column missing, falling back to image_url. Apply docs/fix_portfolio_images.sql to enable multi-image.');
+        attempt = await sb.from('portfolio')
+          .insert({ ...basePayload, image_url: cover })
+          .select()
+          .single();
+        if (!attempt.error){
+          // пометим в localStorage, чтобы UI мог подсказать про миграцию
+          try { localStorage.setItem('portfolio_migration_pending', '1'); } catch(_){}
+        }
+      }
+      const { data, error } = attempt;
       if (error) throw error;
       const mapped = fromPortfolio(data);
       this.state.portfolio.unshift(mapped);
