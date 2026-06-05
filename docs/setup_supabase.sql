@@ -631,6 +631,44 @@ BEGIN
   END IF;
 END $$;
 
+-- Фаза 11: авто-закрытие заказов после сдачи работы фрилансером
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='delivered_at') THEN
+    ALTER TABLE orders ADD COLUMN delivered_at timestamptz;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='auto_close_days') THEN
+    ALTER TABLE orders ADD COLUMN auto_close_days int DEFAULT 3;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='auto_close_at') THEN
+    ALTER TABLE orders ADD COLUMN auto_close_at timestamptz;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='closed_at') THEN
+    ALTER TABLE orders ADD COLUMN closed_at timestamptz;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='orders' AND column_name='dispute_opened_at') THEN
+    ALTER TABLE orders ADD COLUMN dispute_opened_at timestamptz;
+  END IF;
+END $$;
+
+-- CHECK constraint на auto_close_days
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint c
+    JOIN pg_class t ON c.conrelid = t.oid
+    WHERE t.relname = 'orders' AND c.conname = 'orders_auto_close_days_check'
+  ) THEN
+    ALTER TABLE orders ADD CONSTRAINT orders_auto_close_days_check
+      CHECK (auto_close_days IS NULL OR auto_close_days BETWEEN 1 AND 30);
+  END IF;
+END $$;
+
+-- Индекс для быстрого поиска просроченных заказов
+CREATE INDEX IF NOT EXISTS idx_orders_auto_close
+  ON orders (auto_close_at)
+  WHERE status = 'waiting_for_approval';
+
 -- Обновляем статус orders — добавляем 'disputed'
 -- (существующий check constraint нужно пересоздать)
 DO $$

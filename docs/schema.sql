@@ -78,9 +78,20 @@ create table orders (
   payment_proof text,
   escrow_amount int default 0,
   dispute_reason text,
+  -- auto-close: freelancer presses "Сдал работу" → status=waiting_for_approval
+  -- and a 3-day timer starts. If client doesn't act, status moves to completed.
+  delivered_at timestamptz,
+  auto_close_days int default 3 check (auto_close_days between 1 and 30),
+  auto_close_at timestamptz,
+  closed_at timestamptz,
+  dispute_opened_at timestamptz,
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
+
+create index if not exists idx_orders_auto_close
+  on orders (auto_close_at)
+  where status = 'waiting_for_approval';
 
 create table chats (
   id uuid primary key default gen_random_uuid(),

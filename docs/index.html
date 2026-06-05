@@ -1733,6 +1733,11 @@ const fromOrder = o => o && ({
     paymentProof:o.payment_proof||'',
     escrowAmount:Number(o.escrow_amount||0),
     disputeReason:o.dispute_reason||'',
+    deliveredAt: o.delivered_at ? Date.parse(o.delivered_at) : 0,
+    autoCloseDays: o.auto_close_days != null ? Number(o.auto_close_days) : 3,
+    autoCloseAt: o.auto_close_at ? Date.parse(o.auto_close_at) : 0,
+    closedAt: o.closed_at ? Date.parse(o.closed_at) : 0,
+    disputeOpenedAt: o.dispute_opened_at ? Date.parse(o.dispute_opened_at) : 0,
     createdAt: o.created_at ? Date.parse(o.created_at) : 0,
     updatedAt: o.updated_at ? Date.parse(o.updated_at) : 0,
   });
@@ -2143,6 +2148,12 @@ const fromOrder = o => o && ({
           }
         }
         setInterval(() => { if (this.state.session) this.touchOnline(); }, 60_000);
+        /* Фаза 11: периодически подбираем просроченные заказы */
+        const runAutoClose = () => { if (this.state.session) this.processExpiredOrders(); };
+        if (this.state.session) setTimeout(runAutoClose, 3000);
+        setInterval(runAutoClose, 5 * 60_000);
+        /* Фаза 11: обновляем обратный отсчёт в баннерах каждую минуту */
+        setInterval(() => { try { refreshAutoCloseBanners(); } catch(_){} }, 60_000);
         this.state.ready = true;
       } catch(e){
         console.warn('Backend unavailable, showing demo:', e.message);
@@ -2498,6 +2509,12 @@ async setOrderStatus(id, status, paymentProof, disputeReason){
       const updateData = { status, updated_at: new Date().toISOString() };
       if (status === 'paid' && paymentProof) updateData.payment_proof = paymentProof;
       if (status === 'disputed' && disputeReason) updateData.dispute_reason = disputeReason;
+      // Фаза 11: при выходе из 'waiting_for_approval' отключаем таймер авто-закрытия
+      if (oldOrder.status === 'waiting_for_approval' && status !== 'waiting_for_approval') {
+        updateData.auto_close_at = null;
+        if (status === 'completed' || status === 'cancelled') updateData.closed_at = new Date().toISOString();
+        if (status === 'disputed') updateData.dispute_opened_at = new Date().toISOString();
+      }
       try {
         const { data, error } = await sb.from('orders')
           .update(updateData).eq('id', id).select().single();
@@ -2527,6 +2544,104 @@ async setOrderStatus(id, status, paymentProof, disputeReason){
       } catch(e){
         console.error('setOrderStatus error:', e);
         return false;
+      }
+    },
+    /* === Фаза 11: авто-закрытие заказов === */
+    async markOrderDone(orderId){
+      const me = this.me(); if (!me) return false;
+      const o = this.order(orderId); if (!o) return false;
+      if (o.freelancerId !== me.id){ toast('Только исполнитель может сдать работу','error'); return false; }
+      if (o.status !== 'in_progress' && o.status !== 'waiting_for_approval'){
+        toast('Сдать работу можно только для активного заказа','error'); return false;
+      }
+      const days = Math.max(1, Math.min(30, Number(o.autoCloseDays || 3)));
+      const now = new Date();
+      const autoCloseAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+      const patch = {
+        status: 'waiting_for_approval',
+        delivered_at: now.toISOString(),
+        auto_close_at: autoCloseAt.toISOString(),
+        auto_close_days: days,
+        updated_at: now.toISOString(),
+      };
+      try {
+        const { data, error } = await sb.from('orders').update(patch).eq('id', orderId).select().single();
+        if (error){
+          console.error('markOrderDone error:', error);
+          toast('Не удалось сдать работу: ' + (error.message||'ошибка БД'), 'error');
+          return false;
+        }
+        const order = fromOrder(data);
+        upsertById(this.state.orders, order);
+        // уведомление клиенту
+        this.createNotification(order.clientId, 'order',
+          'Исполнитель сдал работу',
+          `Заказ «${order.title}» ожидает вашей проверки. Авто-закрытие через ${days} дн.`,
+          { orderId: order.id },
+          '#me?tab=orders');
+        const client = this.user(order.clientId);
+        if (client && client.email){
+          this.sendEmail(client.email,
+            `Исполнитель сдал работу — MiniLIT`,
+            `<h2>Работа по заказу сдана</h2>
+             <p>Заказ <strong>${esc(order.title)}</strong> ожидает вашей проверки.</p>
+             <p>Авто-закрытие через <strong>${days} дн.</strong> — примите работу или откройте спор.</p>
+             <p><a href="${location.origin}${location.pathname}#me?tab=orders">Проверить заказ</a></p>`);
+        }
+        toast(`Работа сдана. Авто-закрытие через ${days} дн.`, 'success');
+        return true;
+      } catch(e){
+        console.error('markOrderDone exception:', e);
+        toast('Не удалось сдать работу','error');
+        return false;
+      }
+    },
+    async processExpiredOrders(){
+      if (!this.state.session) return 0;
+      const me = this.me();
+      // Берём id только тех заказов, что в нашем state и реально просрочены
+      const candidateIds = this.state.orders
+        .filter(o => o.status === 'waiting_for_approval' && o.autoCloseAt && o.autoCloseAt < Date.now())
+        .map(o => o.id);
+      if (!candidateIds.length) return 0;
+      try {
+        const now = new Date().toISOString();
+        // RLS пропустит только свои заказы (клиент/фрилансер)
+        const { data, error } = await sb.from('orders')
+          .update({
+            status: 'completed',
+            closed_at: now,
+            auto_close_at: null,
+            updated_at: now,
+          })
+          .in('id', candidateIds)
+          .eq('status', 'waiting_for_approval')
+          .select();
+        if (error){
+          console.warn('processExpiredOrders error:', error);
+          return 0;
+        }
+        const closed = (data || []).map(fromOrder);
+        if (!closed.length) return 0;
+        closed.forEach(o => upsertById(this.state.orders, o));
+        // уведомления
+        for (const o of closed){
+          const otherId = me && me.id === o.clientId ? o.freelancerId : o.clientId;
+          this.createNotification(otherId, 'order',
+            '⚡ Заказ авто-закрыт',
+            `Заказ «${o.title}» автоматически завершён: клиент не подтвердил в течение ${o.autoCloseDays || 3} дн.`,
+            { orderId: o.id },
+            '#me?tab=orders');
+        }
+        if (closed.length === 1){
+          toast('⚡ 1 заказ авто-закрыт','info');
+        } else {
+          toast(`⚡ ${closed.length} заказов авто-закрыто`,'info');
+        }
+        return closed.length;
+      } catch(e){
+        console.warn('processExpiredOrders exception:', e);
+        return 0;
       }
     },
     async ensureChat(a, b, ctx={}){
@@ -5192,7 +5307,60 @@ case 'admin-complaints': html = viewAdminComplaints(); break;
       </div>
     </div>`;
   }
-function meOrders(orders, me){
+/* === Фаза 11: баннер авто-закрытия заказа === */
+  function autoCloseBannerHTML(o, isFree){
+    if (o.status !== 'waiting_for_approval' || !o.autoCloseAt) return '';
+    const now = Date.now();
+    const ms = o.autoCloseAt - now;
+    const total = (o.autoCloseDays || 3) * 24 * 60 * 60 * 1000;
+    const elapsed = Math.max(0, total - Math.max(0, ms));
+    const pct = Math.min(100, Math.max(0, Math.round((elapsed / total) * 100)));
+    const overdue = ms <= 0;
+    const color = overdue ? '#dc2626' : (pct >= 80 ? '#ea580c' : (pct >= 50 ? '#d97706' : '#16a34a'));
+    const text = overdue ? '⏳ Авто-закрытие выполняется…' : formatCountdown(ms);
+    const remaining = overdue ? '' : `до авто-закрытия`;
+    const hint = isFree
+      ? `Клиент должен принять работу${overdue ? ' (время вышло)' : ' до ' + fmtDateTime(o.autoCloseAt)}, иначе заказ закроется автоматически и деньги переведутся вам.`
+      : `Если не примете работу${overdue ? ' (время вышло)' : ' до ' + fmtDateTime(o.autoCloseAt)}, заказ закроется автоматически в пользу исполнителя. Можно открыть спор.`;
+    return `
+      <div class="auto-close-banner" data-deadline="${o.autoCloseAt}" style="margin-top:8px;padding:10px 12px;border-radius:8px;background:${overdue?'#fee2e2':'#fffbeb'};border:1px solid ${overdue?'#fecaca':'#fde68a'};font-size:13px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong style="color:${color}">⚡ ${text} ${remaining}</strong>
+          <span class="auto-close-banner-meta" style="color:${color};font-size:12px">${overdue ? 'проверяем…' : pct + '%'}</span>
+        </div>
+        <div style="height:6px;background:#fde68a;border-radius:3px;margin-top:6px;overflow:hidden">
+          <div class="auto-close-bar" style="width:${pct}%;height:100%;background:${color};transition:width .3s"></div>
+        </div>
+        <div class="small" style="margin-top:6px;color:#92400e">${esc(hint)}</div>
+      </div>`;
+  }
+  function formatCountdown(ms){
+    if (ms <= 0) return 'менее 1 мин';
+    const totalMin = Math.floor(ms / 60000);
+    const d = Math.floor(totalMin / (60 * 24));
+    const h = Math.floor((totalMin % (60 * 24)) / 60);
+    const m = totalMin % 60;
+    if (d > 0) return `${d} д ${h} ч`;
+    if (h > 0) return `${h} ч ${m} мин`;
+    return `${m} мин`;
+  }
+  function refreshAutoCloseBanners(){
+    $$ && $$('.auto-close-banner').forEach(b => {
+      const deadline = Number(b.dataset.deadline);
+      if (!deadline) return;
+      const ms = deadline - Date.now();
+      const text = b.querySelector('strong');
+      const meta = b.querySelector('.auto-close-banner-meta');
+      if (text){
+        const isOver = ms <= 0;
+        text.textContent = isOver ? '⏳ Авто-закрытие выполняется…' : formatCountdown(ms) + ' до авто-закрытия';
+      }
+      if (meta){
+        const days = Math.max(1, Math.round((deadline - Date.now() + 1000) / (24*60*60*1000)));
+      }
+    });
+  }
+  function meOrders(orders, me){
     if (!orders.length) return emptyState('Заказов пока нет');
     const statusLabels = {
       pending_payment:'Ожидает оплаты', paid:'Оплачено (эскроу)',
@@ -5214,7 +5382,7 @@ function meOrders(orders, me){
       const hasReview = r => r.orderId === o.id && r.reviewerId === me.id;
       const canPay = !isFree && o.status === 'pending_payment';
       const canStart = isFree && o.status === 'paid';
-      const canDeliver = isFree && o.status === 'in_progress';
+      const canDeliver = isFree && (o.status === 'in_progress' || o.status === 'waiting_for_approval');
       const canApprove = !isFree && o.status === 'waiting_for_approval';
       const canDispute = o.status === 'paid' || o.status === 'in_progress' || o.status === 'waiting_for_approval';
       const canCancel = o.status !== 'completed' && o.status !== 'cancelled' && o.status !== 'disputed';
@@ -5229,6 +5397,9 @@ function meOrders(orders, me){
       const [bg, fg] = (statusColor[o.status]||'#e6e9ee,#1f2937').split(',');
       const escrowBadge = o.escrowAmount > 0 && o.status !== 'completed' && o.status !== 'cancelled'
         ? `<span class="chip" style="background:#dbeafe;color:#1d4ed8;font-size:11px">🛡️ Эскроу ${fmtMoney(o.escrowAmount)}</span>` : '';
+      const autoClosedBadge = o.closedAt && o.status === 'completed'
+        ? `<span class="chip" style="background:#fef3c7;color:#92400e;font-size:11px">⚡ Авто-закрыт</span>` : '';
+      const deliverLabel = o.status === 'waiting_for_approval' ? '🔁 Сдать заново' : '📤 Сдал работу';
       return `
         <div class="list-card" style="margin-bottom:10px">
           ${aviHTML(other)}
@@ -5237,10 +5408,12 @@ function meOrders(orders, me){
             <div class="meta">
               <span class="card-badge" style="background:${bg};color:${fg}">${statusLabels[o.status]||o.status}</span>
               ${escrowBadge}
+              ${autoClosedBadge}
               <span>${isFree?'Заказчик':'Исполнитель'}: <b>${esc(other?other.name:'—')}</b></span>
               <span>${fmtDateTime(o.createdAt)}</span>
             </div>
             <div class="muted small" style="margin-top:4px">${statusHints[o.status]||''}</div>
+            ${autoCloseBannerHTML(o, isFree)}
             ${o.disputeReason ? `<div class="small" style="margin-top:4px;color:#b45309">⚠ Причина спора: ${esc(o.disputeReason)}</div>` : ''}
             <div class="time-tracking small muted" data-order="${o.id}" style="margin-top:4px;font-size:11px"></div>
             ${App.state.reviews.filter(r=>r.orderId===o.id).map(r=>`<span>★ ${r.rating}</span>`).join('')}
@@ -5250,13 +5423,13 @@ function meOrders(orders, me){
             <div class="row" style="gap:6px">
               ${canPay   ? `<button class="btn-primary btn-sm" data-pay="${o.id}">💳 Оплатить</button>`:''}
               ${canStart  ? `<button class="btn-primary btn-sm" data-status="${o.id}|in_progress">✅ Принять в работу</button>`:''}
-              ${canDeliver ? `<button class="btn-primary btn-sm" data-status="${o.id}|waiting_for_approval">📤 Сдал работу</button>`:''}
+              ${canDeliver ? `<button class="btn-primary btn-sm" data-deliver="${o.id}">${deliverLabel}</button>`:''}
               ${canApprove ? `<button class="btn-primary btn-sm" data-status="${o.id}|completed">✔ Принять и завершить</button>`:''}
               ${canDispute ? `<button class="btn-outline btn-sm" data-dispute="${o.id}" style="color:#b45309;border-color:#b45309">⚠ Оспорить</button>` : ''}
               ${canReviewFl ? `<button class="btn-primary btn-sm" data-review="${o.id}|freelancer">Оставить отзыв</button>`:''}
               ${canReviewClient ? `<button class="btn-outline btn-sm" data-review="${o.id}|client">Оценить заказчика</button>`:''}
               ${o.chatId || true ? `<button class="btn-outline btn-sm" data-msg-user="${other.id}">💬 Чат</button>` : ''}
-              ${(canStart || canDeliver || o.status === 'in_progress') && isFree ? `<button class="btn-outline btn-sm timer-btn" data-timer="${o.id}" data-running="${localStorage.getItem('timer_'+o.id) ? '1' : '0'}">${localStorage.getItem('timer_'+o.id) ? '⏹ Стоп' : '⏱ Старт'}</button>` : ''}
+              ${(canStart || canDeliver || o.status === 'in_progress' || o.status === 'waiting_for_approval') && isFree ? `<button class="btn-outline btn-sm timer-btn" data-timer="${o.id}" data-running="${localStorage.getItem('timer_'+o.id) ? '1' : '0'}">${localStorage.getItem('timer_'+o.id) ? '⏹ Стоп' : '⏱ Старт'}</button>` : ''}
             </div>
           </div>
         </div>`;
@@ -6572,6 +6745,13 @@ function viewAdminComplaints(){
       $$('[data-status]').forEach(b => b.onclick = async () => {
         const [id,status] = b.dataset.status.split('|');
         if (await App.setOrderStatus(id, status)){ toast('Статус обновлён','success'); render(); }
+      });
+      /* Фаза 11: фрилансер нажал «Сдал работу» → markOrderDone (с таймером авто-закрытия) */
+      $$('[data-deliver]').forEach(b => b.onclick = async () => {
+        const id = b.dataset.deliver;
+        b.disabled = true;
+        try { if (await App.markOrderDone(id)) render(); }
+        finally { b.disabled = false; }
       });
       $$('[data-review]').forEach(b => b.onclick = () => { const [id, role] = b.dataset.review.split('|'); openReviewForm(id, role || 'freelancer'); });
       $$('[data-msg-user]').forEach(b => b.onclick = () => openChatWith(b.dataset.msgUser));
