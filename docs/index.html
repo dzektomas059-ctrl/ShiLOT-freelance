@@ -4332,7 +4332,6 @@ case 'admin-complaints': html = viewAdminComplaints(); break;
       + '<div class="cta-group hero-cta">'
       + '<a class="btn-primary btn-lg" href="#exchange" data-link>Найти задание</a>'
       + '<a class="btn-outline btn-lg" href="#services" data-link>Посмотреть услуги</a>'
-      + (isGuest ? '<a class="btn-outline btn-lg" href="#register" data-link>Создать аккаунт</a>' : '')
       + '</div></div></section>'
       /* === STATS === */
       + '<section class="landing-section landing-stats"><div class="container"><div class="stats-grid">'
@@ -4380,8 +4379,8 @@ case 'admin-complaints': html = viewAdminComplaints(); break;
       /* === FINAL CTA === */
       + '<section class="landing-section final-cta"><div class="container"><div class="final-cta-inner reveal">'
       + '<h2>Готов начать?</h2>'
-      + '<p>Присоединяйся к сообществу фрилансеров и заказчиков. Первый шаг — регистрация.</p>'
-      + (isGuest ? '<a class="btn-primary" href="#register" data-link>Создать аккаунт →</a>' : '<a class="btn-primary" href="#exchange" data-link>К заданиям →</a>')
+      + '<p>Присоединяйся к сообществу фрилансеров и заказчиков.</p>'
+      + (isGuest ? '' : '<a class="btn-primary" href="#exchange" data-link>К заданиям →</a>')
       + '</div></div></section>'
       + '</div>';
     const tasksBlock = tasks.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Свежие задания</h2><a class="btn-ghost" href="#exchange" data-link>Все задания →</a></div><div class="stagger-list">' + tasks.map(t => taskCard(t, false, !!(me && me.id === t.clientId))).join('') + '</div>' : '';
