@@ -140,6 +140,7 @@ CREATE INDEX IF NOT EXISTS idx_proposals_freelancer ON proposals (freelancer_id)
 ALTER TABLE proposals enable row level security;
 
 DROP POLICY IF EXISTS "public read proposals" ON proposals;
+DROP POLICY IF EXISTS "members read proposals" ON proposals;
 CREATE POLICY "members read proposals" ON proposals FOR SELECT
   USING (
     auth.uid() = freelancer_id
@@ -568,6 +569,7 @@ CREATE INDEX IF NOT EXISTS idx_tavern_proposals_freelancer ON tavern_proposals (
 ALTER TABLE tavern_proposals ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "tavern_proposals: select all" ON tavern_proposals;
+DROP POLICY IF EXISTS "tavern_proposals: members read" ON tavern_proposals;
 CREATE POLICY "tavern_proposals: members read" ON tavern_proposals
   FOR SELECT
   USING (
