@@ -157,6 +157,7 @@ create table portfolio (
   title text not null,
   description text,
   image_url text,
+  image_urls jsonb default '[]'::jsonb,
   project_url text,
   created_at timestamptz default now()
 );

@@ -1374,17 +1374,22 @@ html{scroll-behavior:smooth}
 /* category bar / guilds */
 
 .profile-actions{display:flex;gap:10px;padding:16px 20px;border-top:1px solid var(--line);margin-top:0}
-/* portfolio grid */
+/* portfolio grid — Фаза 12: masonry через CSS columns */
 .portfolio-section{margin-top:24px}
 .portfolio-section h2{margin:0 0 14px;font-size:18px;font-weight:600}
-.portfolio-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
-.portfolio-item{background:#fff;border-radius:10px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:transform .2s,box-shadow .2s}
+.portfolio-grid{column-count:3;column-gap:16px}
+.portfolio-item{display:inline-block;width:100%;margin:0 0 16px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:transform .2s,box-shadow .2s;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;vertical-align:top}
 .portfolio-item:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
-.portfolio-item img{width:100%;height:200px;object-fit:cover}
+.portfolio-item img{width:100%;height:auto;display:block;background:#e6e9ee}
 .portfolio-item .p-info{padding:12px}
 .portfolio-item .p-title{font-weight:600;font-size:15px;margin:0 0 4px}
-.portfolio-item .p-desc{color:var(--gray);font-size:13px;margin:0}
+.portfolio-item .p-desc{color:var(--gray);font-size:13px;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .portfolio-item .p-actions{display:flex;gap:8px;margin-top:8px}
+.portfolio-item .p-count{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.65);color:#fff;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:600;backdrop-filter:blur(4px)}
+.portfolio-item .p-cover{position:relative}
+.portfolio-item .p-add-more{position:absolute;bottom:0;right:0;background:rgba(0,0,0,.65);color:#fff;padding:6px 10px;border-radius:8px 0 0 0;font-size:12px;font-weight:600}
+@media (max-width:900px){.portfolio-grid{column-count:2;column-gap:12px}}
+@media (max-width:560px){.portfolio-grid{column-count:1}}
 /* dark theme portfolio fix */
 [data-theme="dark"] .portfolio-item,
 [data-theme="dark"] [class*="portfolio-card"]{
@@ -1403,6 +1408,34 @@ html{scroll-behavior:smooth}
 [data-theme="dark"] .portfolio-item button[onclick*="delete"]:hover,
 [data-theme="dark"] .portfolio-item .delete-portfolio-btn:hover{background:#ef4444 !important;color:#fff !important;border-color:#ef4444 !important;box-shadow:0 0 12px rgba(239,68,68,.3)}
 .portfolio-empty{text-align:center;padding:40px 20px;color:var(--gray)}
+
+/* ===== Лайтбокс (Фаза 12) ===== */
+.lightbox-bg{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:20px;animation:fadeIn .18s ease}
+.lightbox-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%;position:relative;overflow:hidden}
+.lightbox-img{max-width:95vw;max-height:80vh;object-fit:contain;border-radius:6px;box-shadow:0 8px 40px rgba(0,0,0,.6);background:#000;transition:opacity .2s}
+.lightbox-counter{position:absolute;top:14px;left:14px;color:#fff;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:20px;font-size:13px;font-weight:600;backdrop-filter:blur(6px)}
+.lightbox-close{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:none;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s}
+.lightbox-close:hover{background:rgba(239,68,68,.85)}
+.lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:none;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,transform .2s}
+.lightbox-nav:hover{background:rgba(0,0,0,.85);transform:translateY(-50%) scale(1.08)}
+.lightbox-nav.prev{left:14px}
+.lightbox-nav.next{right:14px}
+.lightbox-nav:disabled{opacity:.3;cursor:default;pointer-events:none}
+.lightbox-meta{margin-top:14px;color:#fff;text-align:center;max-width:720px}
+.lightbox-meta .lb-title{font-size:17px;font-weight:600;margin:0 0 4px}
+.lightbox-meta .lb-desc{font-size:14px;color:#cbd5e1;margin:0;line-height:1.5}
+.lightbox-thumbs{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.lightbox-thumbs img{width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer;opacity:.5;transition:opacity .2s,outline .2s;border:2px solid transparent}
+.lightbox-thumbs img.active{opacity:1;outline:2px solid #1DBF73;border-color:#1DBF73}
+.lightbox-thumbs img:hover{opacity:.9}
+@media (max-width:560px){
+  .lightbox-nav{width:38px;height:38px;font-size:20px}
+  .lightbox-nav.prev{left:6px}
+  .lightbox-nav.next{right:6px}
+  .lightbox-close{width:36px;height:36px;font-size:20px;top:8px;right:8px}
+  .lightbox-counter{top:8px;left:8px;font-size:12px;padding:4px 9px}
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 /* ===== Таверна ===== */
 .tavern-layout{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:start}
 .tavern-sidebar{background:var(--card-bg);border-radius:10px;padding:16px;box-shadow:var(--shadow);position:sticky;top:80px}
@@ -1638,6 +1671,7 @@ html{scroll-behavior:smooth}
   <div><b>Установите MiniLIT:</b> нажмите <b>Поделиться</b> → <b>«На экран „Домой"»</b>.</div>
 </div>
 <div id="modalRoot"></div>
+<div id="lightboxRoot"></div>
 <div id="toastWrap" class="toast-wrap"></div>
 <script>
 /* ===========================================================
@@ -1727,6 +1761,16 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
     message:a.message||'', status:a.status||'pending',
     createdAt: a.created_at ? Date.parse(a.created_at) : 0,
   });
+  /* Фаза 12: portfolio mapper (snake_case → camelCase + image_urls array) */
+  const fromPortfolio = p => p && {
+    id: p.id, userId: p.user_id, title: p.title || '',
+    description: p.description || '',
+    imageUrl: p.image_url || '',
+    imageUrls: Array.isArray(p.image_urls) ? p.image_urls.filter(Boolean)
+      : (p.image_url ? [p.image_url] : []),
+    projectUrl: p.project_url || '',
+    createdAt: p.created_at ? Date.parse(p.created_at) : 0,
+  };
 const fromOrder = o => o && ({
     id:o.id, serviceId:o.service_id, clientId:o.client_id, freelancerId:o.freelancer_id,
     status:o.status||'pending_payment', price:Number(o.price||0), title:o.title||'',
@@ -2217,7 +2261,7 @@ const fromOrder = o => o && ({
       this.state.messages = (m.data||[]).map(fromMessage);
       this.state.reviews  = (r.data||[]).map(fromReview);
       this.state.proposals= (pr.data||[]).map(fromProposal);
-      this.state.portfolio= (pf.data||[]);
+      this.state.portfolio= (pf.data||[]).map(fromPortfolio);
       this.state.notifications = (nn?.data||[]).map(fromNotification);
       this.state.notifUnread = this.state.notifications.filter(nt => !nt.read).length;
       this.state.bookmarks = (bk?.data||[]).map(fromBookmark);
@@ -2844,14 +2888,24 @@ async sendMessage(chatId, senderId, text, imageUrl, fileName, fileType){
     },
         async uploadAvatar(file){ return this.uploadFile('avatars', 'avatar_url', file); },
         async uploadCover(file){ return this.uploadFile('covers', 'cover_url', file); },
-    async addPortfolio({ title, description, image_url, project_url }){
+    async addPortfolio({ title, description, image_url, image_urls, project_url }){
       const me = this.me(); if (!me) throw new Error('Войдите в аккаунт');
+      const imgs = Array.isArray(image_urls) ? image_urls.filter(Boolean)
+        : (image_url ? [image_url] : []);
+      const cover = imgs[0] || image_url || '';
       const { data, error } = await sb.from('portfolio')
-        .insert({ user_id: me.id, title, description, image_url, project_url })
+        .insert({
+          user_id: me.id, title, description,
+          image_url: cover,
+          image_urls: imgs,
+          project_url,
+        })
         .select()
         .single();
       if (error) throw error;
-      return data;
+      const mapped = fromPortfolio(data);
+      this.state.portfolio.unshift(mapped);
+      return mapped;
     },
     async deletePortfolio(portfolioId){
       const { error } = await sb.from('portfolio').delete().eq('id', portfolioId);
@@ -2867,7 +2921,7 @@ async sendMessage(chatId, senderId, text, imageUrl, fileName, fileType){
       return data;
     },
     portfolioFor(userId){
-      return this.state.portfolio.filter(p => p.user_id === userId);
+      return this.state.portfolio.filter(p => p.userId === userId);
     },
     async touchOnline(){
       const me = this.me(); if (!me) return;
@@ -3747,6 +3801,133 @@ async sendMessage(chatId, senderId, text, imageUrl, fileName, fileType){
     document.body.classList.remove('modal-open');
   }
   function escClose(e){ if (e.key === 'Escape') closeModal(); }
+
+  /* === Фаза 12: лайтбокс для портфолио (мульти-изображение, клавиатура, тач) === */
+  let _lb = null;  // состояние активного лайтбокса
+  function openLightbox(images, startIndex, meta){
+    if (!images || !images.length) return;
+    if (typeof startIndex !== 'number' || startIndex < 0 || startIndex >= images.length) startIndex = 0;
+    const root = $('#lightboxRoot');
+    root.innerHTML = `
+      <div class="lightbox-bg" role="dialog" aria-modal="true" aria-label="${esc(meta?.title || 'Просмотр изображения')}">
+        <button class="lightbox-close" data-lb="close" aria-label="Закрыть">×</button>
+        ${images.length > 1 ? `<span class="lightbox-counter" data-lb="counter">${startIndex+1} / ${images.length}</span>` : ''}
+        <div class="lightbox-stage">
+          <button class="lightbox-nav prev" data-lb="prev" aria-label="Предыдущее" ${images.length<2?'disabled':''}>‹</button>
+          <img class="lightbox-img" data-lb="img" src="${esc(images[startIndex])}" alt="${esc(meta?.title || '')}">
+          <button class="lightbox-nav next" data-lb="next" aria-label="Следующее" ${images.length<2?'disabled':''}>›</button>
+        </div>
+        <div class="lightbox-meta">
+          ${meta?.title ? `<h3 class="lb-title">${esc(meta.title)}</h3>` : ''}
+          ${meta?.description ? `<p class="lb-desc">${esc(meta.description)}</p>` : ''}
+          ${meta?.projectUrl ? `<p style="margin-top:8px"><a href="${esc(meta.projectUrl)}" target="_blank" rel="noopener" style="color:#1DBF73">🔗 Открыть проект</a></p>` : ''}
+          ${images.length > 1 ? `<div class="lightbox-thumbs">${images.map((u, i) => `<img src="${esc(u)}" data-lb-thumb="${i}" class="${i===startIndex?'active':''}" loading="lazy" alt="">`).join('')}</div>` : ''}
+        </div>
+      </div>`;
+    _lb = { images, index: startIndex, meta: meta || {}, root };
+
+    const navigate = (delta) => {
+      if (!_lb) return;
+      const next = (_lb.index + delta + _lb.images.length) % _lb.images.length;
+      setLbIndex(next);
+    };
+    const setLbIndex = (i) => {
+      if (!_lb) return;
+      _lb.index = i;
+      const imgEl = root.querySelector('[data-lb="img"]');
+      if (imgEl){
+        imgEl.style.opacity = '0';
+        const preload = new Image();
+        preload.onload = () => {
+          imgEl.src = _lb.images[i];
+          imgEl.style.opacity = '1';
+        };
+        preload.onerror = () => {
+          imgEl.src = _lb.images[i];
+          imgEl.style.opacity = '1';
+          toast('Не удалось загрузить изображение','error');
+        };
+        preload.src = _lb.images[i];
+      }
+      const counter = root.querySelector('[data-lb="counter"]');
+      if (counter) counter.textContent = `${i+1} / ${_lb.images.length}`;
+      root.querySelectorAll('[data-lb-thumb]').forEach(t => {
+        t.classList.toggle('active', Number(t.dataset.lbThumb) === i);
+      });
+    };
+
+    root.querySelector('[data-lb="close"]').onclick = closeLightbox;
+    const prev = root.querySelector('[data-lb="prev"]');
+    const next = root.querySelector('[data-lb="next"]');
+    if (prev) prev.onclick = () => navigate(-1);
+    if (next) next.onclick = () => navigate(1);
+    root.querySelectorAll('[data-lb-thumb]').forEach(t => {
+      t.onclick = () => setLbIndex(Number(t.dataset.lbThumb));
+    });
+    // Клик по фону (вне изображения) закрывает
+    root.querySelector('.lightbox-bg').addEventListener('click', e => {
+      if (e.target.closest('.lightbox-img') || e.target.closest('.lightbox-nav') ||
+          e.target.closest('.lightbox-close') || e.target.closest('.lightbox-thumbs') ||
+          e.target.closest('.lightbox-meta')) return;
+      closeLightbox();
+    });
+    // Клавиатура
+    const onKey = (e) => {
+      if (!_lb) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') navigate(-1);
+      else if (e.key === 'ArrowRight') navigate(1);
+    };
+    document.addEventListener('keydown', onKey);
+    _lb._onKey = onKey;
+
+    // Touch swipe
+    const stage = root.querySelector('.lightbox-stage');
+    let touchStartX = 0, touchStartY = 0;
+    stage.addEventListener('touchstart', e => {
+      if (!e.touches[0]) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    stage.addEventListener('touchend', e => {
+      if (!e.changedTouches[0] || !_lb) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) navigate(dx > 0 ? -1 : 1);
+    }, { passive: true });
+
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLightbox(){
+    if (!_lb) return;
+    if (_lb._onKey) document.removeEventListener('keydown', _lb._onKey);
+    $('#lightboxRoot').innerHTML = '';
+    document.body.style.overflow = '';
+    _lb = null;
+  }
+  function openPortfolioLightbox(userId, portfolioId, startIndex){
+    const me = App.me();
+    const isOwn = me && me.id === userId;
+    const items = App.portfolioFor(userId);
+    if (!items.length){ toast('Портфолио пусто','info'); return; }
+    // Соберём общую галерею для навигации
+    const startIdx = Math.max(0, items.findIndex(x => x.id === portfolioId));
+    const images = items.flatMap(p => p.imageUrls || (p.imageUrl ? [p.imageUrl] : []));
+    if (!images.length){ toast('В портфолио нет изображений','info'); return; }
+    // Соотнесём индекс: каждая работа — массив, поэтому плоский массив
+    // Найдём смещение: сколько изображений было до выбранной работы
+    let offset = 0;
+    for (let i = 0; i < startIdx; i++){
+      offset += (items[i].imageUrls || []).length || (items[i].imageUrl ? 1 : 0);
+    }
+    const item = items[startIdx] || items[0];
+    const idxInItem = Math.max(0, Math.min(startIndex || 0, ((item.imageUrls||[]).length || 1) - 1));
+    openLightbox(images, offset + idxInItem, {
+      title: item.title,
+      description: item.description,
+      projectUrl: item.projectUrl,
+    });
+  }
   function trapFocus(container){
     const focusable = 'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
     container.addEventListener('keydown', e => {
@@ -5221,17 +5402,25 @@ case 'admin-complaints': html = viewAdminComplaints(); break;
           <h2 style="margin:0">Портфолио (${portfolio.length})</h2>
           ${own ? `<button class="btn-primary btn-sm" id="addPortfolio">+ Добавить</button>` : ''}
         </div>
-        ${portfolio.length ? `<div class="portfolio-grid">${portfolio.map(p => `
-          <div class="portfolio-item" data-portfolio="${p.id}">
-            ${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.title)}">` : '<div style="height:200px;background:#e6e9ee;display:flex;align-items:center;justify-content:center;color:#9aa0a6">Нет изображения</div>'}
+        ${portfolio.length ? `<div class="portfolio-grid">${portfolio.map(p => {
+          const imgs = (p.imageUrls && p.imageUrls.length) ? p.imageUrls : (p.imageUrl ? [p.imageUrl] : []);
+          const cover = imgs[0] || '';
+          const more = imgs.length > 1 ? imgs.length - 1 : 0;
+          return `
+          <div class="portfolio-item" data-portfolio="${p.id}" data-portfolio-uid="${id}">
+            <div class="p-cover">
+              ${cover ? `<img src="${esc(cover)}" alt="${esc(p.title)}" loading="lazy">` : '<div style="height:180px;background:#e6e9ee;display:flex;align-items:center;justify-content:center;color:#9aa0a6">Нет изображения</div>'}
+              ${imgs.length > 1 ? `<span class="p-count">📷 ${imgs.length}</span>` : ''}
+              ${more > 0 ? `<span class="p-add-more">+${more} ещё</span>` : ''}
+            </div>
             <div class="p-info">
               <div class="p-title">${esc(p.title)}</div>
-              ${p.project_url ? `<a href="${esc(p.project_url)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--green);margin:4px 0;display:inline-block">🔗 Открыть проект</a>` : ''}
+              ${p.projectUrl ? `<a href="${esc(p.projectUrl)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--green);margin:4px 0;display:inline-block">🔗 Открыть проект</a>` : ''}
               <div class="p-desc">${esc(p.description||'')}</div>
               ${own ? `<div class="p-actions"><button class="btn-outline btn-sm" data-delete-portfolio="${p.id}">Удалить</button></div>` : ''}
             </div>
-          </div>
-        `).join('')}` : `<div class="portfolio-empty">${own ? 'Вы ещё не добавили работы в портфолио' : 'Портфолио пока пусто'}</div>`}
+          </div>`;
+        }).join('')}` : `<div class="portfolio-empty">${own ? 'Вы ещё не добавили работы в портфолио' : 'Портфолио пока пусто'}</div>`}
       </div>
       <h2 style="margin-top:24px">Отзывы (${reviews.length})</h2>
       <div class="card">
@@ -6722,6 +6911,13 @@ function viewAdminComplaints(){
         input.click();
       });
       $('#addPortfolio')?.addEventListener('click', () => openPortfolioModal());
+      /* Фаза 12: клик по карточке портфолио → лайтбокс */
+      $$('[data-portfolio]').forEach(el => el.onclick = (e) => {
+        if (e.target.closest('[data-delete-portfolio]')) return;
+        const pid = el.dataset.portfolio;
+        const uid = el.dataset.portfolioUid;
+        if (uid && pid) openPortfolioLightbox(uid, pid, 0);
+      });
       $$('[data-delete-portfolio]').forEach(b => b.onclick = async () => {
         const id = b.dataset.deletePortfolio;
         if (!confirm('Удалить работу из портфолио?')) return;
@@ -7666,36 +7862,64 @@ async function openPaymentModal(orderId){
           <input class="input" name="project_url" placeholder="https://github.com/... или https://мой-сайт.рф">
         </div>
         <div class="form-row">
-          <label>Изображение <span class="muted small">(необязательно)</span></label>
-          <div id="portfolioImgPreview" style="width:100%;height:200px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--gray);margin-bottom:8px;overflow:hidden">
-            <span id="portfolioImgPlaceholder">Нажмите чтобы загрузить изображение</span>
-            <img id="portfolioImgPreviewImg" style="display:none;width:100%;height:100%;object-fit:cover">
+          <label>Изображения <span class="muted small">(до 8 шт, JPG/PNG, до 5 МБ каждое)</span></label>
+          <div id="portfolioImgPreview" style="width:100%;min-height:120px;border:2px dashed var(--line);border-radius:8px;padding:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start">
+            <span id="portfolioImgPlaceholder" style="color:var(--gray);font-size:13px;width:100%;text-align:center;padding:14px 0">Нажмите «Выбрать» или перетащите файлы</span>
           </div>
-          <label class="btn-outline" style="display:inline-block">
-            Выбрать изображение
-            <input type="file" accept="image/*" id="portfolioImgFile" style="display:none">
+          <label class="btn-outline" style="display:inline-block;cursor:pointer">
+            ＋ Выбрать изображения
+            <input type="file" accept="image/*" multiple id="portfolioImgFile" style="display:none">
           </label>
-          <div class="muted small" style="margin-top:6px">JPG/PNG до 5 МБ</div>
+          <div class="muted small" style="margin-top:6px">Можно выбрать несколько файлов сразу. Первое станет обложкой.</div>
         </div>
         <button class="btn-primary btn-block btn-lg" type="submit">Добавить</button>
       </form>
     `);
     $('#modalRoot [data-close]').onclick = closeModal;
-    let pendingFile = null;
+    const pendingFiles = [];
+    const MAX_FILES = 8;
+    const MAX_SIZE = 5 * 1024 * 1024;
+    const renderPreviews = () => {
+      const wrap = $('#portfolioImgPreview');
+      const placeholder = $('#portfolioImgPlaceholder');
+      // оставим плейсхолдер, но спрячем, если есть файлы
+      if (pendingFiles.length) placeholder.style.display = 'none';
+      else placeholder.style.display = '';
+      // удалить старые превью (но не плейсхолдер)
+      wrap.querySelectorAll('.pf-thumb').forEach(n => n.remove());
+      pendingFiles.forEach((file, idx) => {
+        const url = URL.createObjectURL(file);
+        const t = document.createElement('div');
+        t.className = 'pf-thumb';
+        t.style.cssText = 'position:relative;width:80px;height:80px;border-radius:6px;overflow:hidden;background:#e6e9ee;flex:0 0 auto';
+        t.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover"><button type="button" data-rm="${idx}" aria-label="Удалить" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1">×</button>${idx===0?'<span style="position:absolute;bottom:2px;left:2px;background:rgba(29,191,115,.95);color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600">COVER</span>':''}`;
+        wrap.appendChild(t);
+      });
+      wrap.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+        pendingFiles.splice(Number(b.dataset.rm), 1);
+        renderPreviews();
+      });
+    };
+    const addFiles = (fileList) => {
+      const arr = Array.from(fileList || []);
+      for (const file of arr){
+        if (pendingFiles.length >= MAX_FILES){ toast(`Максимум ${MAX_FILES} изображений`,'error'); break; }
+        if (file.size > MAX_SIZE){ toast(`«${file.name}» больше 5 МБ`,'error'); continue; }
+        if (!/^image\//.test(file.type)){ toast(`«${file.name}» не изображение`,'error'); continue; }
+        pendingFiles.push(file);
+      }
+      renderPreviews();
+    };
     $('#portfolioImgFile').addEventListener('change', e => {
-      const file = e.target.files[0]; if (!file) return;
-      if (file.size > 5 * 1024 * 1024){ toast('Файл больше 5 МБ','error'); return; }
-      if (!/^image\//.test(file.type)){ toast('Только изображения','error'); return; }
-      pendingFile = file;
-      const fr = new FileReader();
-      fr.onload = () => {
-        $('#portfolioImgPlaceholder').style.display = 'none';
-        const img = $('#portfolioImgPreviewImg');
-        img.src = fr.result;
-        img.style.display = 'block';
-      };
-      fr.readAsDataURL(file);
+      addFiles(e.target.files);
+      e.target.value = ''; // сбрасываем, чтобы можно было выбрать те же файлы снова
     });
+    // Drag & drop
+    const dropZone = $('#portfolioImgPreview');
+    ['dragenter','dragover'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.style.borderColor = 'var(--green)'; }));
+    ['dragleave','drop'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.style.borderColor = ''; }));
+    dropZone.addEventListener('drop', e => { if (e.dataTransfer?.files) addFiles(e.dataTransfer.files); });
+
     $('#portfolioForm').addEventListener('submit', async e => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -7705,27 +7929,34 @@ async function openPaymentModal(orderId){
       const btn = e.target.querySelector('button[type=submit]');
       clearErrors(e.target);
       if (title.length < 2) return setErr(e.target,'title','Минимум 2 символа');
-      btn.disabled = true; btn.textContent = 'Загружаем...';
+      btn.disabled = true; const oldText = btn.textContent; btn.textContent = pendingFiles.length ? `Загружаем 0/${pendingFiles.length}...` : 'Добавляем...';
       try {
         let image_url = '';
-                  if (pendingFile){
-            const ext = (pendingFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg';
-            const path = `${me.id}/${Date.now()}.${ext}`;
-            await ensureBucket('portfolio');
-                        const { error: upErr } = await sb.storage.from('portfolio').upload(path, pendingFile, {
-              upsert: true, cacheControl: '3600', contentType: pendingFile.type || undefined,
+        const image_urls = [];
+        if (pendingFiles.length){
+          await ensureBucket('portfolio');
+          for (let i = 0; i < pendingFiles.length; i++){
+            const f = pendingFiles[i];
+            btn.textContent = `Загружаем ${i+1}/${pendingFiles.length}...`;
+            const ext = (f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg';
+            const path = `${me.id}/${Date.now()}_${i}.${ext}`;
+            const { error: upErr } = await sb.storage.from('portfolio').upload(path, f, {
+              upsert: true, cacheControl: '3600', contentType: f.type || undefined,
             });
-          if (upErr) throw upErr;
-          const { data: { publicUrl } } = sb.storage.from('portfolio').getPublicUrl(path);
-          image_url = publicUrl + '?v=' + Date.now();
+            if (upErr) throw upErr;
+            const { data: { publicUrl } } = sb.storage.from('portfolio').getPublicUrl(path);
+            const url = publicUrl + '?v=' + Date.now();
+            image_urls.push(url);
+            if (i === 0) image_url = url;
+          }
         }
-        await App.addPortfolio({ title, description, image_url, project_url });
+        await App.addPortfolio({ title, description, image_url, image_urls, project_url });
         incrementQuestProgress('addPortfolio');
         closeModal();
-        toast('Работа добавлена в портфолио','success');
+        toast(`Работа добавлена${image_urls.length ? ` (${image_urls.length} фото)` : ''}`,'success');
         render();
       } catch(err){
-        btn.disabled = false; btn.textContent = 'Добавить';
+        btn.disabled = false; btn.textContent = oldText;
         toast('Ошибка: ' + (err.message||err),'error');
       }
     });

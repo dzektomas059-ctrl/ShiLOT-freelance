@@ -99,6 +99,22 @@ BEGIN
   END IF;
 END $$;
 
+-- Фаза 12: мульти-изображения в портфолио (masonry + лайтбокс)
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='portfolio' AND column_name='image_urls') THEN
+    ALTER TABLE portfolio ADD COLUMN image_urls jsonb DEFAULT '[]'::jsonb;
+  END IF;
+END $$;
+
+-- Бэкофилл: из старой колонки image_url собираем массив
+UPDATE portfolio
+SET image_urls = CASE
+  WHEN image_url IS NOT NULL AND image_url <> '' THEN jsonb_build_array(image_url)
+  ELSE '[]'::jsonb
+END
+WHERE image_urls IS NULL OR image_urls = '[]'::jsonb;
+
 CREATE INDEX IF NOT EXISTS idx_portfolio_user ON portfolio (user_id);
 CREATE INDEX IF NOT EXISTS idx_portfolio_created ON portfolio (created_at desc);
 
