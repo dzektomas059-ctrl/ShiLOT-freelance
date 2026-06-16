@@ -5,9 +5,10 @@
 <meta http-equiv="Content-Security-Policy"
   content="
     default-src 'self';
-    script-src 'self' 'unsafe-inline' 'unsafe-eval'
+    script-src 'self' 'unsafe-inline'
                https://unpkg.com
-               https://cdn.jsdelivr.net;
+               https://cdn.jsdelivr.net
+               https://accounts.google.com;
     style-src 'self' 'unsafe-inline'
               https://fonts.googleapis.com;
     font-src 'self'
@@ -18,8 +19,13 @@
     img-src 'self' data:
             https://*.supabase.co
             https://*.githubusercontent.com;
-    frame-ancestors 'none'
+    frame-src https://accounts.google.com;
+    frame-ancestors 'none';
+    base-uri 'self';
+    form-action 'self'
   ">
+<meta http-equiv="X-Frame-Options" content="DENY">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>MiniLIT — фриланс-маркетплейс</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
@@ -41,6 +47,7 @@
 <link rel="shortcut icon" href="./icons/favicon.ico">
 <script>
 (function(){
+  if (typeof Object.freeze === 'function') { try { Object.freeze(Object.prototype); } catch(_){} }
   var ALLOWED = ['light','dark'];
   try{
     var t = localStorage.getItem('minilit_theme');
@@ -3219,67 +3226,49 @@ async sendMessage(chatId, senderId, text, imageUrl, fileName, fileType){
         }
       }
       if (added) {
-        console.log("📡 Polling: загружены новые сообщения для чата", chatId);
         scheduleRender();
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
       }
     },
     _onMessage(p){
-      console.log("R received:", p);
       window._rtMsg = (window._rtMsg||0) + 1; window._rtLast = p;
       if (p.eventType === "INSERT" && p.new){
         const m = fromMessage(p.new);
-        console.log("MSG processing:", m, "senderId:", m.senderId);
         if (!this.state.messages.find(x => x.id === m.id)) {
-          console.log("MSG adding:", m.id);
           this.state.messages.push(m);
-        } else {
-          console.log("MSG duplicate, skip");
         }
 
         const me = this.me();
         const isFromOther = me && m.senderId !== me.id;
-        console.log("USER: me="+me?.id+" sender="+m.senderId+" isFromOther="+isFromOther);
 
         if (isFromOther){
           const chat = this.chat(m.chatId);
-          console.log("CHAT found:", chat?.id, chat ? "ok" : "NOT FOUND");
           if (chat && (chat.clientId === me.id || chat.freelancerId === me.id)){
             if (!m.deliveredAt) this.markMessageDelivered(m.id);
 
             const route = parseHash().route;
             const activeChat = parseHash().params.chat;
             const isActiveChat = route === "messages" && activeChat === m.chatId;
-            console.log("ROUTE: route="+route+" activeChat="+activeChat+" msgChatId="+m.chatId+" isActive="+isActiveChat);
 
             const tabHidden = document.hidden || !document.hasFocus();
             if (tabHidden || !isActiveChat){
               this.state.unread++;
               updateMessageBadge();
-              console.log("SOUND+TOAST (tabHidden="+tabHidden+" isActiveChat="+isActiveChat+")");
               playNotificationSound();
               const other = this.user(m.senderId);
               toast(`💬 ${other?.name || "Message"}: ${m.text ? m.text.slice(0,60) : "[Фото]"}`,"success");
             } else {
-              // Активный чат — помечаем сообщение прочитанным сразу
               this.markMessagesRead(m.chatId);
-              console.log("NO SOUND (active chat on screen + tab focused)");
             }
-          } else {
-            console.log("NO ACCESS to chat or chat not found");
           }
-        } else if (me) {
-          console.log("OWN message (sent from this device)");
         }
 
-        console.log("RENDER scheduleRender...");
         scheduleRender();
 
         setTimeout(() => {
           const body = document.getElementById("chatBody");
           if (body) {
             body.scrollTop = body.scrollHeight;
-            console.log("SCROLL chat to bottom");
           }
         }, 150);
       }
@@ -4012,21 +4001,21 @@ async sendMessage(chatId, senderId, text, imageUrl, fileName, fileType){
         case 'task':     html = viewTask(param); break;
         case 'services': html = viewServices(params); break;
         case 'service':  html = viewService(param); break;
-        case 'messages': html = viewMessages(params.chat); break;
+        case 'messages': html = App.me() ? viewMessages(params.chat) : loginPrompt(); break;
         case 'profile':  html = viewProfile(param); break;
-        case 'me':       html = viewMe(params.tab); break;
-        case 'bookmarks': html = viewBookmarks(); break;
+        case 'me':       html = App.me() ? viewMe(params.tab) : loginPrompt(); break;
+        case 'bookmarks': html = App.me() ? viewBookmarks() : loginPrompt(); break;
         case 'freelancers': html = viewFreelancers(params); break;
-        case 'mytasks':  html = viewMyTasks(); break;
+        case 'mytasks':  html = App.me() ? viewMyTasks() : loginPrompt(); break;
         case 'offer':    html = viewOffer(param); break;
         case 'recovery': html = '<div class="container"><div class="card" style="text-align:center;padding:40px">Обработка ссылки восстановления…</div></div>'; break;
-        case 'admin':    html = viewAdmin(); break;
-        case 'admin-jobs': html = viewAdminJobs(); break;
-        case 'admin-services': html = viewAdminServices(); break;
-        case 'admin-users': html = viewAdminUsers(); break;
-case 'admin-complaints': html = viewAdminComplaints(); break;
-        case 'admin-disputes': html = viewAdminDisputes(); break;
-        case 'admin-withdrawals': html = viewAdminWithdrawals(); break;
+        case 'admin':    html = App.me() ? viewAdmin() : loginPrompt(); break;
+        case 'admin-jobs': html = App.me() ? viewAdminJobs() : loginPrompt(); break;
+        case 'admin-services': html = App.me() ? viewAdminServices() : loginPrompt(); break;
+        case 'admin-users': html = App.me() ? viewAdminUsers() : loginPrompt(); break;
+case 'admin-complaints': html = App.me() ? viewAdminComplaints() : loginPrompt(); break;
+        case 'admin-disputes': html = App.me() ? viewAdminDisputes() : loginPrompt(); break;
+        case 'admin-withdrawals': html = App.me() ? viewAdminWithdrawals() : loginPrompt(); break;
         default:
           if (INFO_PAGES[route]){ html = viewInfo(route); }
           else { html = viewHome(); }
@@ -4610,6 +4599,9 @@ case 'admin-complaints': html = viewAdminComplaints(); break;
   function requireAuth(action='Это действие требует входа в аккаунт'){
     if (!App.me()){ toast(action,'error'); showLogin(); return false; }
     return true;
+  }
+  function loginPrompt(){
+    return `<div class="container">${emptyState('Войдите в аккаунт','<button class="btn-primary" id="reqLogin">Войти</button>')}</div>`;
   }
   /* ===========================================================
      VIEWS
