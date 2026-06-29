@@ -42,8 +42,8 @@ pip install -r requirements.txt
 ### 4. Настройте `.env` файл
 Файл `.env` уже создан с вашими данными:
 ```env
-BOT_TOKEN=8569276332:AAHpC63Fvjiezfo7d2W8wB2_GCNXhPSpqQU
-ADMIN_CHAT_ID=7495008941
+BOT_TOKEN=123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ
+ADMIN_CHAT_ID=123456789
 DB_PATH=feedback_bot.db
 THROTTLE_RATE=3.0
 ```

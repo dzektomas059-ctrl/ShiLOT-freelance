@@ -4,4 +4,6 @@ node_modules
 .env
 __pycache__
 *.pyc
+*.db
 docs-backup/
+supabase/.temp/

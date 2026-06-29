@@ -8,7 +8,7 @@ from typing import Any, Awaitable, Callable, Dict
 
 from aiogram import BaseMiddleware
 from aiogram.types import Message, TelegramObject
-from config import THROTTLE_RATE
+from config import THROTTLE_RATE, ADMIN_CHAT_ID
 
 
 class ThrottlingMiddleware(BaseMiddleware):
@@ -48,7 +48,6 @@ class ThrottlingMiddleware(BaseMiddleware):
         if current_time - last_time < self.rate_limit:
             # Слишком часто — отправляем предупреждение (только если это не админ)
             # Админы могут писать без ограничений
-            from config import ADMIN_CHAT_ID
             if user_id != ADMIN_CHAT_ID:
                 try:
                     await event.answer(

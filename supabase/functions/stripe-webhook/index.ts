@@ -2,14 +2,28 @@ import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@13.10.0?target=deno";
 
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
+const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
+const supabaseUrl = Deno.env.get("SUPABASE_URL");
+const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+
+if (!stripeSecretKey) {
+  throw new Error("STRIPE_SECRET_KEY is not configured");
+}
+if (!supabaseUrl) {
+  throw new Error("SUPABASE_URL is not configured");
+}
+if (!supabaseServiceRoleKey) {
+  throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured");
+}
+if (!webhookSecret) {
+  throw new Error("STRIPE_WEBHOOK_SECRET is not configured");
+}
+
+const stripe = new Stripe(stripeSecretKey, {
   apiVersion: "2023-10-16",
   httpClient: Stripe.createFetchHttpClient(),
 });
-
-const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
 
 serve(async (req) => {
   if (req.method !== "POST") {
@@ -48,6 +62,21 @@ serve(async (req) => {
           JSON.stringify({ error: "No user_id in metadata" }),
           { status: 400, headers: { "Content-Type": "application/json" } }
         );
+      }
+
+      // Idempotency check: skip if already processed
+      const { data: existing } = await supabase
+        .from("transactions")
+        .select("id")
+        .eq("stripe_payment_id", paymentIntent.id)
+        .eq("type", "deposit")
+        .maybeSingle();
+
+      if (existing) {
+        return new Response(JSON.stringify({ received: true, idempotent: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
       }
 
       const { data: profile } = await supabase

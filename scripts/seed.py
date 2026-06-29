@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Seed Supabase with demo users, jobs, services, an order, a review and a chat."""
-import os, json, sys, urllib.request, urllib.error, time
+import os, json, urllib.request, urllib.error, time
 
 URL = os.environ.get('SUPABASE_URL')
 SERVICE = os.environ.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -40,7 +40,7 @@ def admin_post(path, body=None, method='POST'):
         return e.code, e.read().decode()
 
 def create_or_get_user(email, password, name, role):
-    # Use admin API with email_confirm=true so they can log in immediately
+    """Create a new user via admin API, or return existing user ID by email."""
     code, body = admin_post('/auth/v1/admin/users', {
         'email': email,
         'password': password,
@@ -49,12 +49,10 @@ def create_or_get_user(email, password, name, role):
     })
     if code in (200, 201):
         return body['id']
-    # If already exists, fetch by email via admin list
     code2, body2 = admin_post(f'/auth/v1/admin/users?email={email}', method='GET')
     if code2 == 200 and isinstance(body2, dict) and body2.get('users'):
         return body2['users'][0]['id']
-    print(f"create user {email} -> {code}: {body}")
-    sys.exit(1)
+    raise RuntimeError(f"Failed to create/get user {email}: HTTP {code} – {body}")
 
 def upsert_profile(uid, **fields):
     fields['id'] = uid
@@ -63,10 +61,10 @@ def upsert_profile(uid, **fields):
         print(f"upsert profile -> {code}: {body}")
 
 def insert(table, rows):
+    """Insert rows into a table via the Supabase REST API."""
     code, body = admin_post(f'/rest/v1/{table}', rows)
     if code not in (200, 201):
-        print(f"insert {table} -> {code}: {body}")
-        sys.exit(1)
+        raise RuntimeError(f"Failed to insert into {table}: HTTP {code} – {body}")
     return body
 
 def truncate_demo():
@@ -74,6 +72,7 @@ def truncate_demo():
     pass
 
 def main():
+    """Seed Supabase with demo users, jobs, services, an order, a review and a chat."""
     print("== creating users ==")
     anna   = create_or_get_user('demo@mail.ru',   PASSWORD, 'Анна Петрова',     'freelancer')
     ivan   = create_or_get_user('client@mail.ru', PASSWORD, 'Иван Соколов',     'client')
@@ -140,7 +139,7 @@ def main():
     # fetch services where freelancer_id=anna
     code, body = admin_post(f'/rest/v1/services?freelancer_id=eq.{anna}&select=id,title,price&order=created_at.asc&limit=1', method='GET')
     if code != 200 or not body:
-        print('cannot fetch services for anna', code, body); return
+        raise RuntimeError(f'cannot fetch services for anna: HTTP {code} – {body}')
     svc = body[0]
     # create order
     code, body = admin_post('/rest/v1/orders', [{
