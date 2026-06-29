@@ -1,0 +1,560 @@
+import { sb } from './config.js'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce } from './utils.js'
+import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors } from './api.js'
+import { viewHome, viewTavern, viewExchange, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES } from './ui.js'
+import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.js'
+
+
+export function renderTavernProposalsList(projectId, proposals){ return '' }
+export function taskCard(t, alreadyResponded, ownTask){ return '' }
+export function serviceCard(s){ return '' }
+export function filterTasks({ cat, min, max, q }){ return [] }
+export function autoCloseBannerHTML(o, isFree){ return '' }
+
+
+export function formatCountdown(ms){ if(ms<=0)return 'менее 1 мин'; const totalMin=Math.floor(ms/60000), d=Math.floor(totalMin/(60*24)), h=Math.floor((totalMin%(60*24))/60), m=totalMin%60; if(d>0)return d+' д '+h+' ч'; if(h>0)return h+' ч '+m+' мин'; return m+' мин' }
+export function openTavernRespondModal(projectId){}
+export function openTavernCreateModal(){}
+export function openChatWith(userId){}
+
+let _audioCtx = null
+function ensureAudioReady(){
+  try {
+    _audioCtx = _audioCtx || new (window.AudioContext || window.webkitAudioContext)()
+    if (_audioCtx.state === 'suspended') _audioCtx.resume()
+  } catch(_){}
+}
+;(function armAudioUnlock(){
+  const handler = () => {
+    ensureAudioReady()
+    document.removeEventListener('click', handler, true)
+    document.removeEventListener('keydown', handler, true)
+    document.removeEventListener('touchstart', handler, true)
+  }
+  document.addEventListener('click', handler, true)
+  document.addEventListener('keydown', handler, true)
+  document.addEventListener('touchstart', handler, true)
+})()
+function playNotificationSound(){
+  try {
+    if (localStorage.getItem('minilit_sound_muted') === '1') return
+  } catch(_){}
+  try { if (navigator.vibrate) navigator.vibrate(200) } catch(_){}
+  try {
+    ensureAudioReady()
+    const ctx = _audioCtx; if (!ctx) return
+    const now = ctx.currentTime
+    const master = ctx.createGain()
+    master.gain.value = 0.18
+    master.connect(ctx.destination)
+    const tones = [
+      { freq: 988,  delay: 0,     dur: 0.18 },
+      { freq: 1318, delay: 0.10,  dur: 0.20 },
+    ]
+    const maxDur = Math.max(...tones.map(t => t.delay + t.dur)) + 0.05
+    for (const t of tones){
+      const o = ctx.createOscillator(), g = ctx.createGain()
+      o.type = 'sine'; o.frequency.setValueAtTime(t.freq, now + t.delay)
+      g.gain.setValueAtTime(.0001, now + t.delay)
+      g.gain.exponentialRampToValueAtTime(1, now + t.delay + 0.015)
+      g.gain.exponentialRampToValueAtTime(.0001, now + t.delay + t.dur)
+      o.connect(g); g.connect(master)
+      o.start(now + t.delay)
+      o.stop(now + t.delay + t.dur + 0.02)
+    }
+    setTimeout(() => { try { master.disconnect() } catch(_){} }, (maxDur * 1000) + 100)
+  } catch(_){}
+}
+
+function scheduleRender(){
+  if (App._pendingRender) return
+  App._pendingRender = setTimeout(() => {
+    App._pendingRender = null
+    const route = parseHash().route
+    try { renderTopActions() } catch(e){}
+    try { render() } catch(e){}
+  }, 60)
+}
+
+function updateMessageBadge(){
+  const n = Number(App.state.unread||0)
+  const label = n > 99 ? '99+' : String(n)
+  const set = (el) => {
+    if (!el) return
+    el.textContent = label
+    el.setAttribute('data-zero', n === 0 ? 'true' : 'false')
+  }
+  set(document.getElementById('msgBadge'))
+  set(document.getElementById('bnMsgBadge'))
+}
+
+let _markAllReadTimer = null
+let _markAllReadIds = null
+function autoMarkNotificationsRead(){
+  const me = App.me(); if (!me) return
+  if (App.state.notifUnread === 0) return
+  if (_markAllReadTimer) clearTimeout(_markAllReadTimer)
+  _markAllReadIds = App.state.notifications.filter(n => n.userId === me.id && !n.read).map(n => n.id)
+  if (!_markAllReadIds.length) return
+  App.state.notifUnread = 0
+  for (const n of App.state.notifications) n.read = true
+  updateNotificationBadge()
+  renderNotificationDropdown()
+  _markAllReadTimer = setTimeout(async () => {
+    _markAllReadTimer = null
+    const ids = _markAllReadIds; _markAllReadIds = null
+    if (!ids || !ids.length) return
+    const { error } = await sb.from('notifications').update({ is_read: true }).in('id', ids)
+    if (error){
+      for (const n of App.state.notifications){ if (ids.includes(n.id)) n.read = false }
+      App.state.notifUnread = ids.length
+      _markAllReadIds = null
+      updateNotificationBadge()
+      renderNotificationDropdown()
+      toast('Не удалось отметить уведомления как прочитанные','error')
+    }
+  }, 300)
+}
+
+function updateNotificationBadge(){
+  const n = Number(App.state.notifUnread||0)
+  const badge = document.getElementById('notifBadge')
+  if (!badge) return
+  badge.textContent = n > 99 ? '99+' : String(n)
+  badge.setAttribute('data-zero', n === 0 ? 'true' : 'false')
+}
+
+function renderNotificationDropdown(){
+  const dd = document.getElementById('notifDropdown')
+  if (!dd) return
+  const me = App.me(); if (!me) return
+  const notifs = App.getNotifications(50)
+  const unread = App.getUnreadNotificationsCount()
+  const iconMap = { payment:'💳', message:'💬', order:'📋', proposal:'📝', review:'⭐', system:'🔔' }
+  dd.innerHTML = `
+    <div class="nd-head">
+      <span>Уведомления${unread ? ` (${unread})` : ''}</span>
+      ${unread ? '<button id="markAllNotifRead">Все прочитаны</button>' : ''}
+    </div>
+    ${notifs.length ? notifs.map(n => `
+      <div class="notif-item ${n.read?'':'unread'}" data-nid="${n.id}"${n.link ? ' data-nlink="' + esc(n.link) + '"' : ''}>
+        <div class="ni-icon ni-${n.type}">${iconMap[n.type]||'🔔'}</div>
+        <div class="ni-body">
+          <div class="ni-title">${esc(n.title)}</div>
+          <div class="ni-text">${esc(n.body)}</div>
+          <div class="ni-time">${fmtDateTime(n.createdAt)}</div>
+        </div>
+      </div>
+    `).join('') : '<div class="notif-empty">Нет уведомлений</div>'}
+  `
+  const markBtn = document.getElementById('markAllNotifRead')
+  if (markBtn) markBtn.onclick = () => App.markAllNotificationsRead()
+  dd.querySelectorAll('.notif-item').forEach(el => {
+    el.onclick = async () => {
+      const nid = el.dataset.nid
+      const link = el.dataset.nlink
+      if (nid) await App.markNotificationRead(nid)
+      dd.classList.remove('open')
+      if (link) navigate(link)
+    }
+  })
+}
+
+function updateBalanceWidget(){
+  const me = App.me(); if (!me) return
+  const a = document.getElementById('balanceAmount')
+  const big = document.getElementById('balanceBig')
+  if (a) a.innerHTML = `${fmtAmount(me.balance)}<span class="cur"> ₽</span>`
+  if (big) big.textContent = `${fmtAmount(me.balance)} ₽`
+}
+
+function clearUnread(){ App.state.unread = 0; updateMessageBadge() }
+
+function parseHash(){
+  const h = location.hash.replace(/^#/, '') || 'home'
+  const [path, query=''] = h.split('?')
+  const parts = path.split('/')
+  const route = parts[0] || 'home'
+  const param = parts[1] || ''
+  const params = Object.fromEntries(new URLSearchParams(query))
+  return { route, param, params }
+}
+
+function navigate(hash){ if (location.hash !== hash) location.hash = hash; else render() }
+
+function render(){
+  const { route, param, params } = parseHash()
+  setActiveNav(route)
+  try { renderTopActions() } catch(_){}
+  document.body.classList.toggle('is-offer', route === 'offer')
+  document.body.classList.toggle('in-chat', route === 'messages')
+  document.body.classList.toggle('chat-open', route === 'messages' && !!params.chat)
+  const app = $('#app')
+  let html = ''
+  try {
+    switch (route){
+      case 'home':     html = viewHome(); break
+      case 'exchange': html = viewExchange(params); break
+      case 'tavern':   html = viewTavern(); break
+      case 'task':     html = viewTask(param); break
+      case 'services': html = viewServices(params); break
+      case 'service':  html = viewService(param); break
+      case 'messages': html = App.me() ? viewMessages(params.chat) : loginPrompt(); break
+      case 'profile':  html = viewProfile(param); break
+      case 'me':       html = App.me() ? viewMe() : loginPrompt(); break
+      case 'bookmarks': html = App.me() ? viewBookmarks() : loginPrompt(); break
+      case 'freelancers': html = viewFreelancers(params); break
+      case 'mytasks':  html = App.me() ? viewMyTasks() : loginPrompt(); break
+      case 'offer':    html = viewOffer(param); break
+      case 'recovery': html = '<div class="container"><div class="card" style="text-align:center;padding:40px">Обработка ссылки восстановления…</div></div>'; break
+      case 'admin':    html = App.me() ? viewAdmin() : loginPrompt(); break
+      case 'admin-jobs': html = App.me() ? viewAdminJobs() : loginPrompt(); break
+      case 'admin-services': html = App.me() ? viewAdminServices() : loginPrompt(); break
+      case 'admin-users': html = App.me() ? viewAdminUsers() : loginPrompt(); break
+      case 'admin-complaints': html = App.me() ? viewAdminComplaints() : loginPrompt(); break
+      case 'admin-disputes': html = App.me() ? viewAdminDisputes() : loginPrompt(); break
+      case 'admin-withdrawals': html = App.me() ? viewAdminWithdrawals() : loginPrompt(); break
+      default:
+        if (INFO_PAGES[route]){ html = viewInfo(route) }
+        else { html = viewHome() }
+    }
+  } catch(e){
+    html = `<div class="container"><div class="card">Ошибка: ${esc(e.message)}</div></div>`
+  }
+  app.innerHTML = html
+  app.classList.remove('app-enter')
+  void app.offsetWidth
+  app.classList.add('app-enter')
+  try { bindAfterRender(route, param, params) } catch(_){}
+  window.scrollTo({ top: 0, behavior: 'instant' })
+}
+
+function setActiveNav(route){
+  $$('.nav a').forEach(a => a.classList.toggle('active', a.dataset.route === route))
+  $$('#bottomNav a[data-bn-route]').forEach(a => a.classList.toggle('active', a.dataset.bnRoute === route))
+}
+
+function renderTopActions(){
+  const me = App.me(); const root = $('#topActions')
+  if (!me){
+    root.innerHTML = `
+      <button class="btn-ghost" id="openLogin">Войти</button>
+      <button class="btn-primary btn-sm" id="openRegister">Регистрация</button>`
+    $('#openLogin').onclick    = () => showLogin()
+    $('#openRegister').onclick = () => showRegister()
+    return
+  }
+  root.innerHTML = `
+    <a class="nav-chat" href="#messages" data-link aria-label="Сообщения" id="msgIcon">
+      <span>Чат</span>
+      <span class="chat-pill" id="msgBadge" data-zero="true">0</span>
+    </a>
+    <div class="notif-wrap">
+      <button class="notif-toggle" id="notifToggle" type="button" aria-label="Уведомления">
+        🔔
+        <span class="notif-badge" id="notifBadge" data-zero="true">0</span>
+      </button>
+      <div class="notif-dropdown" id="notifDropdown"></div>
+    </div>
+    ${me.role === 'freelancer' ? `<div class="connects-widget" title="Коннекты">
+      <span class="connects-icon">⚡</span>
+      <span class="connects-count" id="connectsCount">${me.connectsRemaining ?? 50}</span>
+    </div>` : ''}
+    <button class="quests-trigger" id="questsTrigger" onclick="showQuestsModal()" title="Ежедневные квесты" aria-label="Квесты">🎯</button>
+    <div class="balance-menu">
+      <button class="balance-widget" id="balanceTrigger" type="button" aria-haspopup="menu" aria-expanded="false">
+        <span class="coin" aria-hidden="true">₽</span>
+        <span class="amount" id="balanceAmount">${fmtAmount(me.balance)}<span class="cur"> ₽</span></span>
+      </button>
+      <div class="balance-dropdown" id="balanceDropdown" role="menu">
+        <div class="row-balance" id="balanceBig">${fmtAmount(me.balance)} ₽</div>
+        <div class="muted small">Доступно к выводу</div>
+        <div class="bd-actions">
+          <button type="button" class="deposit" id="bdDeposit">Пополнить</button>
+          <button type="button" class="withdraw" id="bdWithdraw">Вывести</button>
+        </div>
+      </div>
+    </div>
+    <div class="user-menu">
+      <button class="user-trigger" id="userTrigger">
+        ${aviHTML(me)}
+        <span style="font-weight:500">${esc(me.name.split(' ')[0]||'я')}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="#6B7280"><path d="M7 10l5 5 5-5z"/></svg>
+      </button>
+      <div class="dropdown" id="userDropdown">
+        <a href="#me" data-link>Личный кабинет</a>
+        <a href="#mytasks" data-link>Мои задания</a>
+        <a href="#bookmarks" data-link>Избранное</a>
+        <a href="#profile/${me.id}" data-link>Мой профиль</a>
+        <a href="#messages" data-link>Сообщения</a>
+        ${me.isAdmin ? `<a href="#admin" data-link>Админ-панель</a>` : ''}
+        <div class="divider"></div>
+        <div class="status-selector-wrapper">
+          <select id="user-status-select" onchange="changeUserStatus(this.value)">
+            <option value="free">🟢 Свободен</option>
+            <option value="busy">🟡 Занят</option>
+            <option value="dota">🔴 В игре (Dota 2)</option>
+          </select>
+        </div>
+
+        <button id="doLogout">Выйти</button>
+      </div>
+    </div>`
+  updateMessageBadge()
+  updateBalanceWidget()
+  updateNotificationBadge()
+  renderNotificationDropdown()
+  const nToggle = document.getElementById('notifToggle')
+  const nDropdown = document.getElementById('notifDropdown')
+  if (nToggle && nDropdown){
+    nToggle.onclick = e => {
+      e.stopPropagation()
+      const open = nDropdown.classList.toggle('open')
+      nToggle.setAttribute('aria-expanded', open ? 'true' : 'false')
+      if (open){ renderNotificationDropdown(); autoMarkNotificationsRead() }
+      const closeNotif = () => {
+        nDropdown.classList.remove('open')
+        nToggle.setAttribute('aria-expanded','false')
+        document.removeEventListener('click', closeNotif)
+      }
+      document.addEventListener('click', closeNotif, { once: true })
+    }
+  }
+  const trig = $('#userTrigger'), dd = $('#userDropdown')
+  const balTrig = $('#balanceTrigger'), balDd = $('#balanceDropdown')
+  function armClose(triggerEl, dropdownEl){
+    if (!dropdownEl) return
+    setTimeout(() => {
+      const onOutside = (e) => {
+        if (!dropdownEl.contains(e.target) && e.target !== triggerEl){
+          dropdownEl.classList.remove('open')
+          if (triggerEl && triggerEl.setAttribute) triggerEl.setAttribute('aria-expanded','false')
+          document.removeEventListener('click', onOutside)
+        }
+      }
+      document.addEventListener('click', onOutside)
+    }, 0)
+  }
+  trig.onclick = e => {
+    e.stopPropagation()
+    const open = dd.classList.toggle('open')
+    if (balDd) balDd.classList.remove('open')
+    if (open) armClose(trig, dd)
+  }
+  if (balTrig && balDd){
+    balTrig.onclick = e => {
+      e.stopPropagation()
+      const open = balDd.classList.toggle('open')
+      balTrig.setAttribute('aria-expanded', open ? 'true' : 'false')
+      if (dd) dd.classList.remove('open')
+      if (open) armClose(balTrig, balDd)
+    }
+    $('#bdDeposit').onclick = e => { e.stopPropagation(); balDd.classList.remove('open'); showDepositModal('deposit') }
+    $('#bdWithdraw').onclick = e => { e.stopPropagation(); balDd.classList.remove('open'); showDepositModal('withdraw') }
+  }
+  $('#doLogout').onclick = (e) => {
+    e.preventDefault(); e.stopPropagation()
+    e.currentTarget.disabled = true
+    e.currentTarget.textContent = 'Выходим…'
+    try { App.logout() } catch(_){}
+    window.location.replace((location.pathname || '/') + '#home')
+    setTimeout(() => { try { window.location.reload() } catch(_){} }, 50)
+  }
+}
+
+function showDepositModal(mode){
+  const me = App.me(); if (!me){ toast('Войдите в аккаунт','error'); showLogin(); return }
+  const isDep = mode !== 'withdraw'
+  const title = isDep ? 'Пополнить баланс' : 'Вывести средства'
+  const sub   = isDep ? `Текущий баланс: <b>${fmtAmount(me.balance)} ₽</b>`
+                      : `Доступно к выводу: <b>${fmtAmount(me.balance)} ₽</b>`
+  const cta   = isDep ? 'Пополнить' : 'Вывести'
+  openModal(`
+    <button class="close" data-close>&times;</button>
+    <h2>${title}</h2>
+    <p class="sub">${sub}</p>
+    <form id="balForm">
+      <div class="form-row">
+        <label>Сумма, ₽</label>
+        <input class="input" type="number" name="amount" min="1" step="1" required placeholder="1000" autocomplete="off">
+        <div class="err" data-err="amount"></div>
+      </div>
+      <div class="bal-chips" style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px">
+        ${[500,1000,5000,10000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
+      </div>
+      <button class="btn-primary btn-block btn-lg" type="submit" data-mode="${isDep?'deposit':'withdraw'}">${cta}</button>
+    </form>
+  `)
+  const form = $('#balForm')
+  form.querySelectorAll('[data-quick]').forEach(b => {
+    b.onclick = () => { form.amount.value = b.dataset.quick; form.amount.focus() }
+  })
+  form.addEventListener('submit', async e => {
+    e.preventDefault()
+    const amount = Number(new FormData(form).get('amount'))
+    const btn = form.querySelector('button[type=submit]')
+    const m = btn.dataset.mode
+    clearErrors(form)
+    if (!Number.isFinite(amount) || amount <= 0){ return setErr(form,'amount','Введите положительную сумму') }
+    const old = btn.textContent
+    btn.disabled = true; btn.textContent = m === 'deposit' ? 'Зачисляем…' : 'Выводим…'
+    try {
+      if (m === 'deposit'){
+        await App.deposit(amount)
+        toast(`Зачислено ${fmtAmount(amount)} ₽`,'ok')
+      } else {
+        await App.withdraw(amount)
+        toast(`Выведено ${fmtAmount(amount)} ₽`,'ok')
+      }
+      updateBalanceWidget()
+      closeModal()
+    } catch(err){
+      setErr(form,'amount', (err && err.message) || 'Ошибка операции')
+    } finally {
+      btn.disabled = false; btn.textContent = old
+    }
+  })
+}
+
+const THEME_KEYS = ['light','dark']
+const THEME_META = {
+  light:  { color:'#1DBF73' },
+  dark:   { color:'#0e1015' },
+}
+
+function applyTheme(theme){
+  if (THEME_KEYS.indexOf(theme) < 0) theme = 'light'
+  document.documentElement.setAttribute('data-theme', theme)
+  try { localStorage.setItem('minilit_theme', theme) } catch(_){}
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', (THEME_META[theme] && THEME_META[theme].color) || '#1DBF73')
+  document.querySelectorAll('.theme-dropdown .opt').forEach(el => {
+    el.classList.toggle('active', el.dataset.themeKey === theme)
+  })
+}
+
+function initTheme(){
+  let saved = null
+  try { saved = localStorage.getItem('minilit_theme') } catch(_){}
+  if (THEME_KEYS.indexOf(saved) < 0){
+    saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  }
+  applyTheme(saved)
+  const btn = document.getElementById('themeToggle')
+  const dd  = document.getElementById('themeDropdown')
+  if (!btn || !dd) return
+  btn.addEventListener('click', e => {
+    e.stopPropagation()
+    const open = dd.classList.toggle('open')
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false')
+  })
+  dd.addEventListener('click', e => {
+    const opt = e.target.closest('.opt')
+    if (!opt) return
+    e.stopPropagation()
+    applyTheme(opt.dataset.themeKey)
+    dd.classList.remove('open')
+    btn.setAttribute('aria-expanded','false')
+  })
+  document.addEventListener('click', e => {
+    if (!dd.contains(e.target) && e.target !== btn){
+      dd.classList.remove('open')
+      btn.setAttribute('aria-expanded','false')
+    }
+  })
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape'){ dd.classList.remove('open'); btn.setAttribute('aria-expanded','false') }
+  })
+}
+
+function applyBottomNav(){
+  const isMobile = window.matchMedia('(max-width: 900px)').matches
+  const loggedIn = !!App.me()
+  const bn = document.getElementById('bottomNav')
+  if (!bn) return
+  const show = isMobile && loggedIn
+  bn.hidden = !show
+  document.body.classList.toggle('has-bn', show)
+}
+
+const debouncedRender = debounce(render, 300)
+
+window.App = App; window.sb = sb
+window.playNotificationSound = playNotificationSound
+window.claimQuestReward = claimQuestReward
+window.showQuestsModal = showQuestsModal
+window.toggleVoiceRecord = toggleVoiceRecord
+window.changeUserStatus = changeUserStatus
+window.render = render
+window.debouncedRender = debouncedRender
+window.navigate = navigate
+window.renderTopActions = renderTopActions
+window.scheduleRender = scheduleRender
+window.parseHash = parseHash
+window.updateCategoryCounters = updateCategoryCounters
+window.updateMessageBadge = updateMessageBadge
+window.updateNotificationBadge = updateNotificationBadge
+window.clearUnread = clearUnread
+window.updateBalanceWidget = updateBalanceWidget
+window.refreshAutoCloseBanners = refreshAutoCloseBanners
+window._openModal = openModal
+window._closeModal = closeModal
+window._trapFocus = trapFocus
+window._formatCountdown = formatCountdown
+window.showLogin = showLogin
+window.showRegister = showRegister
+window.showForgotPassword = showForgotPassword
+window.showSetNewPassword = showSetNewPassword
+window.showRolePrompt = showRolePrompt
+window.showOnboarding = showOnboarding
+window.requireAuth = requireAuth
+window.loginPrompt = loginPrompt
+window.openTaskForm = openTaskForm
+window.openServiceForm = openServiceForm
+window.openRespondForm = openRespondForm
+window.openOrderForm = openOrderForm
+window.openReviewForm = openReviewForm
+window.openDisputeModal = openDisputeModal
+window.openEditProfile = openEditProfile
+window.openPortfolioModal = openPortfolioModal
+window.openTavernRespondModal = openTavernRespondModal
+window.openTavernCreateModal = openTavernCreateModal
+window.openChatWith = openChatWith
+
+initTheme()
+$('#footYear').textContent = new Date().getFullYear()
+window.addEventListener('hashchange', () => { clearUnreadIfMessages(); render() })
+function clearUnreadIfMessages(){ if (parseHash().route === 'messages') clearUnread() }
+document.getElementById('app').innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#9aa3af"><div style="display:inline-block;width:40px;height:40px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загружаем MiniLIT…</div></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>'
+App.init().then(() => { renderTopActions(); render(); applyBottomNav(); setTimeout(updateCategoryCounters, 500) }).catch(err => {
+  console.error(err)
+  document.getElementById('app').innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#ef4444">Ошибка загрузки: ' + esc(err.message||String(err)) + '</div>'
+})
+window.addEventListener('resize', applyBottomNav)
+const _origRenderTopActions = renderTopActions
+renderTopActions = function(){ const r = _origRenderTopActions.apply(this, arguments); applyBottomNav(); return r }
+;(function() {
+  if (!window.visualViewport) return
+  const apply = () => {
+    const vv = window.visualViewport
+    const kbd = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop))
+    document.documentElement.style.setProperty('--kbd', kbd + 'px')
+    const body = document.querySelector('.chat-body')
+    if (body && kbd > 80) body.scrollTop = body.scrollHeight
+  }
+  window.visualViewport.addEventListener('resize', apply)
+  window.visualViewport.addEventListener('scroll', apply)
+  apply()
+})()
+document.addEventListener('click', e => {
+  const link = e.target.closest('[data-link]')
+  if (link){ const href = link.getAttribute('href'); if (href && href.startsWith('#')){ /* let hash change */ } }
+  const go = e.target.closest('[data-go]')
+  if (go){ e.preventDefault(); navigate(go.dataset.go); return }
+  const respond = e.target.closest('[data-respond]')
+  if (respond && !respond.disabled){ e.preventDefault(); e.stopPropagation(); if (!requireAuth()) return; openRespondForm(respond.dataset.respond); return }
+})
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(function(registrations) { for(let registration of registrations) registration.unregister() })
+  if (window.caches) { caches.keys().then(function(names) { for(let name of names) caches.delete(name) }) }
+}

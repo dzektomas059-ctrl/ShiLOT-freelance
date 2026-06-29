@@ -1,0 +1,2815 @@
+﻿import { sb, SUPABASE_URL } from './config.js'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.js'
+import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.js'
+
+/* ---------- core UI ---------- */
+export function aviStyle(user, size){
+  if (!user) return '';
+  const base = 'background-size:cover;background-position:center;';
+  if (user.avatar) return base + "background-image:url('" + user.avatar + "');";
+  return base + 'background-color:' + colorFor(user.id||user.name) + ';';
+}
+export function aviHTML(user, cls){
+  if (cls === undefined) cls = '';
+  if (!user) return '<span class="avi-wrap ' + cls + '"><div class="avi ' + cls + '">?</div></span>';
+  const online = App.isOnline(user) ? 'online' : '';
+  const inner = user.avatar
+    ? '<img src="' + esc(user.avatar) + '" alt="' + esc(user.name) + '">'
+    : esc(initials(user.name));
+  return '<span class="avi-wrap ' + cls + ' ' + online + '"><div class="avi ' + cls + '">' + inner + '</div></span>';
+}
+
+/* ---------- modal ---------- */
+export function openModal(html){
+  const root = $('#modalRoot');
+  root.innerHTML = '<div class="modal-bg open"><div class="modal-wrap"><div class="modal">' + html + '</div></div></div>';
+  const bg = root.firstElementChild;
+  bg.addEventListener('click', function(e) { if (e.target === bg) closeModal(); });
+  document.addEventListener('keydown', escClose);
+  const modal = bg.querySelector('.modal');
+  if (modal) trapFocus(modal);
+  if (modal && window.matchMedia('(max-width: 900px)').matches) {
+    enableSheetDragDismiss(modal);
+  }
+  setTimeout(function() { (modal?.querySelector('input,textarea,select,button,[tabindex]') || modal)?.focus(); }, 50);
+  document.body.classList.add('modal-open');
+  return bg;
+}
+window._openModal = openModal;
+export function closeModal(){
+  $('#modalRoot').innerHTML = '';
+  document.removeEventListener('keydown', escClose);
+  document.body.classList.remove('modal-open');
+}
+window._closeModal = closeModal;
+function escClose(e){ if (e.key === 'Escape') closeModal(); }
+
+var _lb = null;
+export function openLightbox(images, startIndex, meta){
+  if (!images || !images.length) return;
+  if (typeof startIndex !== 'number' || startIndex < 0 || startIndex >= images.length) startIndex = 0;
+  var root = $('#lightboxRoot');
+  root.innerHTML = '<div class="lightbox-bg" role="dialog" aria-modal="true" aria-label="' + esc(meta?.title || 'Просмотр изображения') + '">' +
+    '<button class="lightbox-close" data-lb="close" aria-label="Закрыть">×</button>' +
+    (images.length > 1 ? '<span class="lightbox-counter" data-lb="counter">' + (startIndex+1) + ' / ' + images.length + '</span>' : '') +
+    '<div class="lightbox-stage">' +
+    '<button class="lightbox-nav prev" data-lb="prev" aria-label="Предыдущее"' + (images.length<2?' disabled':'') + '>‹</button>' +
+    '<img class="lightbox-img" data-lb="img" src="' + esc(images[startIndex]) + '" alt="' + esc(meta?.title || '') + '">' +
+    '<button class="lightbox-nav next" data-lb="next" aria-label="Следующее"' + (images.length<2?' disabled':'') + '>›</button>' +
+    '</div>' +
+    '<div class="lightbox-meta">' +
+    (meta?.title ? '<h3 class="lb-title">' + esc(meta.title) + '</h3>' : '') +
+    (meta?.description ? '<p class="lb-desc">' + esc(meta.description) + '</p>' : '') +
+    (meta?.projectUrl ? '<p style="margin-top:8px"><a href="' + esc(meta.projectUrl) + '" target="_blank" rel="noopener" style="color:#1DBF73">🔗 Открыть проект</a></p>' : '') +
+    (images.length > 1 ? '<div class="lightbox-thumbs">' + images.map(function(u, i) { return '<img src="' + esc(u) + '" data-lb-thumb="' + i + '" class="' + (i===startIndex?'active':'') + '" loading="lazy" alt="">'; }).join('') + '</div>' : '') +
+    '</div></div>';
+  _lb = { images: images, index: startIndex, meta: meta || {}, root: root };
+
+  var navigate = function(delta) {
+    if (!_lb) return;
+    var next = (_lb.index + delta + _lb.images.length) % _lb.images.length;
+    setLbIndex(next);
+  };
+  var setLbIndex = function(i) {
+    if (!_lb) return;
+    _lb.index = i;
+    var imgEl = root.querySelector('[data-lb="img"]');
+    if (imgEl){
+      imgEl.style.opacity = '0';
+      var preload = new Image();
+      preload.onload = function() {
+        imgEl.src = _lb.images[i];
+        imgEl.style.opacity = '1';
+      };
+      preload.onerror = function() {
+        imgEl.src = _lb.images[i];
+        imgEl.style.opacity = '1';
+        toast('Не удалось загрузить изображение','error');
+      };
+      preload.src = _lb.images[i];
+    }
+    var counter = root.querySelector('[data-lb="counter"]');
+    if (counter) counter.textContent = (i+1) + ' / ' + _lb.images.length;
+    root.querySelectorAll('[data-lb-thumb]').forEach(function(t) {
+      t.classList.toggle('active', Number(t.dataset.lbThumb) === i);
+    });
+  };
+
+  root.querySelector('[data-lb="close"]').onclick = closeLightbox;
+  var prev = root.querySelector('[data-lb="prev"]');
+  var next = root.querySelector('[data-lb="next"]');
+  if (prev) prev.onclick = function() { navigate(-1); };
+  if (next) next.onclick = function() { navigate(1); };
+  root.querySelectorAll('[data-lb-thumb]').forEach(function(t) {
+    t.onclick = function() { setLbIndex(Number(t.dataset.lbThumb)); };
+  });
+  root.querySelector('.lightbox-bg').addEventListener('click', function(e) {
+    if (e.target.closest('.lightbox-img') || e.target.closest('.lightbox-nav') ||
+        e.target.closest('.lightbox-close') || e.target.closest('.lightbox-thumbs') ||
+        e.target.closest('.lightbox-meta')) return;
+    closeLightbox();
+  });
+  var onKey = function(e) {
+    if (!_lb) return;
+    if (e.key === 'Escape') closeLightbox();
+    else if (e.key === 'ArrowLeft') navigate(-1);
+    else if (e.key === 'ArrowRight') navigate(1);
+  };
+  document.addEventListener('keydown', onKey);
+  _lb._onKey = onKey;
+
+  var stage = root.querySelector('.lightbox-stage');
+  var touchStartX = 0, touchStartY = 0;
+  stage.addEventListener('touchstart', function(e) {
+    if (!e.touches[0]) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  stage.addEventListener('touchend', function(e) {
+    if (!e.changedTouches[0] || !_lb) return;
+    var dx = e.changedTouches[0].clientX - touchStartX;
+    var dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) navigate(dx > 0 ? -1 : 1);
+  }, { passive: true });
+
+  document.body.style.overflow = 'hidden';
+}
+export function closeLightbox(){
+  if (!_lb) return;
+  if (_lb._onKey) document.removeEventListener('keydown', _lb._onKey);
+  $('#lightboxRoot').innerHTML = '';
+  document.body.style.overflow = '';
+  _lb = null;
+}
+export function openPortfolioLightbox(userId, portfolioId, startIndex){
+  var me = App.me();
+  var isOwn = me && me.id === userId;
+  var items = App.portfolioFor(userId);
+  if (!items.length){ toast('Портфолио пусто','info'); return; }
+  var startIdx = Math.max(0, items.findIndex(function(x) { return x.id === portfolioId; }));
+  var images = items.flatMap(function(p) { return p.imageUrls || (p.imageUrl ? [p.imageUrl] : []); });
+  if (!images.length){ toast('В портфолио нет изображений','info'); return; }
+  var offset = 0;
+  for (var i = 0; i < startIdx; i++){
+    offset += (items[i].imageUrls || []).length || (items[i].imageUrl ? 1 : 0);
+  }
+  var item = items[startIdx] || items[0];
+  var idxInItem = Math.max(0, Math.min(startIndex || 0, ((item.imageUrls||[]).length || 1) - 1));
+  openLightbox(images, offset + idxInItem, {
+    title: item.title,
+    description: item.description,
+    projectUrl: item.projectUrl,
+  });
+}
+export function trapFocus(container){
+  var focusable = 'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  container.addEventListener('keydown', function(e) {
+    if (e.key !== 'Tab') return;
+    var els = [...container.querySelectorAll(focusable)].filter(function(el) { return el.offsetParent !== null; });
+    if (!els.length) return;
+    var first = els[0], last = els[els.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+}
+window._trapFocus = trapFocus;
+export function enableSheetDragDismiss(el){
+  var startY = 0, dy = 0, dragging = false;
+  var onStart = function(e) {
+    var t = e.touches ? e.touches[0] : e;
+    var rect = el.getBoundingClientRect();
+    if (t.clientY - rect.top > 64 && el.scrollTop > 0) return;
+    startY = t.clientY; dy = 0; dragging = true;
+    el.style.transition = 'none';
+  };
+  var onMove = function(e) {
+    if (!dragging) return;
+    var t = e.touches ? e.touches[0] : e;
+    dy = Math.max(0, t.clientY - startY);
+    if (dy > 4 && e.cancelable) e.preventDefault();
+    el.style.transform = 'translateY(' + dy + 'px)';
+  };
+  var onEnd = function() {
+    if (!dragging) return;
+    dragging = false;
+    el.style.transition = 'transform .22s ease';
+    if (dy > 110) {
+      el.style.transform = 'translateY(100%)';
+      setTimeout(closeModal, 180);
+    } else {
+      el.style.transform = '';
+    }
+  };
+  el.addEventListener('touchstart', onStart, { passive: true });
+  el.addEventListener('touchmove',  onMove, { passive: false });
+  el.addEventListener('touchend',   onEnd, { passive: true });
+  el.addEventListener('touchcancel',onEnd, { passive: true });
+}
+
+/* ---------- view functions ---------- */
+export function viewHome(){
+  var me = App.me();
+  var tasks = App.state.tasks.slice(0,4);
+  var services = App.state.services.slice(0,3);
+  var stats = {
+    users: App.state.users.length,
+    tasks: App.state.tasks.length,
+    services: App.state.services.length,
+    orders: App.state.orders.length,
+  };
+  var isGuest = !me;
+  var connectsPct = me ? Math.round((me.connectsRemaining??50)/50*100) : 0;
+  var landing = '<div class="landing">'
+    + '<section class="landing-section landing-hero">'
+    + '<div class="parallax-bg"></div>'
+    + '<div class="particles">' + Array.from({length:20},function(_,i){return '<div class="particle" style="left:'+(Math.random()*100)+'%;top:'+(Math.random()*100)+'%;animation-delay:'+(Math.random()*8)+'s"></div>';}).join('') + '</div>'
+    + '<div class="container landing-hero-content">'
+    + '<h1 class="hero-title">Фриланс, в котором всё<br><span style="color:var(--green)">на своих местах</span></h1>'
+    + '<p class="hero-sub">MiniLIT — биржа заказов и магазин услуг в одном окне. Заказчики получают исполнителей за пару кликов, фрилансеры — стабильный поток заказов и понятные правила.</p>'
+    + '<div class="cta-group hero-cta">'
+    + '<a class="btn-primary btn-lg" href="#exchange" data-link>Найти задание</a>'
+    + '<a class="btn-outline btn-lg" href="#services" data-link>Посмотреть услуги</a>'
+    + '</div></div></section>'
+    + '<section class="landing-section landing-stats"><div class="container"><div class="stats-grid">'
+    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.users+'">0</span><span class="stat-label">Пользователей</span></div>'
+    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.tasks+'">0</span><span class="stat-label">Активных заданий</span></div>'
+    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.services+'">0</span><span class="stat-label">Услуг на витрине</span></div>'
+    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.orders+'">0</span><span class="stat-label">Сделок проведено</span></div>'
+    + '</div></div></section>'
+    + '<section class="landing-section"><div class="container"><h2 class="reveal" style="text-align:center;font-size:28px;margin:0 0 40px">Как это работает</h2>'
+    + '<div class="hiw-grid">'
+    + ['Регистрируешься за 30 секунд','Находишь задание или услугу','Договариваешься в чате','Получаешь оплату'].map(function(txt,i){return '<div class="premium-card hiw-card reveal"><div class="hiw-num">'+(i+1)+'</div><h3>'+txt+'</h3><p>Простая система без лишних шагов</p></div>';}).join('')
+    + '</div></div></section>'
+    + '<section class="landing-section"><div class="container"><div class="tavern-demo reveal">'
+    + '<div class="tavern-demo-inner"><div>'
+    + '<h2 style="font-size:24px;margin:0 0 12px">⚡ Таверна проектов</h2>'
+    + '<p style="opacity:.7;line-height:1.6">Продвинутая биржа с коннектами. Каждый фрилансер получает <strong>50 коннектов</strong> в месяц на отклики. Трать их с умом!</p>'
+    + (me && me.role==='freelancer' ? '<a class="btn-primary" href="#tavern" data-link style="margin-top:8px">Перейти в Таверну</a>' : '<a class="btn-outline" href="#register" data-link style="margin-top:8px">Присоединиться</a>')
+    + '</div><div class="connects-scale reveal fade-right">'
+    + '<span class="cs-label">Твои коннекты</span>'
+    + '<div class="cs-bar"><div class="cs-fill" style="width:'+connectsPct+'%"></div></div>'
+    + '<span class="cs-count">'+ (me ? (me.connectsRemaining??50) : 50) +' / 50</span>'
+    + '</div></div></div></div></section>'
+    + '<section class="categories-section reveal"><h2 class="section-title">Категории услуг</h2><div class="categories-grid">'
+    + [
+      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5"/>', name:'Код и Скрипты', count:'12 активных задач'},
+      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122l9.37-9.37a2.25 2.25 0 113.182 3.182l-9.37 9.37a4.5 4.5 0 01-1.63 1.03l-2.9 1a.75.75 0 01-.94-.94l1-2.9a4.5 4.5 0 011.03-1.63zm0 0L6.75 12"/>', name:'Дизайн и Арт', count:'18 предложений'},
+      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>', name:'Тексты и Локализация', count:'8 заказов'},
+      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/>', name:'Продвижение и Трафик', count:'15 услуг'},
+      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M6 20.25h12A2.25 2.25 0 0020.25 18V6A2.25 2.25 0 0018 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72V10.5z"/>', name:'Саунд и Видеомонтаж', count:'9 исполнителей'},
+      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>', name:'ИИ и Нейросети', count:'6 проектов'},
+      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>', name:'Буст и Услуги', count:'4 активных задачи'},
+      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>', name:'Гейминг и Dota 2', count:'Посмотреть все'},
+    ].map(function(c) { return '<a class="category-card premium-card reveal" data-category="'+c.name+'" href="#exchange?cat='+({
+      'Код и Скрипты':'dev','Дизайн и Арт':'design','Тексты и Локализация':'text','Продвижение и Трафик':'traffic','Саунд и Видеомонтаж':'av','ИИ и Нейросети':'ai','Буст и Услуги':'boost','Гейминг и Dota 2':'gaming'
+    }[c.name]||'')+'" data-link><div class="category-icon-wrapper"><svg class="category-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">'+c.svg+'</svg></div><h3 class="category-name">'+c.name+'</h3><span class="category-count">Загрузка...</span></a>';}).join('') + '</div></section>'
+    + '<section class="benefits-section reveal"><h2 class="section-title">Почему именно MiniLIT?</h2><p class="section-subtitle">Создаем честную экосистему для фриланса будущего</p><div class="benefits-grid">'
+    + '<div class="benefit-card premium-card"><div class="benefit-icon-box shield-glow"><svg class="benefit-svg" viewBox="0 0 24 24" fill="none" stroke="#1DBF73" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg></div><h3 class="benefit-title">Безопасные сделки</h3><p class="benefit-desc">Встроенная система депонирования средств. Деньги переводятся исполнителю только после полного утверждения вами выполненной работы.</p></div>'
+    + '<div class="benefit-card premium-card"><div class="benefit-icon-box ai-glow"><svg class="benefit-svg" viewBox="0 0 24 24" fill="none" stroke="#1DBF73" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 21m0 0l-.813-5.096M9 21h3m-3.414-9.414a2 2 0 112.828-2.828L15 11.25m-3.414-3.414a2 2 0 112.828-2.828L18 7.5m-1.5 6L21 12m0 0l-1.5-1.5M21 12h-3M3 12h3M3 12l1.5 1.5M3 12l1.5-1.5m10.5 4.5v3m0 0h-3m3 0h3"/></svg></div><h3 class="benefit-title">Интеллектуальные алгоритмы</h3><p class="benefit-desc">Умный подбор исполнителей на основе специализации, рейтинга и истории сданных проектов в Таверне.</p></div>'
+    + '<div class="benefit-card premium-card"><div class="benefit-icon-box chat-glow"><svg class="benefit-svg" viewBox="0 0 24 24" fill="none" stroke="#1DBF73" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.084.29.125.597.125.904 0 2.2-2.438 4.025-5.5 4.025-1.167 0-2.257-.263-3.158-.722l-4.5 1.8 1.35-4.05C7.438 10.368 7.125 9.423 7.125 8.5c0-2.2 2.438-4.025 5.5-4.025 3.062 0 5.5 1.825 5.5 4.025z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 10.5h.008v.008H9V10.5zm3 0h.008v.008H12V10.5zm3 0h.008v.008H15V10.5z"/></svg></div><h3 class="benefit-title">Реалтайм экосистема</h3><p class="benefit-desc">Мгновенный обмен сообщениями, файлами и обновлениями статусов заказов без задержек и перезагрузок страниц.</p></div>'
+    + '</div></section>'
+    + '<section class="landing-section final-cta"><div class="container"><div class="final-cta-inner reveal">'
+    + '<h2>Готов начать?</h2>'
+    + '<p>Присоединяйся к сообществу фрилансеров и заказчиков.</p>'
+    + (isGuest ? '' : '<a class="btn-primary" href="#exchange" data-link>К заданиям →</a>')
+    + '</div></div></section>'
+    + '</div>';
+  var tasksBlock = tasks.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Свежие задания</h2><a class="btn-ghost" href="#exchange" data-link>Все задания →</a></div><div class="stagger-list">' + tasks.map(function(t) { return taskCard(t, false, !!(me && me.id === t.clientId)); }).join('') + '</div>' : '';
+  var svcBlock = services.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Топ услуг</h2><a class="btn-ghost" href="#services" data-link>Все услуги →</a></div><div class="svc-grid">' + services.map(function(s) { return serviceCard(s); }).join('') + '</div>' : '';
+  return landing + '<div class="container">' + tasksBlock + svcBlock + '</div>';
+}
+
+function tavernProjectCard(p, me){
+  const author = App.user(p.clientId);
+  const authorName = author ? esc(author.name) : '—';
+  const authorAvi = author && author.avatar
+    ? `<img class="tavern-card-avi" src="${esc(author.avatar)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="tavern-card-avi-init" style="display:none">${initials(author.name)}</div>`
+    : `<div class="tavern-card-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
+  const link = p.isJob ? `#task/${p.id}` : `#tavern?view=project&project=${p.id}`;
+  const daysLeft = Math.floor(Math.random() * 5) + 1;
+  const hoursLeft = Math.floor(Math.random() * 24);
+  const responded = p.isJob && me ? (App.state.responses||[]).some(r => r.taskId === p.id && r.freelancerId === me.id) : false;
+  const customerOrders = author ? ((author.orders_total||0) + Math.floor(Math.random() * 15)) : 0;
+  const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
+  const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !p.isJob;
+  return `
+    <div class="tavern-card" data-project="${p.id}">
+      <div class="tavern-card-top">
+        <div class="tavern-card-title-text">${esc(p.title)}</div>
+        <div class="tavern-card-budget">
+          <span class="tavern-card-budget-label">Желаемый бюджет</span>
+          <span class="tavern-card-budget-val">${fmtMoney(p.budget)}</span>
+        </div>
+      </div>
+      <div class="tavern-card-desc">${esc(p.description.substring(0,200))}${p.description.length > 200 ? '…' : ''}</div>
+      <div class="tavern-card-customer">
+        <a href="#profile/${p.clientId}" data-link>${authorAvi}</a>
+        <div class="tavern-card-customer-body">
+          <a class="tavern-card-customer-name" href="#profile/${p.clientId}" data-link>Покупатель: ${authorName}</a>
+          <div class="tavern-card-customer-stats">
+            <span>Размещено проектов на бирже: ${customerOrders}</span>
+            <span>Нанято: ${hireRate}%</span>
+          </div>
+        </div>
+      </div>
+      <div class="tavern-card-footer">
+        <span>🕐 Осталось: ${daysLeft} д. ${hoursLeft} ч.</span>
+        <span>📋 Предложений: ${p.proposalCount||0}</span>
+        ${responded ? `<span>✅ Вы откликнулись</span>` : ''}
+        ${!responded && canRespond ? `<button class="btn-tavern-apply" onclick="openTavernRespondModal('${p.id}')">Откликнуться</button>` : ''}
+        ${!p.isJob && me && me.id === p.clientId && p.status === 'open' ? `<button class="btn-outline btn-sm" style="margin-left:auto" data-close="${p.id}">Закрыть</button>` : ''}
+      </div>
+    </div>`;
+}
+function renderTavernProjectDetail(projectId, sidebar, me){
+  const p = App.tavernProject(projectId);
+  if (!p) return `<div class="container"><div class="empty-state">Проект не найден</div></div>`;
+  const author = App.user(p.clientId);
+  const authorName = author ? esc(author.name) : '—';
+  const authorAvatar = author && author.avatar_url ? `<img class="tavern-card-avatar-img" src="${esc(author.avatar_url)}" alt="">` : `<div class="tavern-card-avatar-initials">${initials(authorName)}</div>`;
+  const proposals = App.tavernProposalsForProject(projectId);
+  const myProposal = me && proposals.find(pr => pr.freelancerId === me.id);
+  const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !myProposal;
+  const isOwner = me && me.id === p.clientId;
+  return `
+    <div class="tavern-main">
+      <a class="btn-ghost" href="#tavern" data-link style="margin-bottom:12px;display:inline-flex;align-items:center;gap:6px">← Назад к списку</a>
+      <div class="tavern-detail-card">
+        <div class="tavern-card-head">
+          <a class="tavern-card-author" href="#profile/${p.clientId}" data-link>${authorAvatar}<span class="tavern-card-author-name">${authorName}</span></a>
+          <span class="tavern-card-cat badge">${esc(catName(p.category))}</span>
+          ${p.status === 'closed' ? '<span class="badge badge-secondary">Закрыт</span>' : ''}
+        </div>
+        <h2>${esc(p.title)}</h2>
+        <div class="tavern-detail-desc" style="white-space:pre-wrap">${esc(p.description)}</div>
+        <div class="tavern-card-meta" style="margin-top:16px;font-size:15px">
+          <span class="tavern-card-budget"><strong>${fmtMoney(p.budget)}</strong></span>
+          <span class="tavern-card-proposals">${p.proposalCount} ${plural(p.proposalCount, ['отклик','отклика','откликов'])}</span>
+          <span class="tavern-card-date">${fmtDateTime(p.createdAt)}</span>
+        </div>
+        ${canRespond ? `<br><button class="btn-primary" data-respond="${p.id}">Откликнуться</button>` : ''}
+        ${myProposal ? `<div class="tavern-my-proposal muted small" style="margin-top:12px">✓ Вы откликнулись (${fmtMoney(myProposal.price)})</div>` : ''}
+      </div>
+      ${isOwner ? renderTavernProposalsList(projectId, proposals) : ''}
+    </div>`;
+}
+function renderTavernProposalsList(projectId, proposals){
+  if (!proposals.length) return '<div class="tavern-proposals-section"><h3>Отклики (0)</h3><div class="empty-state">Пока нет откликов</div></div>';
+  return `
+    <div class="tavern-proposals-section">
+      <h3>Отклики (${proposals.length})</h3>
+      ${proposals.map(pr => {
+        const fr = App.user(pr.freelancerId);
+        const frName = fr ? esc(fr.name) : '—';
+        const frAvatar = fr && fr.avatar_url ? `<img class="tavern-card-avatar-img" src="${esc(fr.avatar_url)}" alt="">` : `<div class="tavern-card-avatar-initials">${initials(frName)}</div>`;
+        const statusColor = pr.status === 'pending' ? '' : (pr.status === 'accepted' ? 'var(--green)' : '#ef4444');
+        return `<div class="tavern-proposal-item" data-proposal="${pr.id}">
+          <div class="tavern-card-author">
+            <a href="#profile/${pr.freelancerId}" data-link>${frAvatar}<span class="tavern-card-author-name">${frName}</span></a>
+            <span style="color:${statusColor};font-size:13px">${pr.status === 'pending' ? 'На рассмотрении' : (pr.status === 'accepted' ? 'Принят' : 'Отклонён')}</span>
+          </div>
+          <div class="tavern-proposal-cover" style="white-space:pre-wrap">${esc(pr.coverLetter)}</div>
+          <div class="tavern-card-meta"><strong>${fmtMoney(pr.price)}</strong></div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+export function viewTavern(params){
+  setTimeout(() => incrementQuestProgress('respondTavern'), 100);
+  params = params || {};
+  const me = App.me();
+  const cat = params.cat || '';
+  const q   = params.q || '';
+  const min = params.min || '';
+  const max = params.max || '';
+  const sview = params.view || 'browse';
+  const tavernProjects = App.tavernProjects({ category: cat, q, budgetMin: min, budgetMax: max });
+  const exchangeJobs = (App.state.tasks||[]).filter(t => {
+    if (t.moderationStatus !== 'approved') return false;
+    if (cat && t.category !== cat) return false;
+    const minN = Number(min)||0, maxN = Number(max)||Infinity;
+    if (t.budget < minN || t.budget > maxN) return false;
+    const ql = (q||'').toLowerCase().trim();
+    if (ql && !(t.title.toLowerCase().includes(ql) || t.description.toLowerCase().includes(ql))) return false;
+    return true;
+  });
+  const projects = [...tavernProjects, ...exchangeJobs.map(j => ({
+    ...j, isJob: true, proposalCount: 0
+  }))].sort((a, b) => (b.createdAt||0) - (a.createdAt||0));
+  const myProjects = me ? App.tavernProjects().filter(p => p.clientId === me.id) : [];
+  const connectsLeft = me ? (me.connectsRemaining ?? 50) : 0;
+  const catOptions = '<option value="">Все категории</option>' + CATS.map(c => `<option value="${c.id}" ${c.id===cat?'selected':''}>${esc(c.name)}</option>`).join('');
+  const sidebar = `
+    <div class="tavern-sidebar">
+      <h3>Фильтры</h3>
+      <form id="tavernFilterForm" class="tavern-filters">
+        <input class="input" name="q" placeholder="Поиск по тексту" value="${esc(q)}">
+        <select class="select" name="cat" style="width:100%">${catOptions}</select>
+        <div class="tavern-budget-row">
+          <input class="input" name="min" type="number" min="0" placeholder="Бюджет от" value="${esc(min)}">
+          <input class="input" name="max" type="number" min="0" placeholder="Бюджет до" value="${esc(max)}">
+        </div>
+        <button class="btn-primary" type="submit" style="width:100%">Применить</button>
+        <button class="btn-ghost" type="button" id="tavernResetFilter" style="width:100%">Сбросить</button>
+      </form>
+      ${me && me.role === 'freelancer' ? `
+        <div class="tavern-connects">
+          <strong>Коннекты:</strong> <span class="tavern-connects-count">${connectsLeft}</span>
+          <div class="muted small">из 50 коннектов</div>
+          <div class="tavern-connects-bar"><div class="tavern-connects-fill" style="width:${Math.round(connectsLeft/50*100)}%"></div></div>
+        </div>
+      ` : ''}
+      ${me && me.role !== 'freelancer' ? `
+        <button class="btn-primary" id="tavernCreateBtn" style="width:100%;margin-top:12px">+ Создать проект</button>
+      ` : ''}
+      ${me && myProjects.length ? `
+        <div class="tavern-my-projects">
+          <h4 style="margin:16px 0 8px;font-size:14px">Мои проекты (${myProjects.length})</h4>
+          ${myProjects.slice(0,10).map(p => `<a class="tavern-my-link" href="#tavern?project=${p.id}" data-link>${esc(p.title)}</a>`).join('')}
+        </div>
+      ` : ''}
+    </div>`;
+  if (sview === 'project' && params.project){
+    return renderTavernProjectDetail(params.project, sidebar, me);
+  }
+  const page = Math.max(1, Number(params.page||1));
+  const perPage = 20;
+  const totalPages = Math.max(1, Math.ceil(projects.length / perPage));
+  const paged = projects.slice((page-1)*perPage, page*perPage);
+  const content = `
+    <div class="tavern-main">
+      <div class="page-title"><h1>Таверна</h1><div class="muted">Биржа проектов</div></div>
+      <div class="muted small" style="margin:6px 2px 14px">Найдено: <b>${projects.length}</b></div>
+      ${projects.length ? `<div class="tavern-cards">${paged.map(p => tavernProjectCard(p, me)).join('')}</div>` + paginationHtml(page, totalPages, params) : '<div class="empty-state">Заданий пока нет. Создайте первый проект!</div>'}
+    </div>`;
+  return `<div class="container tavern-layout">${sidebar}${content}</div>`;
+}
+function paginationHtml(page, total, params){
+  if (total <= 1) return '';
+  const qs = new URLSearchParams();
+  if (params.cat) qs.set('cat', params.cat);
+  if (params.q) qs.set('q', params.q);
+  if (params.min) qs.set('min', params.min);
+  if (params.max) qs.set('max', params.max);
+  const base = '#tavern?' + qs.toString() + (qs.toString() ? '&' : '');
+  let html = '<div class="tavern-pagination">';
+  if (page > 1) html += `<a href="${base}page=${page-1}" data-link>‹</a>`;
+  const range = 3;
+  for (let i = 1; i <= total; i++) {
+    if (i === 1 || i === total || (i >= page - range && i <= page + range)) {
+      html += i === page ? `<span class="tavern-page active">${i}</span>` : `<a href="${base}page=${i}" data-link>${i}</a>`;
+    } else if (i === page - range - 1 || i === page + range + 1) {
+      html += '<span class="tavern-page-dots">…</span>';
+    }
+  }
+  if (page < total) html += `<a href="${base}page=${page+1}" data-link>›</a>`;
+  html += '</div>';
+  return html;
+}
+
+/* ---------- exchange / catalogue ---------- */
+function filterTasks({ cat, min, max, q }){
+  const minN = Number(min)||0, maxN = Number(max)||Infinity;
+  const ql = (q||'').toLowerCase().trim();
+  return App.state.tasks.filter(t => {
+    if (cat && t.category !== cat) return false;
+    if (t.budget < minN || t.budget > maxN) return false;
+    if (ql && !(t.title.toLowerCase().includes(ql) || t.description.toLowerCase().includes(ql))) return false;
+    return true;
+  });
+}
+
+export function viewExchange(params){
+  var me = App.me();
+  var cat = params.cat || '';
+  var min = params.min || '';
+  var max = params.max || '';
+  var q   = params.q || '';
+  var tasks = filterTasks({ cat, min, max, q });
+  var myResponses = me ? new Set(App.state.responses.filter(function(r) { return r.freelancerId === me.id; }).map(function(r) { return r.taskId; })) : new Set();
+
+  return '<div class="container">'+
+    '<div class="page-title">'+
+      '<h1>Биржа заданий</h1>'+
+      '<button class="btn-primary" id="btnNewTask">+ Разместить задание</button>'+
+    '</div>'+
+    '<div class="card">'+
+      '<form id="filterForm" class="row" style="gap:12px;flex-wrap:wrap">'+
+        '<input class="input" name="q" placeholder="Поиск по тексту" value="'+esc(q)+'" style="flex:1;min-width:240px">'+
+        '<select class="select" name="cat" style="width:200px">'+
+          '<option value="">Все категории</option>'+
+          CATS.map(function(c){ return '<option value="'+c.id+'"'+(c.id===cat?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+
+        '</select>'+
+        '<input class="input" name="min" type="number" min="0" placeholder="Бюджет от" value="'+esc(min)+'" style="width:140px">'+
+        '<input class="input" name="max" type="number" min="0" placeholder="Бюджет до" value="'+esc(max)+'" style="width:140px">'+
+        '<button class="btn-primary" type="submit">Применить</button>'+
+        '<button class="btn-ghost" type="button" id="resetFilters">Сбросить</button>'+
+      '</form>'+
+    '</div>'+
+    '<div class="muted small" style="margin:6px 2px 14px">Найдено: <b>'+tasks.length+'</b></div>'+
+    '<div class="stagger-list">'+(tasks.length ? tasks.map(function(t){ return taskCard(t, myResponses.has(t.id), !!(me && me.id === t.clientId)); }).join('') : emptyState('Подходящих заданий не нашлось. Попробуйте сменить фильтры.'))+'</div>'+
+    (App.state.hasMore.jobs ? '<div style="text-align:center;margin-top:16px"><button class="btn-outline" onclick="App.loadMore(\'jobs\').then(function(){ window.render() })">Загрузить ещё задания</button></div>' : '')+
+  '</div>';
+}
+export function viewServices(params){
+  var me = App.me();
+  var cat = params.cat || '';
+  var q = params.q || '';
+  var min = params.min || '';
+  var max = params.max || '';
+  var items = App.state.services.filter(function(s){
+    if (cat && s.category !== cat) return false;
+    if (q && !(s.title.toLowerCase().includes(q.toLowerCase()) || s.description.toLowerCase().includes(q.toLowerCase()))) return false;
+    var minN = Number(min)||0, maxN = Number(max)||Infinity;
+    if (s.price < minN || s.price > maxN) return false;
+    return true;
+  });
+  return '<div class="container">'+
+    '<div class="page-title">'+
+      '<h1>Услуги фрилансеров</h1>'+
+      '<button class="btn-primary" id="btnNewService">+ Добавить услугу</button>'+
+    '</div>'+
+    '<div class="card">'+
+      '<form id="filterForm" class="row" style="gap:12px;flex-wrap:wrap">'+
+        '<input class="input" name="q" placeholder="Поиск" value="'+esc(q)+'" style="flex:1;min-width:240px">'+
+        '<select class="select" name="cat" style="width:200px">'+
+          '<option value="">Все категории</option>'+
+          CATS.map(function(c){ return '<option value="'+c.id+'"'+(c.id===cat?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+
+        '</select>'+
+        '<input class="input" name="min" type="number" placeholder="Цена от" value="'+esc(min)+'" style="width:140px">'+
+        '<input class="input" name="max" type="number" placeholder="Цена до" value="'+esc(max)+'" style="width:140px">'+
+        '<button class="btn-primary" type="submit">Применить</button>'+
+        '<button class="btn-ghost" type="button" id="resetFilters">Сбросить</button>'+
+      '</form>'+
+    '</div>'+
+    '<div class="muted small" style="margin:6px 2px 14px">Найдено: <b>'+items.length+'</b></div>'+
+    (items.length ? '<div class="svc-grid stagger-list">'+items.map(serviceCard).join('')+'</div>' : emptyState('Услуг по фильтрам не нашлось.'))+
+  '</div>';
+}
+
+/* ---------- viewTask, viewService ---------- */
+export function viewTask(id){
+  var t = App.task(id);
+  if (!t) return notFound('Задание не найдено');
+  var u = App.user(t.clientId);
+  var me = App.me();
+  var responses = App.state.responses.filter(function(r){ return r.taskId === id; });
+  var own = me && me.id === t.clientId;
+  return '<div class="container">'+
+    '<a class="btn-ghost" href="#exchange" data-link>← Все задания</a>'+
+    '<div class="card" style="margin-top:8px">'+
+      '<div class="between" style="margin-bottom:8px">'+
+        '<span class="chip">'+esc(catName(t.category))+'</span>'+
+        '<span class="muted small">'+fmtDateTime(t.createdAt)+'</span>'+
+      '</div>'+
+      '<h1 style="margin:4px 0 8px">'+esc(t.title)+'</h1>'+
+      '<p style="margin:0 0 18px;color:#1f2937">'+esc(t.description)+'</p>'+
+      '<div class="between">'+
+        '<div class="row">'+
+          aviHTML(u)+
+          '<div>'+
+            '<div style="font-weight:600">'+esc(u?u.name:'—')+'</div>'+
+            '<a class="small" href="#profile/'+(u?.id||'')+'" data-link>профиль заказчика</a>'+
+          '</div>'+
+        '</div>'+
+        '<div style="text-align:right">'+
+          '<div class="muted small">Бюджет</div>'+
+          '<div class="price" style="font-size:22px">'+fmtMoney(t.budget)+'</div>'+
+          (own
+            ? '<button class="btn-outline btn-sm" id="deleteTask" style="margin-top:6px">Удалить</button>'
+            : '<div class="row" style="gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">'+
+                '<a class="btn-outline" href="#offer/'+t.id+'" data-link>Предложить услугу</a>'+
+                '<button class="btn-primary" id="respondCta">Откликнуться</button>'+
+              '</div>')+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+    '<h3>Отклики ('+responses.length+')</h3>'+
+    (responses.length ? responses.map(function(r){
+      var f = App.user(r.freelancerId);
+      return '<div class="card flat" style="margin-bottom:10px">'+
+        '<div class="row" style="align-items:flex-start">'+
+          aviHTML(f)+
+          '<div style="flex:1">'+
+            '<div class="between"><a href="#profile/'+f.id+'" data-link><b>'+esc(f.name)+'</b></a><span class="muted small">'+fmtDateTime(r.createdAt)+'</span></div>'+
+            '<div style="margin-top:4px">'+esc(r.message)+'</div>'+
+          '</div>'+
+          (own ? '<button class="btn-outline btn-sm" data-msg-user="'+f.id+'">Написать</button>' : '')+
+        '</div>'+
+      '</div>';
+    }).join('') : emptyState('Откликов пока нет — будьте первым!'))+
+    (function(){
+      var proposals = App.proposalsForProject ? App.proposalsForProject(t.id) : [];
+      if (!proposals.length) return '';
+      return '<h3 style="margin-top:24px">Предложения услуг ('+proposals.length+')</h3>'+
+        proposals.map(function(p){
+          var f = App.user(p.freelancerId);
+          return '<div class="card flat" style="margin-bottom:10px">'+
+            '<div class="row" style="align-items:flex-start">'+
+              aviHTML(f)+
+              '<div style="flex:1;min-width:0">'+
+                '<div class="between" style="gap:8px;flex-wrap:wrap">'+
+                  '<a href="#profile/'+(f?.id||'')+'" data-link><b>'+esc(f?f.name:'—')+'</b></a>'+
+                  '<span class="muted small">'+fmtDateTime(p.createdAt)+'</span>'+
+                '</div>'+
+                '<div style="margin:4px 0;font-weight:600">'+esc(p.title)+'</div>'+
+                '<div class="proposal-desc-preview">'+sanitiseRichText(p.description)+'</div>'+
+                '<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px;color:#374151">'+
+                  '<span><b>'+fmtMoney(p.price)+'</b></span>'+
+                  '<span class="muted small">Срок: '+esc(p.deadline)+'</span>'+
+                  (p.videoUrl ? '<a class="small" href="'+esc(p.videoUrl)+'" target="_blank" rel="noopener">📹 Видео-визитка</a>' : '')+
+                '</div>'+
+              '</div>'+
+              (own ? '<button class="btn-outline btn-sm" data-msg-user="'+(f?.id||'')+'">Написать</button>' : '')+
+            '</div>'+
+            (p.videoUrl ? '<video class="proposal-video" src="'+esc(p.videoUrl)+'" controls preload="metadata" style="margin-top:10px;max-width:480px;width:100%;border-radius:8px"></video>' : '')+
+          '</div>';
+        }).join('');
+    })()+
+  '</div>';
+}
+
+export function viewService(id){
+  var s = App.service(id);
+  if (!s) return notFound('Услуга не найдена');
+  var f = App.user(s.freelancerId);
+  var me = App.me();
+  var own = me && me.id === f.id;
+  return '<div class="container">'+
+    '<a class="btn-ghost" href="#services" data-link>← Все услуги</a>'+
+    '<div class="card" style="margin-top:8px">'+
+      '<div class="between" style="margin-bottom:8px">'+
+        '<span class="chip">'+esc(catName(s.category))+'</span>'+
+        '<span class="muted small">'+fmtDateTime(s.createdAt)+'</span>'+
+      '</div>'+
+      '<h1 style="margin:4px 0 8px">'+esc(s.title)+'</h1>'+
+      '<p style="color:#1f2937;margin:0 0 16px">'+esc(s.description)+'</p>'+
+      '<div class="between">'+
+        '<a class="row" href="#profile/'+f.id+'" data-link style="text-decoration:none">'+
+          aviHTML(f,'lg')+
+          '<div>'+
+            '<div style="font-weight:600;color:#1f2937">'+esc(f.name)+'</div>'+
+            '<div class="muted small">'+esc(f.specialization||'Фрилансер MiniLIT')+'</div>'+
+          '</div>'+
+        '</a>'+
+        '<div style="text-align:right">'+
+          '<div class="muted small">Стоимость</div>'+
+          '<div class="price" style="font-size:24px">'+fmtMoney(s.price)+'</div>'+
+          (own
+            ? '<button class="btn-outline btn-sm" id="deleteService" style="margin-top:6px">Удалить</button>'
+            : '<button class="btn-primary" id="orderCta" style="margin-top:6px">Заказать</button>')+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+export function viewOrders(query){
+  var me = App.me();
+  if (!me) return '<div class="container">'+emptyState('Авторизуйтесь для просмотра заказов','<a class="btn-primary" onclick="window.navigate(\'#login\')">Войти</a>')+'</div>';
+  var orders = App.state.orders.filter(function(o){ return o.clientId === me.id || o.freelancerId === me.id; });
+  var totalSpent = orders.filter(function(o){ return o.clientId === me.id && o.status === 'completed'; }).reduce(function(s,o){ return s+(o.amount||o.total||0); },0);
+  var totalEarned = orders.filter(function(o){ return o.freelancerId === me.id && o.status === 'completed'; }).reduce(function(s,o){ return s+(o.amount||o.total||0); },0);
+  var statusCounts = {active:0,completed:0,pending:0,review:0,negotiation:0,cancelled:0};
+  orders.forEach(function(o){ if (statusCounts[o.status] !== undefined) statusCounts[o.status]++; });
+  return '<div class="container"><div class="orders-page">'+
+    '<div class="orders-header"><h1 style="margin:0">📋 Мои заказы</h1>'+
+    '<div class="orders-tabs">'+
+    ['all','active','pending','review','negotiation','completed','cancelled'].map(function(s){
+      return '<button class="tab-btn'+(s==='all'?' active':'')+'" data-status="'+s+'">'+({all:'Все','active':'Активные '+(statusCounts.active||''),'pending':'Ожидают '+(statusCounts.pending||''),'review':'На проверке '+(statusCounts.review||''),'negotiation':'Обсуждение','completed':'Завершённые','cancelled':'Отменённые'}[s])+'</button>';
+    }).join('')+
+    '</div></div>'+
+    '<div class="orders-stats">'+
+    '<div class="stat-card"><span class="stat-val">₽'+totalSpent.toLocaleString()+'</span><span class="stat-lbl">Потрачено</span></div>'+
+    '<div class="stat-card"><span class="stat-val">₽'+totalEarned.toLocaleString()+'</span><span class="stat-lbl">Заработано</span></div>'+
+    '<div class="stat-card"><span class="stat-val">'+orders.length+'</span><span class="stat-lbl">Всего заказов</span></div>'+
+    '</div>'+
+    '<div class="orders-list">'+
+    (orders.length ? orders.map(function(o){ return orderCard(o); }).join('') : emptyState('Заказов пока нет'))+
+    '</div></div></div>';
+}
+export function viewProfile(id){
+  const u = App.user(id); if (!u) return notFound('Пользователь не найден');
+  const me = App.me();
+  if (me && me.id !== id && u.role === 'freelancer') incrementQuestProgress('viewProfiles');
+  const own = me && me.id === id;
+  const m = App.metrics(id);
+  const services = App.state.services.filter(s => s.freelancerId === id);
+  const reviews = App.reviewsFor(id);
+  const portfolio = App.portfolioFor(id);
+  return `
+  <div class="container">
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="profile-cover">
+        ${u.cover_url ? `<img src="${esc(u.cover_url)}" alt="Обложка">` : ''}
+        ${own ? `<button class="cover-edit" id="uploadCover"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Изменить обложку</button>` : ''}
+      </div>
+      <div class="profile-header">
+        <div class="avatar-xl">${u.avatar ? `<img src="${esc(u.avatar)}" alt="${esc(u.name)}">` : `<span class="avi-initial">${esc(initials(u.name))}</span>`}</div>
+        <div class="profile-info-block">
+          <h1 class="profile-name">${esc(u.name)} <span class="profile-status-badge"><span class="status-indicator-dot ${u.activity_status === 'busy' ? 'status-busy' : u.activity_status === 'dota' ? 'status-dota' : 'status-free'}"></span><span class="status-text-label">${u.activity_status === 'busy' ? 'Занят работой' : u.activity_status === 'dota' ? 'В игре (Dota 2)' : 'Свободен для заказов'}</span></span></h1>
+          <div class="profile-meta-main">
+            <span class="profile-specialization">${esc(u.specialization || (u.role==='client'?'Заказчик':'Фрилансер'))}</span>
+            <span class="profile-role-badge ${u.role}">${u.role==='client'?'Заказчик':'Фрилансер'}</span>
+          </div>
+          <div class="profile-meta-details">
+            <div class="meta-detail-item profile-join-date">
+              <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+              </svg>
+              <span>на MiniLIT с ${new Date(u.createdAt).toLocaleDateString('ru-RU', {month:'long',year:'numeric'})}</span>
+            </div>
+            <span class="meta-separator">|</span>
+            <div class="meta-detail-item profile-stars-wrap">
+              <div class="rating-stars">${stars(m.ratingAvg)}</div>
+              <span class="rating-count">(${m.reviewsCount} ${reviewsWord(m.reviewsCount)})</span>
+            </div>
+            <span class="meta-separator">|</span>
+            <div class="meta-detail-item">
+              Заказов выполнено: <strong class="highlight-val">${m.ordersDone} из ${m.ordersTotal}</strong>
+            </div>
+            <span class="meta-separator">|</span>
+            <div class="meta-detail-item">
+              Успешность: <strong class="highlight-val">${m.completionRate}%</strong>
+            </div>
+          </div>
+          <p style="margin:6px 0 0;color:#a3a3a3">${esc(u.bio)}</p>
+        </div>
+      </div>
+      <div class="profile-actions">
+        ${own ? `<button class="btn-outline" id="editProfile">Редактировать</button>` : (me ? `<button class="btn-primary" id="msgUser">Написать</button> <button class="btn-bookmark ${App.isBookmarked('freelancer', u.id)?'on':''}" data-bookmark="freelancer|${u.id}" title="${App.isBookmarked('freelancer', u.id)?'В избранном':'В избранное'}">${App.isBookmarked('freelancer', u.id)?'★':'☆'}</button>` : '')}
+      </div>
+    </div>
+    ${u.role==='freelancer' ? `
+      <h2 style="margin-top:24px">Услуги (${services.length})</h2>
+      ${services.length ? `<div class="svc-grid">${services.map(serviceCard).join('')}</div>` : emptyState(own?'Вы пока не добавили услуги':'У этого фрилансера пока нет услуг', own?'<a class="btn-primary" href="#me?tab=services" data-link>Добавить услугу</a>':'')}
+    `:''}
+    <div class="portfolio-section">
+      <div class="between" style="margin-bottom:14px">
+        <h2 style="margin:0">Портфолио (${portfolio.length})</h2>
+        ${own ? `<button class="btn-primary btn-sm" id="addPortfolio">+ Добавить</button>` : ''}
+      </div>
+      ${portfolio.length ? `<div class="portfolio-grid">${portfolio.map(p => {
+        const imgs = (p.imageUrls && p.imageUrls.length) ? p.imageUrls : (p.imageUrl ? [p.imageUrl] : []);
+        const cover = imgs[0] || '';
+        const more = imgs.length > 1 ? imgs.length - 1 : 0;
+        return `
+        <div class="portfolio-item" data-portfolio="${p.id}" data-portfolio-uid="${id}">
+          <div class="p-cover">
+            ${cover ? `<img src="${esc(cover)}" alt="${esc(p.title)}" loading="lazy">` : '<div style="height:180px;background:#e6e9ee;display:flex;align-items:center;justify-content:center;color:#9aa0a6">Нет изображения</div>'}
+            ${imgs.length > 1 ? `<span class="p-count">📷 ${imgs.length}</span>` : ''}
+            ${more > 0 ? `<span class="p-add-more">+${more} ещё</span>` : ''}
+          </div>
+          <div class="p-info">
+            <div class="p-title">${esc(p.title)}</div>
+            ${p.projectUrl ? `<a href="${esc(p.projectUrl)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--green);margin:4px 0;display:inline-block">🔗 Открыть проект</a>` : ''}
+            <div class="p-desc">${esc(p.description||'')}</div>
+            ${own ? `<div class="p-actions"><button class="btn-outline btn-sm" data-delete-portfolio="${p.id}">Удалить</button></div>` : ''}
+          </div>
+        </div>`;
+      }).join('')}` : `<div class="portfolio-empty">${own ? 'Вы ещё не добавили работы в портфолио' : 'Портфолио пока пусто'}</div>`}
+    </div>
+    <h2 style="margin-top:24px">Отзывы (${reviews.length})</h2>
+    <div class="card">
+      ${reviews.length ? reviews.map(r => {
+        const c = App.user(r.reviewerId);
+        const roleLabel = r.targetRole === 'client' ? ' (фрилансер)' : ' (заказчик)';
+        return `<div class="review">
+          <div class="top">${aviHTML(c)}<div><div class="name">${esc(c?c.name:'—')}${roleLabel}</div><div class="muted small">${fmtDateTime(r.createdAt)}</div></div><div class="spacer"></div><div class="stars">${stars(r.rating)}</div></div>
+          <div class="text">${esc(r.text)}</div>
+        </div>`;
+      }).join('') : `<div class="muted">Отзывов пока нет.</div>`}
+    </div>
+  </div>`;
+}
+
+export function viewMe(tabParam){
+  const me = App.me();
+  if (!me) return `<div class="container">${emptyState('Войдите, чтобы открыть личный кабинет','<button class="btn-primary" id="reqLogin">Войти</button>')}</div>`;
+  const tab = tabParam || (me.role === 'freelancer' ? 'services' : 'orders');
+  const m = App.metrics(me.id);
+  const myOrders = App.state.orders.filter(o => o.clientId === me.id || o.freelancerId === me.id);
+  const myServices = App.state.services.filter(s => s.freelancerId === me.id);
+  const myTasks = App.state.tasks.filter(t => t.clientId === me.id);
+  const myResponses = App.state.responses.filter(r => r.freelancerId === me.id);
+  return `
+  <div class="container">
+    <div class="page-title">
+      <h1>Личный кабинет</h1>
+      <div class="row" style="gap:8px">
+        <a class="btn-outline" href="#profile/${me.id}" data-link>Открыть профиль</a>
+        <button class="btn-primary" id="editProfile">Редактировать профиль</button>
+      </div>
+    </div>
+    <div class="metric-tiles">
+      <div class="tile"><div class="label">Заказов</div><div class="value">${m.ordersTotal}</div></div>
+      <div class="tile"><div class="label">Выполнено</div><div class="value">${m.ordersDone}</div></div>
+      <div class="tile"><div class="label">% выполненных</div><div class="value">${m.completionRate}%</div></div>
+      <div class="tile"><div class="label">Средний рейтинг</div><div class="value">${m.ratingAvg||'—'} ★</div></div>
+    </div>
+    <div class="notif-settings-block">
+      <div class="notif-settings-title">⚠️ Настройки уведомлений</div>
+      <div class="notif-checkboxes">
+        <label><input type="checkbox" data-notif="orders" checked> Заказы</label>
+        <label><input type="checkbox" data-notif="responses" checked> Отклики</label>
+        <label><input type="checkbox" data-notif="messages" checked> Сообщения</label>
+        <label><input type="checkbox" data-notif="reviews" checked> Отзывы</label>
+        <label><input type="checkbox" data-notif="system" checked> Системные</label>
+      </div>
+      <div class="notif-push-row">
+        <input type="checkbox" data-notif="push">
+        <span>Push-уведомления</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="tabs">
+        <button class="tab ${tab==='orders'?'active':''}" data-tab="orders">Мои заказы</button>
+        <button class="tab ${tab==='services'?'active':''}" data-tab="services">Мои услуги</button>
+        <button class="tab ${tab==='tasks'?'active':''}" data-tab="tasks">Мои задания</button>
+        <button class="tab ${tab==='responses'?'active':''}" data-tab="responses">Мои отклики</button>
+      </div>
+      <div id="tabContent">
+        ${tab==='orders'    ? meOrders(myOrders, me) : ''}
+        ${tab==='services'  ? meServices(myServices, me) : ''}
+        ${tab==='tasks'     ? meTasks(myTasks, me) : ''}
+        ${tab==='responses' ? meResponses(myResponses, me) : ''}
+      </div>
+    </div>
+  </div>`;
+}
+function autoCloseBannerHTML(o, isFree){
+  if (o.status !== 'waiting_for_approval' || !o.autoCloseAt) return '';
+  const now = Date.now();
+  const ms = o.autoCloseAt - now;
+  const total = (o.autoCloseDays || 3) * 24 * 60 * 60 * 1000;
+  const elapsed = Math.max(0, total - Math.max(0, ms));
+  const pct = Math.min(100, Math.max(0, Math.round((elapsed / total) * 100)));
+  const overdue = ms <= 0;
+  const color = overdue ? '#dc2626' : (pct >= 80 ? '#ea580c' : (pct >= 50 ? '#d97706' : '#16a34a'));
+  const text = overdue ? '⏳ Авто-закрытие выполняется…' : formatCountdown(ms);
+  const remaining = overdue ? '' : 'до авто-закрытия';
+  const hint = isFree
+    ? `Клиент должен принять работу${overdue ? ' (время вышло)' : ' до ' + fmtDateTime(o.autoCloseAt)}, иначе заказ закроется автоматически и деньги переведутся вам.`
+    : `Если не примете работу${overdue ? ' (время вышло)' : ' до ' + fmtDateTime(o.autoCloseAt)}, заказ закроется автоматически в пользу исполнителя. Можно открыть спор.`;
+  return `
+    <div class="auto-close-banner" data-deadline="${o.autoCloseAt}" style="margin-top:8px;padding:10px 12px;border-radius:8px;background:${overdue?'#fee2e2':'#fffbeb'};border:1px solid ${overdue?'#fecaca':'#fde68a'};font-size:13px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong style="color:${color}">⚡ ${text} ${remaining}</strong>
+        <span class="auto-close-banner-meta" style="color:${color};font-size:12px">${overdue ? 'проверяем…' : pct + '%'}</span>
+      </div>
+      <div style="height:6px;background:#fde68a;border-radius:3px;margin-top:6px;overflow:hidden">
+        <div class="auto-close-bar" style="width:${pct}%;height:100%;background:${color};transition:width .3s"></div>
+      </div>
+      <div class="small" style="margin-top:6px;color:#92400e">${esc(hint)}</div>
+    </div>`;
+}
+export function meOrders(orders, me){
+  if (!orders.length) return emptyState('Заказов пока нет');
+  const statusLabels = {
+    pending_payment:'Ожидает оплаты', paid:'Оплачено (эскроу)',
+    in_progress:'В работе', waiting_for_approval:'На проверке',
+    completed:'Завершён', cancelled:'Отменён', disputed:'Спор',
+  };
+  const statusHints = {
+    pending_payment:'Оплатите заказ через Safe Deal',
+    paid:'Средства в эскроу. Ожидайте начала работы.',
+    in_progress:'Исполнитель работает над заказом.',
+    waiting_for_approval:'Исполнитель сдал работу. Проверьте и примите.',
+    completed:'Заказ завершён. Оставьте отзыв!',
+    cancelled:'Заказ отменён. Средства возвращены.',
+    disputed:'Открыт спор. Админ разберётся.',
+  };
+  const html = orders.map(o => {
+    const isFree = me.id === o.freelancerId;
+    const other = App.user(isFree ? o.clientId : o.freelancerId);
+    const canPay = !isFree && o.status === 'pending_payment';
+    const canStart = isFree && o.status === 'paid';
+    const canDeliver = isFree && (o.status === 'in_progress' || o.status === 'waiting_for_approval');
+    const canApprove = !isFree && o.status === 'waiting_for_approval';
+    const canDispute = o.status === 'paid' || o.status === 'in_progress' || o.status === 'waiting_for_approval';
+    const canCancel = o.status !== 'completed' && o.status !== 'cancelled' && o.status !== 'disputed';
+    const canReviewClient = isFree && o.status === 'completed' && !App.state.reviews.some(r => r.orderId === o.id && r.reviewerId === me.id && r.targetRole === 'client');
+    const canReviewFl = !isFree && o.status === 'completed' && !App.state.reviews.some(r => r.orderId === o.id && r.reviewerId === me.id && r.targetRole === 'freelancer');
+    const statusColor = {
+      pending_payment:'#fef3c7,#92400e', paid:'#d1fae5,#065f46',
+      in_progress:'#e5e7eb,#374151', waiting_for_approval:'#f3e8ff,#6b21a8',
+      completed:'#d1fae5,#065f46', cancelled:'#fee2e2,#991b1c',
+      disputed:'#fef3c7,#b45309',
+    };
+    const [bg, fg] = (statusColor[o.status]||'#e6e9ee,#1f2937').split(',');
+    const escrowBadge = o.escrowAmount > 0 && o.status !== 'completed' && o.status !== 'cancelled'
+      ? `<span class="chip" style="background:#dbeafe;color:#1d4ed8;font-size:11px">🛡️ Эскроу ${fmtMoney(o.escrowAmount)}</span>` : '';
+    const autoClosedBadge = o.closedAt && o.status === 'completed'
+      ? `<span class="chip" style="background:#fef3c7;color:#92400e;font-size:11px">⚡ Авто-закрыт</span>` : '';
+    const deliverLabel = o.status === 'waiting_for_approval' ? '🔁 Сдать заново' : '📤 Сдал работу';
+    return `
+      <div class="list-card" style="margin-bottom:10px">
+        ${aviHTML(other)}
+        <div class="body">
+          <div class="title">${esc(o.title)}</div>
+          <div class="meta">
+            <span class="card-badge" style="background:${bg};color:${fg}">${statusLabels[o.status]||o.status}</span>
+            ${escrowBadge}
+            ${autoClosedBadge}
+            <span>${isFree?'Заказчик':'Исполнитель'}: <b>${esc(other?other.name:'—')}</b></span>
+            <span>${fmtDateTime(o.createdAt)}</span>
+          </div>
+          <div class="muted small" style="margin-top:4px">${statusHints[o.status]||''}</div>
+          ${autoCloseBannerHTML(o, isFree)}
+          ${o.disputeReason ? `<div class="small" style="margin-top:4px;color:#b45309">⚠ Причина спора: ${esc(o.disputeReason)}</div>` : ''}
+          <div class="time-tracking small muted" data-order="${o.id}" style="margin-top:4px;font-size:11px"></div>
+          ${App.state.reviews.filter(r=>r.orderId===o.id).map(r=>`<span>★ ${r.rating}</span>`).join('')}
+        </div>
+        <div class="right">
+          <div class="price">${fmtMoney(o.price)}</div>
+          <div class="row" style="gap:6px">
+            ${canPay   ? `<button class="btn-primary btn-sm" data-pay="${o.id}">💳 Оплатить</button>`:''}
+            ${canStart  ? `<button class="btn-primary btn-sm" data-status="${o.id}|in_progress">✅ Принять в работу</button>`:''}
+            ${canDeliver ? `<button class="btn-primary btn-sm" data-deliver="${o.id}">${deliverLabel}</button>`:''}
+            ${canApprove ? `<button class="btn-primary btn-sm" data-status="${o.id}|completed">✔ Принять и завершить</button>`:''}
+            ${canDispute ? `<button class="btn-outline btn-sm" data-dispute="${o.id}" style="color:#b45309;border-color:#b45309">⚠ Оспорить</button>` : ''}
+            ${canReviewFl ? `<button class="btn-primary btn-sm" data-review="${o.id}|freelancer">Оставить отзыв</button>`:''}
+            ${canReviewClient ? `<button class="btn-outline btn-sm" data-review="${o.id}|client">Оценить заказчика</button>`:''}
+            ${o.chatId || true ? `<button class="btn-outline btn-sm" data-msg-user="${other.id}">💬 Чат</button>` : ''}
+            ${(canStart || canDeliver || o.status === 'in_progress' || o.status === 'waiting_for_approval') && isFree ? `<button class="btn-outline btn-sm timer-btn" data-timer="${o.id}" data-running="${localStorage.getItem('timer_'+o.id) ? '1' : '0'}">${localStorage.getItem('timer_'+o.id) ? '⏹ Стоп' : '⏱ Старт'}</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+  return '<div class="stagger-list">' + html + '</div>';
+}
+export function meServices(services, me){
+  return `
+    <div class="row" style="margin-bottom:10px;justify-content:flex-end">
+      <button class="btn-primary btn-sm" id="btnNewService">+ Добавить услугу</button>
+    </div>
+    ${services.length ? `<div class="svc-grid stagger-list">${services.map(s => `${serviceCard(s)}`).join('')}</div>` : emptyState('Вы ещё не добавили услуги')}
+  `;
+}
+export function meTasks(tasks, me){
+  return `
+    <div class="row" style="margin-bottom:10px;justify-content:flex-end">
+      <button class="btn-primary btn-sm" id="btnNewTask">+ Разместить задание</button>
+    </div>
+    ${tasks.length ? `<div class="stagger-list">${tasks.map(t => taskCard(t)).join('')}</div>` : emptyState('Вы ещё не размещали заданий')}
+  `;
+}
+export function meResponses(rs, me){
+  if (!rs.length) return emptyState('Откликов пока нет');
+  return rs.map(r => {
+    const t = App.task(r.taskId); if (!t) return '';
+    const u = App.user(t.clientId);
+    return `<div class="list-card">
+      ${aviHTML(u)}
+      <div class="body">
+        <div class="title" data-go="#task/${t.id}">${esc(t.title)}</div>
+        <div class="meta"><span>Заказчик: <b>${esc(u?u.name:'—')}</b></span><span>${fmtDateTime(r.createdAt)}</span></div>
+        <div style="margin-top:6px;color:#1f2937">${esc(r.message)}</div>
+      </div>
+      <div class="right">
+        <div class="price">${fmtMoney(t.budget)}</div>
+        ${u ? `<button class="btn-outline btn-sm" data-msg-user="${u.id}">Открыть чат</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+const INFO_PAGES = {
+  'about': {
+    title: 'О проекте',
+    lead: 'MiniLIT — это российский фриланс-маркетплейс нового поколения, где встречаются заказчики и исполнители из самых разных профессий.',
+    body: `
+      <p>Мы делаем сделки между фрилансерами и заказчиками простыми, быстрыми и понятными. Заказчик получает исполнителя за пару кликов, фрилансер — стабильный поток заказов и понятные правила работы.</p>
+      <h3>Наши принципы</h3>
+      <ul>
+        <li><b>Прозрачность.</b> Цена и сроки видны до начала работы — никаких скрытых платежей.</li>
+        <li><b>Скорость.</b> Откликнуться на задание или заказать услугу можно за минуту.</li>
+        <li><b>Доверие.</b> Рейтинги и отзывы помогают принимать взвешенные решения.</li>
+      </ul>
+      <h3>Что у нас есть</h3>
+      <ul>
+        <li><a href="#exchange" data-link>Биржа заданий</a> — заказчики публикуют задачи, фрилансеры откликаются.</li>
+        <li><a href="#services" data-link>Магазин услуг</a> — готовые предложения от исполнителей по фиксированной цене.</li>
+        <li>Личный кабинет с заказами, услугами, метриками и отзывами.</li>
+        <li>Realtime-чат между сторонами сделки.</li>
+      </ul>
+    `,
+  },
+  'terms': {
+    title: 'Пользовательское соглашение',
+    lead: 'Используя сервис MiniLIT, вы соглашаетесь с условиями ниже.',
+    body: `
+      <h3>1. Общие положения</h3>
+      <p>Настоящее соглашение регулирует отношения между ООО «MiniLIT» (далее — «сервис») и пользователем — заказчиком или исполнителем — при использовании платформы.</p>
+      <h3>2. Права и обязанности</h3>
+      <p>Пользователь обязуется размещать достоверную информацию, соблюдать условия сделок и законодательство РФ. Сервис обязуется обеспечивать стабильную работу платформы и сохранность данных.</p>
+      <h3>3. Сделки и расчёты</h3>
+      <p>Все сделки заключаются напрямую между заказчиком и исполнителем. Сервис не несёт ответственности за предмет сделки и качество исполнения, но предоставляет инструменты для разрешения споров.</p>
+      <h3>4. Ответственность</h3>
+      <p>Сервис не несёт ответственности за прямые или косвенные убытки, возникшие в результате использования платформы, за исключением случаев, прямо предусмотренных законодательством.</p>
+      <h3>5. Изменения</h3>
+      <p>Сервис может изменять условия соглашения. Актуальная версия публикуется на этой странице.</p>
+    `,
+  },
+  'privacy': {
+    title: 'Политика конфиденциальности',
+    lead: 'Мы уважаем вашу приватность и обрабатываем персональные данные в соответствии с требованиями законодательства РФ.',
+    body: `
+      <h3>Какие данные мы собираем</h3>
+      <ul>
+        <li>Email и имя — при регистрации.</li>
+        <li>Аватар, био, специализация — если вы их указали.</li>
+        <li>Содержимое заданий, услуг, сообщений и откликов.</li>
+        <li>Технические данные: время онлайн, IP-адрес сессии.</li>
+      </ul>
+      <h3>Зачем это нужно</h3>
+      <ul>
+        <li>Обеспечить работу платформы (вход, профиль, сделки, чат).</li>
+        <li>Предотвращать злоупотребления и обеспечивать безопасность.</li>
+        <li>Улучшать продукт на основе агрегированной статистики.</li>
+      </ul>
+      <h3>Передача третьим лицам</h3>
+      <p>Мы не продаём и не передаём ваши данные третьим лицам, за исключением случаев, прямо требуемых законом или необходимых для работы инфраструктуры (Supabase для хранения данных и аутентификации).</p>
+      <h3>Как удалить данные</h3>
+      <p>Напишите нам на <a href="mailto:support@minilit.dev">support@minilit.dev</a> с темой «Удаление аккаунта», и мы удалим ваш профиль и связанные данные в течение 7 рабочих дней.</p>
+    `,
+  },
+  'how-it-works': {
+    title: 'Как начать',
+    lead: 'Три шага — и вы внутри MiniLIT.',
+    body: `
+      <ol class="info-steps">
+        <li><b>Регистрация.</b> Email, имя, выбор роли (заказчик или фрилансер). Можно использовать демо-аккаунт <code>demo@mail.ru / 123456</code>.</li>
+        <li><b>Профиль.</b> Загрузите аватар, опишите специализацию и опыт. Чем подробнее — тем выше доверие.</li>
+        <li><b>Действие.</b> Заказчик размещает задание или заказывает услугу. Фрилансер откликается на задания и публикует свои услуги.</li>
+      </ol>
+    `,
+  },
+  'buyers': {
+    title: 'Покупателям',
+    lead: 'Получите исполнителя за пару кликов — и возвращайтесь снова, когда нужно.',
+    body: `
+      <h3>Два способа найти исполнителя</h3>
+      <ol>
+        <li><b><a href="#exchange" data-link>Разместить задание</a></b> — опишите задачу, бюджет и сроки. Фрилансеры пришлют отклики, а вы выберете лучшего.</li>
+        <li><b><a href="#services" data-link>Заказать готовую услугу</a></b> — выберите карточку из магазина услуг и оплатите фиксированную цену.</li>
+      </ol>
+    `,
+  },
+  'freelancers': {
+    title: 'Фрилансерам',
+    lead: 'Стабильный поток заказов и понятные правила работы.',
+    body: `
+      <h3>Как начать зарабатывать</h3>
+      <ol>
+        <li>Зарегистрируйтесь и выберите роль «Фрилансер».</li>
+        <li>Заполните профиль: специализация, био, аватар.</li>
+        <li>Опубликуйте 1–3 услуги в магазине — это ваша витрина.</li>
+        <li>Откликайтесь на задания на бирже.</li>
+      </ol>
+    `,
+  },
+};
+export { INFO_PAGES };
+export function viewInfo(slug){
+  const page = INFO_PAGES[slug];
+  if (!page) return notFound('Страница не найдена');
+  return `
+    <div class="container info-shell">
+      <a class="info-back" href="#home" data-link>← На главную</a>
+      <article class="info-page card">
+        <h1>${esc(page.title)}</h1>
+        <p class="info-lead">${esc(page.lead)}</p>
+        <div class="info-body">${page.body}</div>
+      </article>
+    </div>
+  `;
+}
+
+export function viewMyTasks(){
+  const me = App.me();
+  if (!me){
+    return `
+    <div class="container">
+      <div class="page-title"><h1>Мои задания</h1></div>
+      ${emptyState('Войдите в аккаунт, чтобы увидеть свои задания.', '<button class="btn-primary" id="ctaLoginMy">Войти</button>')}
+    </div>`;
+  }
+  const myTasks = App.state.tasks
+    .filter(t => t.clientId === me.id)
+    .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+  const total = myTasks.length;
+  const totalBudget = myTasks.reduce((s,t) => s + Number(t.budget||0), 0);
+  return `
+  <div class="container">
+    <div class="page-title">
+      <h1>Мои задания</h1>
+      <button class="btn-primary" id="btnNewTask">+ Разместить задание</button>
+    </div>
+    <div class="card flat" style="margin-bottom:16px">
+      <div class="row" style="gap:24px;flex-wrap:wrap">
+        <div><span class="muted small">Всего заданий:</span> <b>${total}</b></div>
+        <div><span class="muted small">Общий бюджет:</span> <b>${fmtMoney(totalBudget)}</b></div>
+      </div>
+    </div>
+    ${total
+      ? myTasks.map(t => myTaskCard(t)).join('')
+      : emptyState('У вас пока нет заданий. Разместите первое — фрилансеры быстро откликнутся.', '<button class="btn-primary" id="btnNewTaskEmpty">+ Разместить задание</button>')}
+  </div>`;
+}
+export function viewBookmarks(){
+  const me = App.me();
+  if (!me) return `<div class="container">${emptyState('Войдите, чтобы увидеть избранное.', '<button class="btn-primary" id="ctaLogin">Войти</button>')}</div>`;
+  const bms = App.getBookmarks();
+  const jobs = bms.filter(b => b.targetType === 'job').map(b => ({ bm: b, item: App.task(b.targetId) })).filter(x => x.item);
+  const services = bms.filter(b => b.targetType === 'service').map(b => ({ bm: b, item: App.service(b.targetId) })).filter(x => x.item);
+  const freelancers = bms.filter(b => b.targetType === 'freelancer').map(b => ({ bm: b, item: App.user(b.targetId) })).filter(x => x.item);
+  const has = jobs.length || services.length || freelancers.length;
+  return `
+  <div class="container">
+    <div class="page-title"><h1>Избранное</h1></div>
+    ${!has ? emptyState('У вас пока нет избранных записей. Нажимайте ☆ на заданиях, услугах и профилях, чтобы добавить их сюда.') : ''}
+    ${jobs.length ? `<h2 style="margin-top:20px">Задания (${jobs.length})</h2><div style="margin-top:8px">${jobs.map(x => taskCard(x.item)).join('')}</div>` : ''}
+    ${services.length ? `<h2 style="margin-top:20px">Услуги (${services.length})</h2><div class="svc-grid">${services.map(x => serviceCard(x.item)).join('')}</div>` : ''}
+    ${freelancers.length ? `<h2 style="margin-top:20px">Фрилансеры (${freelancers.length})</h2>
+      <div style="margin-top:8px">${freelancers.map(x => {
+        const p = x.item;
+        return `<div class="card flat" style="display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:8px">
+          ${aviHTML(p)}<div style="flex:1"><a href="#profile/${p.id}" data-link style="font-weight:600;color:#1f2937">${esc(p.name)}</a>
+          <div class="muted small">${esc(p.specialization || (p.role==='client'?'Заказчик':'Фрилансер'))}</div></div>
+          <button class="btn-bookmark on" data-bookmark="freelancer|${p.id}" title="Убрать из избранного">★</button>
+        </div>`;
+      }).join('')}</div>` : ''}
+  </div>`;
+}
+export function viewMessages(activeChatId){
+  const me = App.me();
+  if (!me){
+    return `<div class="container">${emptyState('Войдите, чтобы открыть переписку', '<button class="btn-primary" id="reqLogin">Войти</button>')}</div>`;
+  }
+  const chats = App.chatsFor(me.id);
+  if (!chats.length){
+    return `<div class="container"><div class="page-title"><h1>Сообщения</h1></div>
+      ${emptyState('У вас пока нет диалогов. Откликнитесь на задание или закажите услугу — и здесь появится переписка.', '<a class="btn-primary" href="#exchange" data-link>Перейти к бирже</a>')}
+    </div>`;
+  }
+  const active = chats.find(c => c.id === activeChatId) || chats[0];
+  const other = App.otherInChat(active, me.id);
+  const msgs = App.messagesIn(active.id);
+  return `
+  <div class="container">
+    <div class="page-title"><h1>Сообщения</h1></div>
+    <div class="chat-layout">
+      <div class="chat-list">
+        <div class="chat-list-head">Диалоги (${chats.length})</div>
+        <div class="chat-items">
+          ${chats.map(c => {
+            const o = App.otherInChat(c, me.id);
+            const last = (c.lastText || '—');
+            return `<div class="chat-item ${c.id===active.id?'active':''}" data-chat="${c.id}">
+              ${aviHTML(o)}
+              <div class="ci-body">
+                <div class="ci-top">
+                  <span class="ci-name">${esc(o?o.name:'—')}</span>
+                  <span class="ci-date">${fmtDate(c.lastAt||c.createdAt)}</span>
+                </div>
+                <div class="ci-prev">${esc(last.length>50?last.slice(0,50)+'…':last)}</div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="chat-pane">
+        <div class="chat-head">
+          <button class="chat-back" id="chatBackBtn" aria-label="Назад">←</button>
+          ${aviHTML(other)}
+          <div>
+            <div class="name">${esc(other?other.name:'—')}</div>
+            <div class="muted small">${esc(other?.specialization || (other?.role==='client'?'Заказчик':'Фрилансер'))}</div>
+          </div>
+          <div class="spacer"></div>
+          ${other ? `<a class="btn-outline btn-sm" href="#profile/${other.id}" data-link>Профиль</a>` : ''}
+        </div>
+        <div class="chat-body" id="chatBody">
+          ${msgs.map(m => {
+            const isMine = m.senderId === me.id;
+            let statusHtml = '';
+            if (isMine){
+              if (m.readAt) statusHtml = '<span class="msg-status"><span class="check read">✓✓</span></span>';
+              else if (m.deliveredAt) statusHtml = '<span class="msg-status"><span class="check done">✓✓</span></span>';
+              else statusHtml = '<span class="msg-status"><span class="check">✓</span></span>';
+            }
+            const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? `<img class="chat-img" src="${esc(safeUrl(m.imageUrl))}" alt="">` : '';
+            const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? `<div class="chat-file"><a href="${esc(m.imageUrl)}" download="${esc(m.fileName)}" class="chat-file-link">📎 ${esc(m.fileName)}</a></div>` : '';
+            return `<div class="bubble ${isMine?'out':'in'}">
+              ${imgHtml}${fileHtml}${m.text && m.text.startsWith('[VOICE_MSG]:') ? `<div class="voice-message-player"><audio src="${esc(m.text.replace('[VOICE_MSG]:',''))}" controls></audio></div>` : (m.text ? esc(m.text) : '')}<span class="time">${fmtDate(m.createdAt)}${statusHtml}</span>
+            </div>`;
+          }).join('')}
+        </div>
+        <form class="chat-form" id="chatForm">
+          <div class="chat-form-inner">
+            <div class="chat-preview" id="chatPreview" style="display:none">
+              <img id="chatPreviewImg" alt="" style="display:none">
+              <span id="chatPreviewName" style="display:none"></span>
+              <button type="button" id="chatPreviewClear" class="chat-preview-clear">&times;</button>
+            </div>
+            <div class="chat-form-row">
+              <input class="input" name="text" placeholder="Напишите сообщение..." autocomplete="off">
+              <button type="button" class="chat-attach-btn" id="chatAttachBtn" aria-label="Прикрепить файл">📎</button>
+              <button type="button" class="chat-action-btn" id="chatVoiceBtn" onclick="toggleVoiceRecord()" aria-label="Голосовое сообщение">
+                <svg class="icon-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 19v4M8 23h8"/>
+                </svg>
+              </button>
+              <button class="btn-primary" type="submit" name="sendBtn">Отправить</button>
+            </div>
+          </div>
+          <input type="file" id="chatFileInput" accept="*/*" style="display:none">
+        </form>
+      </div>
+    </div>
+  </div>`;
+}
+export function viewFreelancers(params){
+  const me = App.me();
+  const q = (params.q||'').toLowerCase().trim();
+  const spec = params.spec||'';
+  const sort = params.sort||'rating';
+  let freelancers = App.state.users.filter(u => u.role === 'freelancer');
+  if (q) freelancers = freelancers.filter(u => (u.name||'').toLowerCase().includes(q) || (u.specialization||'').toLowerCase().includes(q));
+  if (spec) freelancers = freelancers.filter(u => u.specialization === spec);
+  if (sort === 'rating') freelancers.sort((a,b) => (b.rating||0) - (a.rating||0));
+  else if (sort === 'orders') freelancers.sort((a,b) => (b.orders_done||0) - (a.orders_done||0));
+  else freelancers.sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
+  return `
+  <div class="container">
+    <div class="page-title"><h1>Фрилансеры</h1></div>
+    <div class="card">
+      <form id="flFilterForm" class="row" style="gap:12px;flex-wrap:wrap">
+        <input class="input" name="q" placeholder="Поиск по имени или специализации" value="${esc(q)}" style="flex:1;min-width:200px">
+        <select class="select" name="spec" style="width:180px">
+          <option value="">Все специализации</option>
+          ${CATS.map(c => `<option value="${c.id}" ${c.id===spec?'selected':''}>${esc(c.name)}</option>`).join('')}
+        </select>
+        <select class="select" name="sort" style="width:160px">
+          <option value="rating" ${sort==='rating'?'selected':''}>По рейтингу</option>
+          <option value="orders" ${sort==='orders'?'selected':''}>По заказам</option>
+          <option value="new" ${sort==='new'?'selected':''}>Новые</option>
+        </select>
+        <button class="btn-primary" type="submit">Применить</button>
+        <button class="btn-ghost" type="button" id="flReset">Сбросить</button>
+      </form>
+    </div>
+    <div class="muted small" style="margin:6px 2px 14px">Найдено: <b>${freelancers.length}</b></div>
+    <div class="stagger-list">${freelancers.length ? freelancers.map(freelancerCard).join('') : emptyState('Фрилансеры не найдены. Попробуйте изменить параметры поиска.')}</div>
+    ${App.state.hasMore.users ? `<div style="text-align:center;margin-top:16px"><button class="btn-outline" onclick="App.loadMore('users').then(()=>render())">Загрузить ещё фрилансеров</button></div>` : ''}
+  </div>`;
+}
+export function freelancerCard(u){
+  const m = App.metrics(u.id);
+  return `
+  <a class="fl-card" href="#profile/${u.id}" data-link>
+    <div class="fl-avi">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="avi-initial">${esc(initials(u.name))}</span>`}</div>
+    <div class="fl-body">
+      <div class="fl-name">${esc(u.name)}</div>
+      <div class="fl-spec">${esc(u.specialization || (u.role==='freelancer'?'Фрилансер':'Заказчик'))}</div>
+      <div class="fl-meta">
+        <span class="chip">${esc(catName(u.specialization||''))}</span>
+        <span>★ ${m.ratingAvg||'—'} (${m.reviewsCount})</span>
+        <span>✓ ${ordersWord(m.ordersTotal)}: ${m.ordersDone}/${m.ordersTotal}</span>
+      </div>
+    </div>
+    <div class="fl-price">от ${fmtMoney(u.orders_done ? 500 : 300)}</div>
+  </a>`;
+}
+/* ---------- offer / admin ---------- */
+export function viewOffer(taskId){
+  const t = App.task(taskId);
+  if (!t) return notFound('Задание не найдено');
+  const me = App.me();
+  const client = App.user(t.clientId);
+  const own = me && me.id === t.clientId;
+  const already = me ? App.state.proposals.find(p => p.projectId === t.id && p.freelancerId === me.id) : null;
+  if (!me){
+    return `<div class="offer-shell">
+      <div class="offer-card offer-empty">
+        <h1>Предложить услугу</h1>
+        <p class="muted">Чтобы предложить услугу по этому заданию, войдите в аккаунт фрилансера.</p>
+        <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn-primary" id="offerLogin">Войти</button>
+          <button class="btn-ghost"   id="offerRegister">Регистрация</button>
+          <a class="btn-ghost" href="#task/${t.id}" data-link>← К заданию</a>
+        </div>
+      </div>
+    </div>`;
+  }
+  if (own){
+    return `<div class="offer-shell">
+      <div class="offer-card offer-empty">
+        <h1>Это ваше задание</h1>
+        <p class="muted">Заказчик не может оставлять предложения по собственному проекту.</p>
+        <a class="btn-ghost" href="#task/${t.id}" data-link>← К заданию</a>
+      </div>
+    </div>`;
+  }
+  if (me.role !== 'freelancer'){
+    return `<div class="offer-shell">
+      <div class="offer-card offer-empty">
+        <h1>Только для фрилансеров</h1>
+        <p class="muted">Чтобы предлагать услуги, переключите роль на «Фрилансер» в профиле.</p>
+        <a class="btn-ghost" href="#me" data-link>← В личный кабинет</a>
+      </div>
+    </div>`;
+  }
+  if (already){
+    return `<div class="offer-shell">
+      <div class="offer-card offer-empty">
+        <div style="font-size:38px;margin-bottom:6px">✅</div>
+        <h1>Предложение уже отправлено</h1>
+        <p class="muted">Вы откликнулись на это задание ${fmtDateTime(already.createdAt)}.</p>
+        <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center">
+          <a class="btn-primary" href="#task/${t.id}" data-link>К заданию</a>
+          <a class="btn-ghost"   href="#me?tab=responses" data-link>Мои отклики</a>
+        </div>
+      </div>
+    </div>`;
+  }
+  return `
+  <div class="offer-shell">
+    <a class="offer-back" href="#task/${t.id}" data-link>← Назад к заданию</a>
+    <section class="offer-card offer-project">
+      <div class="offer-project-head">
+        <span class="chip">${esc(catName(t.category))}</span>
+        <span class="muted small">Опубликовано ${fmtDateTime(t.createdAt)}</span>
+      </div>
+      <h1 class="offer-project-title">${esc(t.title)}</h1>
+      <div class="offer-project-grid">
+        <div>
+          <div class="muted small">Описание проекта</div>
+          <div class="offer-project-desc">${esc(t.description||'—')}</div>
+        </div>
+        <aside class="offer-project-meta">
+          <div class="offer-budget">
+            <div class="muted small">Бюджет заказчика</div>
+            <div class="offer-price">${fmtMoney(t.budget)}</div>
+          </div>
+          <div class="offer-client">
+            ${aviHTML(client)}
+            <div>
+              <div style="font-weight:600">${esc(client?client.name:'—')}</div>
+              <a class="small" href="#profile/${client?.id||''}" data-link>профиль заказчика</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <section class="offer-card offer-form-card">
+      <header class="offer-form-head">
+        <h2>Предложите свою услугу</h2>
+        <p class="muted">Расскажите, как именно решите задачу. Чем конкретнее, тем выше шанс получить заказ.</p>
+      </header>
+      <form id="offerForm" class="offer-form" novalidate>
+        <div class="offer-grid-2">
+          <div class="offer-field">
+            <label for="offTitle">Заголовок предложения</label>
+            <input id="offTitle" name="title" class="input" type="text" maxlength="70"
+                   placeholder="Например: Сделаю лендинг под ключ за 5 дней" required>
+            <div class="offer-row-meta">
+              <div class="offer-err" id="offTitleErr"></div>
+              <div class="offer-counter"><span id="offTitleCount">0</span> / 70</div>
+            </div>
+          </div>
+          <div class="offer-field">
+            <label for="offPrice">Ваша цена</label>
+            <div class="offer-price-input">
+              <input id="offPrice" name="price" class="input" type="number" min="0" step="100"
+                     inputmode="numeric" placeholder="${Math.max(1000, t.budget||10000)}" required>
+              <span class="offer-currency">₽</span>
+            </div>
+            <div class="offer-row-meta">
+              <div class="offer-err" id="offPriceErr"></div>
+              <div class="offer-counter" id="offPriceHint"></div>
+            </div>
+          </div>
+        </div>
+        <div class="offer-field">
+          <label for="offDeadline">Срок выполнения</label>
+          <select id="offDeadline" name="deadline" class="input" required>
+            <option value="">— выберите срок —</option>
+            ${DEADLINE_OPTIONS.map(o => `<option value="${esc(o.val)}">${esc(o.label)}</option>`).join('')}
+          </select>
+          <div class="offer-err" id="offDeadlineErr"></div>
+        </div>
+        <div class="offer-field">
+          <label for="offDescription">Описание предложения</label>
+          <div id="offDescription"
+               class="offer-rte"
+               contenteditable="true"
+               spellcheck="true"
+               data-placeholder="Что вы сделаете, как, в какие сроки. Можно перечислить этапы работы списком."
+               role="textbox"
+               aria-multiline="true"><div><br></div></div>
+          <div class="offer-row-meta">
+            <div class="offer-err" id="offDescErr"></div>
+            <div class="offer-counter">
+              <span id="offDescCount">0</span> из 2000 символов <span class="muted">(минимум 50)</span>
+            </div>
+          </div>
+        </div>
+        <div class="offer-field">
+          <label>Видео-визитка (необязательно, до 50 МБ)</label>
+          <div class="offer-video">
+            <input id="offVideo" name="video" type="file"
+                   accept="video/mp4,video/webm,video/quicktime,video/*" hidden>
+            <button type="button" class="offer-video-btn" id="offVideoPick">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M4 5h12a2 2 0 0 1 2 2v3.5l4-2.5v12l-4-2.5V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v10h12V7H4z"/>
+              </svg>
+              <span>Загрузить видео-визитку</span>
+              <span class="muted small">MP4 / WebM, до 50 МБ</span>
+            </button>
+            <div class="offer-video-preview" id="offVideoPreview" hidden>
+              <video id="offVideoEl" controls preload="metadata"></video>
+              <div class="offer-video-meta">
+                <div>
+                  <div id="offVideoName" style="font-weight:600;word-break:break-word"></div>
+                  <div class="muted small" id="offVideoSize"></div>
+                </div>
+                <button type="button" class="btn-outline btn-sm" id="offVideoRemove">Убрать</button>
+              </div>
+            </div>
+            <div class="offer-err" id="offVideoErr"></div>
+          </div>
+        </div>
+        <div class="offer-progress" id="offProgress" hidden>
+          <div class="offer-progress-head">
+            <span id="offProgressLabel">Загрузка видео…</span>
+            <span id="offProgressPct">0%</span>
+          </div>
+          <div class="offer-progress-bar"><div class="offer-progress-fill" id="offProgressFill"></div></div>
+        </div>
+        <div class="offer-actions">
+          <a class="btn-ghost" href="#task/${t.id}" data-link>Отмена</a>
+          <button id="offSubmit" class="btn-primary btn-lg" type="submit" disabled>
+            <span class="offer-submit-label">Отправить предложение</span>
+            <span class="offer-spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>`;
+}
+
+/* ---------- card helpers ---------- */
+function taskCard(t, alreadyResponded, ownTask){
+  if (alreadyResponded === undefined) alreadyResponded = false;
+  if (ownTask === undefined) ownTask = false;
+  var u = App.user(t.clientId);
+  var responses = App.state.responses.filter(function(r){ return r.taskId === t.id; }).length;
+  var bookmarked = App.me() ? App.isBookmarked('job', t.id) : false;
+  return '<article class="list-card" data-task="'+t.id+'">'+
+    aviHTML(u)+
+    '<div class="body">'+
+      '<h3 class="title" data-go="#task/'+t.id+'">'+esc(t.title)+'</h3>'+
+      '<p class="desc">'+esc(t.description)+'</p>'+
+      '<div class="meta">'+
+        '<span class="chip">'+esc(catName(t.category))+'</span>'+
+        '<span>Заказчик: <b>'+esc(u?u.name:'—')+'</b></span>'+
+        '<span>Откликов: <b>'+responses+'</b></span>'+
+        '<span>'+fmtDate(t.createdAt)+'</span>'+
+      '</div>'+
+    '</div>'+
+    '<div class="right">'+
+      '<div class="price">'+fmtMoney(t.budget)+'</div>'+
+      (ownTask
+        ? '<button class="btn-own-task btn-sm" disabled aria-disabled="true" title="Это ваше задание">Ваше задание</button>'
+        : alreadyResponded
+          ? '<button class="btn-outline btn-sm" disabled>Вы откликнулись</button>'
+          : '<button class="btn-primary btn-sm" data-respond="'+t.id+'">Откликнуться</button>')+
+      '<button class="btn-bookmark '+(bookmarked?'on':'')+'" data-bookmark="job|'+t.id+'" title="'+(bookmarked?'В избранном':'В избранное')+'">'+(bookmarked?'★':'☆')+'</button>'+
+    '</div>'+
+  '</article>';
+}
+
+function myTaskCard(t){
+  var responses = App.state.responses.filter(function(r){ return r.taskId === t.id; }).length;
+  var proposals = App.proposalsForProject ? App.proposalsForProject(t.id).length : 0;
+  return '<article class="list-card" data-task="'+t.id+'">'+
+    '<div class="body">'+
+      '<h3 class="title" data-go="#task/'+t.id+'">'+esc(t.title)+'</h3>'+
+      '<p class="desc">'+esc(t.description)+'</p>'+
+      '<div class="meta">'+
+        '<span class="chip">'+esc(catName(t.category))+'</span>'+
+        '<span>Откликов: <b>'+responses+'</b></span>'+
+        (proposals ? '<span>Предложений услуг: <b>'+proposals+'</b></span>' : '')+
+        '<span>'+fmtDate(t.createdAt)+'</span>'+
+      '</div>'+
+    '</div>'+
+    '<div class="right">'+
+      '<div class="price">'+fmtMoney(t.budget)+'</div>'+
+      '<div class="row" style="gap:6px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">'+
+        '<a class="btn-outline btn-sm" href="#task/'+t.id+'" data-link>Открыть</a>'+
+        '<button class="btn-outline btn-sm" data-delete-task="'+t.id+'">Удалить</button>'+
+      '</div>'+
+    '</div>'+
+  '</article>';
+}
+function serviceCard(s){
+  var f = App.user(s.freelancerId);
+  var m = f && f.id ? App.metrics(f.id) : { ratingAvg: 0, reviewsCount: 0 };
+  var bookmarked = App.me() ? App.isBookmarked('service', s.id) : false;
+  return '<a class="svc-card c-'+s.category+'" data-go="#service/'+s.id+'">'+
+    '<div class="svc-cover">'+esc(s.title.length>40?s.title.slice(0,40)+'…':s.title)+'</div>'+
+    '<div class="svc-body">'+
+      '<div class="svc-title">'+esc(s.title)+
+        '<button class="btn-bookmark-svc '+(bookmarked?'on':'')+'" data-bookmark="service|'+s.id+'" title="'+(bookmarked?'В избранном':'В избранное')+'">'+(bookmarked?'★':'☆')+'</button>'+
+      '</div>'+
+      '<div class="row" style="gap:8px">'+aviHTML(f)+
+        '<div style="font-size:12px">'+
+          '<div style="font-weight:600;color:#1f2937">'+esc(f?f.name:'—')+'</div>'+
+          '<div class="muted">★ '+(m.ratingAvg||'—')+' · '+m.reviewsCount+' '+reviewsWord(m.reviewsCount)+'</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="svc-meta">'+
+        '<span class="chip">'+esc(catName(s.category))+'</span>'+
+        '<span class="price">'+fmtMoney(s.price)+'</span>'+
+      '</div>'+
+    '</div>'+
+  '</a>';
+}
+function proposalCard(p){
+  var f = App.user(p.freelancerId);
+  return '<div class="card flat" style="margin-bottom:10px"><div class="row" style="align-items:flex-start">'+
+    aviHTML(f)+
+    '<div style="flex:1"><div class="between"><a href="#profile/'+(f?f.id:'')+'" data-link><b>'+esc(f?f.name:'—')+'</b></a><span class="muted small">'+fmtDateTime(p.createdAt)+'</span></div>'+
+    '<div style="margin-top:4px">'+esc(p.coverLetter||'')+'</div>'+
+    '<div class="row" style="gap:14px;margin-top:6px;color:#374151"><span><b>'+fmtMoney(p.amount)+'</b></span></div></div>'+
+    '</div></div>';
+}
+function orderCard(o){
+  var me = App.me();
+  var isFree = me && me.id === o.freelancerId;
+  var other = App.user(isFree ? o.clientId : o.freelancerId);
+  var statusLabels = {
+    pending_payment:'Ожидает оплаты', paid:'Оплачено (эскроу)',
+    in_progress:'В работе', waiting_for_approval:'На проверке',
+    completed:'Завершён', cancelled:'Отменён', disputed:'Спор',
+  };
+  var statusColor = {
+    pending_payment:'#fef3c7,#92400e', paid:'#d1fae5,#065f46',
+    in_progress:'#e5e7eb,#374151', waiting_for_approval:'#f3e8ff,#6b21a8',
+    completed:'#d1fae5,#065f46', cancelled:'#fee2e2,#991b1c',
+    disputed:'#fef3c7,#b45309',
+  };
+  var sc = (statusColor[o.status]||'#e6e9ee,#1f2937').split(',');
+  return '<div class="list-card" style="margin-bottom:10px">'+
+    aviHTML(other)+
+    '<div class="body"><div class="title">'+esc(o.title)+'</div>'+
+    '<div class="meta"><span class="card-badge" style="background:'+sc[0]+';color:'+sc[1]+'">'+(statusLabels[o.status]||o.status)+'</span>'+
+    '<span>'+(isFree?'Заказчик':'Исполнитель')+': <b>'+esc(other?other.name:'—')+'</b></span>'+
+    '<span>'+fmtDateTime(o.createdAt)+'</span></div></div>'+
+    '<div class="right"><div class="price">'+fmtMoney(o.amount||o.total||o.price)+'</div></div></div>';
+}
+
+function userCardSmall(user){
+  if (!user) return '<div class="muted">Пользователь удалён</div>';
+  return '<div class="row" style="gap:8px;align-items:center">'+
+    aviHTML(user,'sm')+
+    '<div><div style="font-weight:600">'+esc(user.name)+'</div>'+
+    (user.specialization ? '<div class="muted small">'+esc(user.specialization)+'</div>' : '')+
+    '</div></div>';
+}
+function portfolioItemHTML(p){
+  var imgs = (p.imageUrls && p.imageUrls.length) ? p.imageUrls : (p.imageUrl ? [p.imageUrl] : []);
+  var cover = imgs[0] || '';
+  var more = imgs.length > 1 ? imgs.length - 1 : 0;
+  return '<div class="portfolio-item">'+
+    '<div class="p-cover">'+
+    (cover ? '<img src="'+esc(cover)+'" alt="'+esc(p.title)+'" loading="lazy">' : '<div style="height:180px;background:#e6e9ee;display:flex;align-items:center;justify-content:center;color:#9aa0a6">Нет изображения</div>')+
+    (imgs.length > 1 ? '<span class="p-count">📷 '+imgs.length+'</span>' : '')+
+    '</div>'+
+    '<div class="p-info"><div class="p-title">'+esc(p.title)+'</div>'+
+    (p.projectUrl ? '<a href="'+esc(p.projectUrl)+'" target="_blank" rel="noopener" style="font-size:13px;color:var(--green);margin:4px 0;display:inline-block">🔗 Открыть проект</a>' : '')+
+    '<div class="p-desc">'+esc(p.description||'')+'</div></div></div>';
+}
+function reviewCard(r){
+  var c = App.user(r.reviewerId);
+  return '<div class="review"><div class="top">'+aviHTML(c)+
+    '<div><div class="name">'+esc(c?c.name:'—')+'</div><div class="muted small">'+fmtDateTime(r.createdAt)+'</div></div>'+
+    '<div class="spacer"></div><div class="stars">'+stars(r.rating)+'</div></div>'+
+    '<div class="text">'+esc(r.text)+'</div></div>';
+}
+export function statusLabel(s){
+  return ({ new:'Новый', in_progress:'В работе', done:'Выполнен', cancelled:'Отменён' })[s] || s;
+}
+
+/* ---------- admin ---------- */
+export function viewAdmin(){
+  if (!App.isAdmin()) return notFound('Доступ только администратору');
+  var pendingJobs = App.state.tasks.filter(function(t){ return t.moderationStatus === 'pending'; }).length;
+  var pendingServices = App.state.services.filter(function(s){ return s.moderationStatus === 'pending'; }).length;
+  var totalUsers = App.state.users.length;
+  var pendingComplaints = App.state.complaints ? App.state.complaints.filter(function(c){ return c.status === 'pending'; }).length : '—';
+  var disputedOrders = App.state.orders.filter(function(o){ return o.status === 'disputed'; }).length;
+  var totalRevenue = App.state.orders.filter(function(o){ return o.status === 'completed'; }).reduce(function(s,o){ return s+(o.price||0); },0);
+  return '<div class="container">'+
+    '<div class="page-title"><h1>Админ-панель</h1></div>'+
+    '<div class="metric-tiles" style="margin-bottom:16px">'+
+    '<div class="tile"><div class="label">Пользователей</div><div class="value">'+totalUsers+'</div></div>'+
+    '<div class="tile"><div class="label">Фрилансеров</div><div class="value">'+App.state.users.filter(function(u){ return u.role === 'freelancer'; }).length+'</div></div>'+
+    '<div class="tile"><div class="label">Заказов всего</div><div class="value">'+App.state.orders.length+'</div></div>'+
+    '<div class="tile"><div class="label">Выполнено</div><div class="value">'+App.state.orders.filter(function(o){ return o.status === 'completed'; }).length+'</div></div>'+
+    '<div class="tile"><div class="label">Выручка</div><div class="value">'+fmtMoney(totalRevenue)+'</div></div>'+
+    '</div>'+
+    '<div class="metric-tiles" style="margin-bottom:16px">'+
+    '<a class="tile" href="#admin-jobs" data-link style="text-decoration:none;cursor:pointer"><div class="label">Задания на модерации</div><div class="value">'+pendingJobs+'</div></a>'+
+    '<a class="tile" href="#admin-services" data-link style="text-decoration:none;cursor:pointer"><div class="label">Услуги на модерации</div><div class="value">'+pendingServices+'</div></a>'+
+    '<a class="tile" href="#admin-complaints" data-link style="text-decoration:none;cursor:pointer"><div class="label">Жалобы</div><div class="value">'+pendingComplaints+'</div></a>'+
+    '<a class="tile" href="#admin-disputes" data-link style="text-decoration:none;cursor:pointer"><div class="label" style="color:#b45309">⚠ Споры</div><div class="value">'+disputedOrders+'</div></a>'+
+    '<a class="tile" href="#admin-users" data-link style="text-decoration:none;cursor:pointer"><div class="label">Пользователи</div><div class="value">'+totalUsers+'</div></a>'+
+    '<a class="tile" href="#admin-withdrawals" data-link style="text-decoration:none;cursor:pointer"><div class="label">Выводы средств</div></a>'+
+    '</div></div>';
+}
+export function viewAdminJobs(){
+  if (!App.isAdmin()) return notFound('Доступ только администратору');
+  var items = [...App.state.tasks].sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+  return '<div class="container"><div class="page-title"><h1>Модерация заданий</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+    (items.length ? items.map(function(t){
+      var u = App.user(t.clientId);
+      return '<div class="card flat" style="margin-bottom:10px;padding:14px"><div class="between" style="gap:12px;flex-wrap:wrap">'+
+        '<div style="flex:1"><div style="font-weight:600">'+esc(t.title)+'</div>'+
+        '<div class="small muted">'+esc(u?u.name:'—')+' · '+fmtDateTime(t.createdAt)+'</div>'+
+        '<div class="row" style="gap:8px;margin-top:4px"><span class="chip">'+esc(catName(t.category))+'</span>'+
+        '<span class="chip" style="background:'+(t.moderationStatus==='pending'?'#fef3c7':t.moderationStatus==='approved'?'#d1fae5':'#fee2e2')+'">'+
+        (t.moderationStatus==='pending'?'На проверке':t.moderationStatus==='approved'?'Одобрено':'Отклонено')+'</span></div></div>'+
+        '<div class="row" style="gap:6px;flex-wrap:wrap">'+
+        (t.moderationStatus !== 'approved' ? '<button class="btn-primary btn-sm" data-moderate-job="'+t.id+'|approved">Одобрить</button>' : '')+
+        (t.moderationStatus !== 'rejected' ? '<button class="btn-outline btn-sm" data-moderate-job="'+t.id+'|rejected">Отклонить</button>' : '')+
+        '<a class="btn-ghost btn-sm" href="#task/'+t.id+'" data-link>Открыть</a></div></div></div>';
+    }).join('') : emptyState('Нет заданий'))+'</div>';
+}
+
+export function viewAdminServices(){
+  if (!App.isAdmin()) return notFound('Доступ только администратору');
+  var items = [...App.state.services].sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+  return '<div class="container"><div class="page-title"><h1>Модерация услуг</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+    (items.length ? items.map(function(s){
+      var f = App.user(s.userId);
+      return '<div class="card flat" style="margin-bottom:10px;padding:14px"><div class="between" style="gap:12px;flex-wrap:wrap">'+
+        '<div style="flex:1"><div style="font-weight:600">'+esc(s.title)+'</div>'+
+        '<div class="small muted">'+esc(f?f.name:'—')+' · '+fmtDateTime(s.createdAt)+'</div>'+
+        '<div class="row" style="gap:8px;margin-top:4px"><span class="chip">'+esc(catName(s.category))+'</span>'+
+        '<span class="chip" style="background:'+(s.moderationStatus==='pending'?'#fef3c7':s.moderationStatus==='approved'?'#d1fae5':'#fee2e2')+'">'+
+        (s.moderationStatus==='pending'?'На проверке':s.moderationStatus==='approved'?'Одобрено':'Отклонено')+'</span></div></div>'+
+        '<div class="row" style="gap:6px;flex-wrap:wrap">'+
+        (s.moderationStatus !== 'approved' ? '<button class="btn-primary btn-sm" data-moderate-service="'+s.id+'|approved">Одобрить</button>' : '')+
+        (s.moderationStatus !== 'rejected' ? '<button class="btn-outline btn-sm" data-moderate-service="'+s.id+'|rejected">Отклонить</button>' : '')+
+        '<a class="btn-ghost btn-sm" href="#service/'+s.id+'" data-link>Открыть</a></div></div></div>';
+    }).join('') : emptyState('Нет услуг'))+'</div>';
+}
+export function viewAdminUsers(){
+  if (!App.isAdmin()) return notFound('Доступ только администратору');
+  var users = [...App.state.users].sort(function(a,b){ return (a.name||'').localeCompare(b.name||'') || 0; });
+  return '<div class="container"><div class="page-title"><h1>Пользователи</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+    '<div class="card" style="padding:0;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:13px">'+
+    '<thead><tr style="background:#f4f6f9;text-align:left"><th style="padding:10px 12px">Имя</th><th style="padding:10px 12px">Email</th>'+
+    '<th style="padding:10px 12px">Роль</th><th style="padding:10px 12px">Статус</th><th style="padding:10px 12px">Действия</th></tr></thead>'+
+    '<tbody>'+users.map(function(u){
+      return '<tr style="border-top:1px solid #e6e9ee"><td style="padding:10px 12px"><a href="#profile/'+u.id+'" data-link>'+esc(u.name)+'</a></td>'+
+        '<td style="padding:10px 12px;color:#6B7280">'+esc(u.email)+'</td>'+
+        '<td style="padding:10px 12px">'+(u.role==='freelancer'?'Фрилансер':'Заказчик')+(u.isAdmin?' (админ)':'')+'</td>'+
+        '<td style="padding:10px 12px">'+(u.banned?'<span style="color:#ef4444">Заблокирован</span>':'<span style="color:#1DBF73">Активен</span>')+'</td>'+
+        '<td style="padding:10px 12px">'+
+        (u.id !== App.me()?.id ? (
+          (u.banned ? '<button class="btn-sm btn-ghost" data-unban="'+u.id+'">Разблокировать</button>' : '<button class="btn-sm btn-outline" data-ban="'+u.id+'">Заблокировать</button>')+
+          '<button class="btn-sm btn-outline" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'">→ '+(u.role==='freelancer'?'Заказчик':'Фрилансер')+'</button>'+
+          (u.isAdmin ? '<button class="btn-sm btn-outline" data-removeadmin="'+u.id+'">Снять админа</button>' : '<button class="btn-sm btn-primary" data-makeadmin="'+u.id+'">Назначить админом</button>')
+        ) : '')+
+        '</td></tr>';
+    }).join('')+
+    '</tbody></table></div></div>';
+}
+export function viewAdminComplaints(){
+  if (!App.isAdmin()) return notFound('Доступ только администратору');
+  return '<div class="container"><div class="page-title"><h1>Жалобы</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+    '<div id="adminComplaintsList"><div class="card" style="text-align:center;padding:30px">Загрузка…</div></div></div>';
+}
+export function viewAdminDisputes(){
+  if (!App.isAdmin()) return notFound('Доступ только администратору');
+  var disputed = App.state.orders.filter(function(o){ return o.status === 'disputed'; });
+  return '<div class="container"><div class="page-title"><h1>⚠ Споры по заказам</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+    (disputed.length ? disputed.map(function(o){
+      var client = App.user(o.clientId);
+      var freelancer = App.user(o.freelancerId);
+      return '<div class="card flat" style="margin-bottom:10px;padding:14px;border-left:4px solid #b45309">'+
+        '<div class="between" style="gap:12px;flex-wrap:wrap"><div style="flex:1"><div style="font-weight:600">'+esc(o.title)+'</div>'+
+        '<div class="small muted">Заказчик: '+esc(client?client.name:'—')+' · Исполнитель: '+esc(freelancer?freelancer.name:'—')+'</div>'+
+        '<div class="small muted">Сумма: '+fmtMoney(o.price)+' · Эскроу: '+fmtMoney(o.escrowAmount)+'</div>'+
+        '<div style="margin:6px 0;padding:8px;background:#fef3c7;border-radius:6px;font-size:13px;color:#92400e"><strong>Причина спора:</strong> '+esc(o.disputeReason||'Не указана')+'</div>'+
+        '<div class="small muted">'+fmtDateTime(o.createdAt)+'</div></div>'+
+        '<div class="row" style="gap:6px;flex-wrap:wrap;flex-direction:column">'+
+        '<button class="btn-primary btn-sm" data-resolve-dispute="'+o.id+'|completed" style="background:#1DBF73">✅ Завершить в пользу фрилансера</button>'+
+        '<button class="btn-outline btn-sm" data-resolve-dispute="'+o.id+'|cancelled" style="color:#ef4444;border-color:#ef4444">↩️ Вернуть заказчику (отмена)</button>'+
+        '</div></div></div>';
+    }).join('') : emptyState('Нет активных споров'))+'</div>';
+}
+export function viewAdminWithdrawals(){
+  if (!App.isAdmin()) return notFound('Доступ только администратору');
+  return '<div class="container"><div class="page-title"><h1>Запросы на вывод средств</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+    '<div id="adminWithdrawalsList"><div class="card" style="text-align:center;padding:30px">Загрузка…</div></div></div>';
+}
+
+/* ---------- bindOfferForm ---------- */
+export function bindOfferForm(taskId){
+  var form = $('#offerForm');
+  if (!form) return;
+  var t = App.task(taskId);
+  var me = App.me();
+  if (!t || !me) return;
+  var titleEl = $('#offTitle');
+  var titleCount = $('#offTitleCount');
+  var titleErr = $('#offTitleErr');
+  var priceEl = $('#offPrice');
+  var priceHint = $('#offPriceHint');
+  var priceErr  = $('#offPriceErr');
+  var deadlineEl = $('#offDeadline');
+  var deadlineErr = $('#offDeadlineErr');
+  var descEl   = $('#offDescription');
+  var descCount = $('#offDescCount');
+  var descErr  = $('#offDescErr');
+  var videoInput   = $('#offVideo');
+  var videoPick    = $('#offVideoPick');
+  var videoPreview = $('#offVideoPreview');
+  var videoEl      = $('#offVideoEl');
+  var videoName    = $('#offVideoName');
+  var videoSize    = $('#offVideoSize');
+  var videoRemove  = $('#offVideoRemove');
+  var videoErr     = $('#offVideoErr');
+  var progressBox  = $('#offProgress');
+  var progressLbl  = $('#offProgressLabel');
+  var progressPct  = $('#offProgressPct');
+  var progressFill = $('#offProgressFill');
+  var submitBtn  = $('#offSubmit');
+  if (descEl.innerHTML.replace(/\s+/g,'').toLowerCase() !== '<div><br></div>')
+    descEl.innerHTML = '<div><br></div>';
+  var chosenFile = null;
+  var touched = { title:false, price:false, deadline:false, desc:false };
+  function setProgress(pct, label){
+    progressBox.hidden = false;
+    progressFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    progressPct.textContent = Math.round(pct) + '%';
+    if (label) progressLbl.textContent = label;
+  }
+  function hideProgress(){ progressBox.hidden = true; progressFill.style.width = '0%'; }
+  function pureLen(){ return stripTagsToText(descEl.innerHTML).length; }
+  function validate(){
+    var ok = true;
+    var tVal = titleEl.value.trim();
+    titleCount.textContent = tVal.length;
+    var tMsg = '';
+    if (!tVal) tMsg = 'Введите заголовок';
+    else if (tVal.length > 70) tMsg = 'Не более 70 символов';
+    titleErr.textContent = touched.title ? tMsg : '';
+    titleEl.classList.toggle('is-invalid', touched.title && !!tMsg);
+    if (tMsg) ok = false;
+    var priceVal = Number(priceEl.value);
+    var pMsg = '';
+    if (!priceEl.value || isNaN(priceVal) || priceVal <= 0) pMsg = 'Укажите цену';
+    else if (priceVal > 10000000) pMsg = 'Слишком большая сумма';
+    priceErr.textContent = touched.price ? pMsg : '';
+    priceEl.classList.toggle('is-invalid', touched.price && !!pMsg);
+    if (pMsg) ok = false;
+    priceHint.textContent = (!isNaN(priceVal) && priceVal > 0) ? priceVal.toLocaleString('ru-RU') + ' ₽' : '';
+    var dMsg = !deadlineEl.value ? 'Выберите срок' : '';
+    deadlineErr.textContent = touched.deadline ? dMsg : '';
+    deadlineEl.classList.toggle('is-invalid', touched.deadline && !!dMsg);
+    if (dMsg) ok = false;
+    var len = pureLen();
+    descCount.textContent = len;
+    var descMsg = '';
+    if (len === 0) descMsg = 'Опишите ваше предложение';
+    else if (len < 50) descMsg = 'Ещё '+(50-len)+' '+plural(50-len,['символ','символа','символов'])+' до минимума';
+    else if (len > 2000) descMsg = 'Превышено на '+(len-2000);
+    descErr.textContent = touched.desc ? descMsg : '';
+    descEl.classList.toggle('is-invalid', touched.desc && !!descMsg);
+    descCount.parentElement.classList.toggle('is-invalid', touched.desc && (len < 50 || len > 2000));
+    if (descMsg) ok = false;
+    submitBtn.disabled = !ok;
+    return ok;
+  }
+  function markAllTouched(){ for (var k in touched) touched[k] = true; }
+  titleEl.addEventListener('input', function(){ touched.title = true; validate(); });
+  titleEl.addEventListener('blur',  function(){ touched.title = true; validate(); });
+  priceEl.addEventListener('input', function(){ touched.price = true; validate(); });
+  priceEl.addEventListener('blur',  function(){ touched.price = true; validate(); });
+  deadlineEl.addEventListener('change', function(){ touched.deadline = true; validate(); });
+  deadlineEl.addEventListener('blur',   function(){ touched.deadline = true; validate(); });
+  descEl.addEventListener('input', function(){
+    touched.desc = true;
+    var text = stripTagsToText(descEl.innerHTML);
+    if (text.length > 2000){
+      descEl.textContent = text.slice(0,2000);
+      var range = document.createRange();
+      range.selectNodeContents(descEl); range.collapse(false);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    }
+    validate();
+  });
+  descEl.addEventListener('paste', function(e){
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    sel.deleteFromDocument();
+    sel.getRangeAt(0).insertNode(document.createTextNode(text));
+    sel.collapseToEnd();
+    validate();
+  });
+  descEl.addEventListener('blur', function(){
+    var text = stripTagsToText(descEl.innerHTML);
+    if (!text) descEl.innerHTML = '<div><br></div>';
+  });
+  videoPick.addEventListener('click', function(){ videoInput.click(); });
+  videoInput.addEventListener('change', function(){
+    videoErr.textContent = '';
+    var f = videoInput.files && videoInput.files[0];
+    if (!f){ chosenFile = null; videoPreview.hidden = true; return; }
+    if (!/^video\//.test(f.type)){
+      videoErr.textContent = 'Это не видео-файл';
+      videoInput.value = ''; chosenFile = null; videoPreview.hidden = true; return;
+    }
+    if (f.size > 50*1024*1024){
+      videoErr.textContent = 'Файл слишком большой (максимум 50 МБ)';
+      videoInput.value = ''; chosenFile = null; videoPreview.hidden = true;
+      toast('Файл слишком большой','error');
+      return;
+    }
+    chosenFile = f;
+    var url = URL.createObjectURL(f);
+    videoEl.src = url;
+    videoName.textContent = f.name;
+    videoSize.textContent = fmtBytes(f.size) + ' · ' + (f.type || 'video');
+    videoPreview.hidden = false;
+    videoPick.classList.add('is-changed');
+    videoPick.querySelector('span').textContent = 'Заменить видео';
+  });
+  videoRemove.addEventListener('click', function(){
+    chosenFile = null;
+    videoInput.value = '';
+    try { URL.revokeObjectURL(videoEl.src); } catch(_){}
+    videoEl.removeAttribute('src');
+    videoPreview.hidden = true;
+    videoErr.textContent = '';
+    videoPick.classList.remove('is-changed');
+    videoPick.querySelector('span').textContent = 'Загрузить видео-визитку';
+  });
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    markAllTouched();
+    if (!validate()) return;
+    if (submitBtn.disabled) return;
+    submitBtn.disabled = true;
+    submitBtn.classList.add('is-loading');
+    var wasLabel = submitBtn.querySelector('.offer-submit-label').textContent;
+    submitBtn.querySelector('.offer-submit-label').textContent = chosenFile ? 'Загружаем видео…' : 'Отправляем…';
+    var safeHtml = sanitiseRichText(descEl.innerHTML);
+    try {
+      if (chosenFile) setProgress(5, 'Загрузка видео…');
+      var res = await App.createProposal({
+        projectId: taskId,
+        freelancerId: me.id,
+        title: titleEl.value.trim(),
+        description: safeHtml,
+        price: Number(priceEl.value),
+        deadline: deadlineEl.value,
+        file: chosenFile,
+        onUploadProgress: function(pct){ setProgress(pct, pct < 100 ? (chosenFile ? 'Загрузка видео…' : 'Сохранение…') : 'Готово'); },
+      });
+      if (!res.ok){
+        hideProgress();
+        submitBtn.querySelector('.offer-submit-label').textContent = wasLabel;
+        submitBtn.classList.remove('is-loading');
+        submitBtn.disabled = false;
+        toast(res.error || 'Не удалось отправить заявку', 'error');
+        return;
+      }
+      setProgress(100, 'Готово');
+      toast('Заявка успешно отправлена', 'success');
+      setTimeout(function(){ navigate('#task/' + taskId); }, 600);
+    } catch(err){
+      hideProgress();
+      submitBtn.querySelector('.offer-submit-label').textContent = wasLabel;
+      submitBtn.classList.remove('is-loading');
+      submitBtn.disabled = false;
+      var msg = (err && err.message) || 'Сетевая ошибка. Проверьте соединение.';
+      toast(msg, 'error');
+    }
+  });
+  validate();
+}
+export function refreshAutoCloseBanners(){
+  if (typeof $$ === 'undefined') return;
+  $$('.auto-close-banner').forEach(b => {
+    const deadline = Number(b.dataset.deadline);
+    if (!deadline) return;
+    const ms = deadline - Date.now();
+    const text = b.querySelector('strong');
+    if (text){
+      const isOver = ms <= 0;
+      text.textContent = isOver ? '⏳ Авто-закрытие выполняется…' : formatCountdown(ms) + ' до авто-закрытия';
+    }
+  });
+}
+
+/* ---------- form modals ---------- */
+export function openTaskForm(){
+  openModal('<button class="close" data-close>&times;</button><h2>Новое задание</h2>'+
+    '<p class="sub">Заполните детали — задание появится в общем списке мгновенно.</p>'+
+    '<form id="taskForm"><div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" placeholder="Например, лендинг для онлайн-курса"><div class="err" data-err="title"></div></div>'+
+    '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" required minlength="20" placeholder="Опишите задачу: что нужно сделать, ссылки, дедлайн..."></textarea><div class="err" data-err="description"></div></div>'+
+    '<div class="row-2"><div class="form-row"><label>Категория</label><select class="select" name="category" required>'+
+    CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+
+    '</select></div><div class="form-row"><label>Бюджет, ₽</label><input class="input" name="budget" type="number" min="100" required placeholder="например, 15000"><div class="err" data-err="budget"></div></div></div>'+
+    '<button class="btn-primary btn-block btn-lg" type="submit">Опубликовать</button></form>');
+  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#taskForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    var data = { title: fd.get('title').toString().trim(), description: fd.get('description').toString().trim(), category: fd.get('category').toString(), budget: Number(fd.get('budget')) };
+    var btn = e.target.querySelector('button[type=submit]');
+    clearErrors(e.target);
+    var errs = validateForm({
+      title: { required:true, label:'Название', minLen:5 },
+      description: { required:true, label:'Описание', minLen:20 },
+      budget: { required:true, label:'Бюджет', fieldType:'money', minVal:100 },
+    }, data);
+    if (errs){ applyFieldErrors(e.target, errs); return; }
+    btn.disabled = true; var oldText = btn.textContent; btn.textContent = 'Публикуем…';
+    try { await App.createTask(data); incrementQuestProgress('createTask'); }
+    catch(err){ btn.disabled = false; btn.textContent = oldText; toast('Ошибка: ' + (err.message||err),'error'); return; }
+    closeModal(); toast('Задание опубликовано','success'); navigate('#exchange'); render();
+  });
+}
+export function openServiceForm(){
+  openModal('<button class="close" data-close>&times;</button><h2>Новая услуга</h2>'+
+    '<p class="sub">Опишите свою услугу — она появится на витрине.</p>'+
+    '<form id="svcForm"><div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" placeholder="Например, дизайн лендинга в Figma"><div class="err" data-err="title"></div></div>'+
+    '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" required minlength="20" placeholder="Что входит в услугу, сроки, формат сдачи..."></textarea><div class="err" data-err="description"></div></div>'+
+    '<div class="row-2"><div class="form-row"><label>Категория</label><select class="select" name="category" required>'+
+    CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+
+    '</select></div><div class="form-row"><label>Цена, ₽</label><input class="input" name="price" type="number" min="100" required placeholder="например, 12000"><div class="err" data-err="price"></div></div></div>'+
+    '<button class="btn-primary btn-block btn-lg" type="submit">Опубликовать услугу</button></form>');
+  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#svcForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    var data = { title: fd.get('title').toString().trim(), description: fd.get('description').toString().trim(), category: fd.get('category').toString(), price: Number(fd.get('price')) };
+    var btn = e.target.querySelector('button[type=submit]');
+    clearErrors(e.target);
+    var errs = validateForm({
+      title: { required:true, label:'Название', minLen:5 },
+      description: { required:true, label:'Описание', minLen:20 },
+      price: { required:true, label:'Цена', fieldType:'money', minVal:100 },
+    }, data);
+    if (errs){ applyFieldErrors(e.target, errs); return; }
+    btn.disabled = true; var oldText = btn.textContent; btn.textContent = 'Публикуем…';
+    try { await App.createService(data); }
+    catch(err){ btn.disabled = false; btn.textContent = oldText; toast('Ошибка: ' + (err.message||err),'error'); return; }
+    closeModal(); toast('Услуга добавлена','success'); navigate('#services'); render();
+  });
+}
+
+export function openRespondForm(taskId){
+  var t = App.task(taskId); if (!t) return;
+  var me = App.me();
+  if (me && t.clientId === me.id){ toast('Вы не можете откликнуться на своё задание','error'); return; }
+  openModal('<button class="close" data-close>&times;</button><h2>Откликнуться на задание</h2>'+
+    '<p class="sub">'+esc(t.title)+' · бюджет '+fmtMoney(t.budget)+'</p>'+
+    '<form id="respForm"><div class="form-row"><label>Сопроводительное сообщение</label>'+
+    '<textarea class="textarea" name="message" required minlength="10" placeholder="Расскажите о себе и опыте, предложите цену и срок..."></textarea><div class="err" data-err="message"></div></div>'+
+    '<button class="btn-primary btn-block btn-lg" type="submit">Отправить отклик</button></form>');
+  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#respForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var data = { message: e.target.message.value.trim() };
+    var btn = e.target.querySelector('button[type=submit]');
+    clearErrors(e.target);
+    var errs = validateForm({ message: { required:true, label:'Сообщение', minLen:10 } }, data);
+    if (errs){ applyFieldErrors(e.target, errs); return; }
+    btn.disabled = true; var oldText = btn.textContent; btn.textContent = 'Отправляем…';
+    var r = await App.respond(taskId, data.message);
+    btn.disabled = false; btn.textContent = oldText;
+    if (r && r.dup){ setErr(e.target,'message','Вы уже откликались на это задание'); return; }
+    if (r && r.err){ toast('Ошибка: ' + r.err,'error'); return; }
+    closeModal(); toast('Отклик отправлен. Открыт чат с заказчиком.','success');
+    if (r && r.chatId) navigate('#messages?chat=' + r.chatId);
+  });
+}
+export function openOrderForm(serviceId){
+  var s = App.service(serviceId); if (!s) return;
+  if (App.me().id === s.userId){ toast('Нельзя заказать собственную услугу','error'); return; }
+  var me = App.me();
+  var balance = me ? (me.balance || 0) : 0;
+  var enough = balance >= s.price;
+  openModal('<button class="close" data-close>&times;</button><h2>Оформление заказа</h2>'+
+    '<p class="sub">'+esc(s.title)+' · '+fmtMoney(s.price)+'</p>'+
+    '<div style="background:var(--bg2);padding:14px;border-radius:8px;margin:12px 0;font-size:13px">'+
+    '<p><strong>🛡️ Safe Deal</strong></p><p style="color:var(--gray)">Средства будут зарезервированы на платформе и переведутся исполнителю только после вашего подтверждения. При отмене — полный возврат.</p>'+
+    '<hr style="margin:8px 0;border:none;border-top:1px solid var(--line)"><p>Ваш баланс: <b style="color:'+(enough?'var(--green)':'#ef4444')+'">'+fmtMoney(balance)+'</b>'+
+    (!enough ? '<br><span style="color:#ef4444">Недостаточно средств — пополните баланс на '+fmtMoney(s.price - balance)+'</span>' : '')+'</p></div>'+
+    '<form id="ordForm"><div class="form-row"><label>Комментарий к заказу (необязательно)</label><textarea class="textarea" name="message" placeholder="Что важно учесть исполнителю..."></textarea></div>'+
+    '<button class="btn-primary btn-block btn-lg" type="submit" '+(enough?'':'disabled')+'>'+(enough?'Оплатить через Safe Deal':'Недостаточно средств')+'</button>'+
+    (!enough ? '<button type="button" class="btn-outline btn-block" id="ordDepositBtn" style="margin-top:8px">Пополнить баланс</button>' : '')+'</form>');
+  $('#modalRoot') [data-close].onclick = closeModal;
+  var depositBtn = $('#ordDepositBtn');
+  if (depositBtn) depositBtn.onclick = function(){ closeModal(); showDepositModal('deposit'); };
+  $('#ordForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true; var oldText = btn.textContent; btn.textContent = 'Оформляем…';
+    var r = await App.orderService(serviceId, e.target.message.value.trim());
+    btn.disabled = false; btn.textContent = oldText;
+    if (r && r.self){ toast('Нельзя заказать свою услугу','error'); return; }
+    if (r && r.dup){ toast('Вы уже оформили этот заказ','error'); return; }
+    if (r && r.err){ toast('Ошибка: ' + r.err,'error'); return; }
+    incrementQuestProgress('makeOrder');
+    closeModal(); toast('Заказ оформлен и оплачен через Safe Deal!','success');
+    if (r && r.chatId) navigate('#messages?chat=' + r.chatId);
+  });
+}
+
+export function openReviewForm(orderId, targetRole){
+  var o = App.order(orderId); if (!o) return;
+  targetRole = targetRole || 'freelancer';
+  var label = targetRole === 'freelancer' ? 'фрилансера' : 'заказчика';
+  var chosen = 5;
+  openModal('<button class="close" data-close>&times;</button><h2>Оставить отзыв на '+label+'</h2>'+
+    '<p class="sub">Заказ: '+esc(o.title)+'</p>'+
+    '<form id="revForm"><div class="form-row"><label>Оценка</label>'+
+    '<div class="row" id="starPick" style="font-size:28px;color:var(--yellow);user-select:none;cursor:pointer">'+
+    [1,2,3,4,5].map(function(n){ return '<span data-n="'+n+'">★</span>'; }).join('')+
+    '</div><input type="hidden" name="rating" value="5"></div>'+
+    '<div class="form-row"><label>Комментарий</label><textarea class="textarea" name="text" required minlength="10" placeholder="Поделитесь впечатлениями..."></textarea><div class="err" data-err="text"></div></div>'+
+    '<button class="btn-primary btn-block btn-lg" type="submit">Опубликовать отзыв</button></form>');
+  $('#modalRoot') [data-close].onclick = closeModal;
+  var pick = $('#starPick');
+  var update = function(n){ ('span', pick).forEach(function(s){ s.style.color = Number(s.dataset.n) <= n ? 'var(--yellow)' : '#e6e9ee'; }); };
+  update(5);
+  pick.onclick = function(e){ var s = e.target.closest('span'); if(!s) return; chosen = Number(s.dataset.n); input[name=rating].value = chosen; update(chosen); };
+  $('#revForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var text = e.target.text.value.trim();
+    var btn = e.target.querySelector('button[type=submit]');
+    clearErrors(e.target);
+    if (text.length < 10){ setErr(e.target,'text','Минимум 10 символов'); return; }
+    btn.disabled = true; var oldText = btn.textContent; btn.textContent = 'Публикуем…';
+    var r = await App.addReview({ orderId: orderId, rating: chosen, text: text, targetRole: targetRole });
+    btn.disabled = false; btn.textContent = oldText;
+    if (r && r.dup){ toast('Вы уже оставляли отзыв','error'); return; }
+    if (r && r.err){ toast('Ошибка: ' + r.err,'error'); return; }
+    closeModal(); toast('Спасибо за отзыв!','success'); render();
+  });
+}
+export function openDisputeModal(orderId){
+  var o = App.order(orderId); if (!o) return;
+  var me = App.me(); if (!me) return;
+  if (o.status !== 'paid' && o.status !== 'in_progress' && o.status !== 'waiting_for_approval'){
+    toast('Оспорить можно только активный заказ','error'); return;
+  }
+  openModal('<button class="close" data-close>&times;</button><h2>⚠ Открыть спор</h2>'+
+    '<p class="sub">Заказ «'+esc(o.title)+'» на сумму '+fmtMoney(o.price)+'</p>'+
+    '<div style="background:#fef3c7;padding:14px;border-radius:8px;margin:12px 0;font-size:13px;color:#92400e">'+
+    '<strong>Что происходит при открытии спора:</strong><br>• Средства замораживаются в эскроу до разрешения<br>• Заказ переходит в статус «Спор»<br>• Администрация рассмотрит ситуацию и примет решение<br>• Работа приостанавливается до завершения спора</div>'+
+    '<div class="form-row"><label>Опишите причину спора</label><textarea class="textarea" id="disputeReason" required minlength="20" placeholder="Подробно опишите, в чём проблема. Минимум 20 символов."></textarea><div class="err" id="disputeErr"></div></div>'+
+    '<button class="btn-primary btn-block btn-lg" id="submitDispute" style="background:#b45309">Открыть спор</button>');
+  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#submitDispute').onclick = async function(){
+    var reason = $('#disputeReason').value.trim();
+    var errEl = $('#disputeErr');
+    if (!reason || reason.length < 20){ errEl.textContent = 'Опишите причину подробнее (минимум 20 символов)'; return; }
+    errEl.textContent = '';
+    var btn = $('#submitDispute');
+    btn.disabled = true; btn.textContent = 'Открываем спор…';
+    var ok = await App.setOrderStatus(orderId, 'disputed', null, reason);
+    if (!ok){ toast('Не удалось открыть спор','error'); btn.disabled = false; btn.textContent = 'Открыть спор'; return; }
+    closeModal(); toast('Спор открыт. Администрация разберётся в ситуации.','success'); render();
+  };
+}
+
+export function openEditProfile(){
+  var me = App.me(); if (!me) return;
+  openModal('<button class="close" data-close>&times;</button><h2>Редактирование профиля</h2>'+
+    '<form id="profForm"><div class="row" style="gap:14px;margin-bottom:14px">'+
+    '<div id="aviPreview" class="avi xl" style="'+aviStyle(me)+'">'+(me.avatar?'':esc(initials(me.name)))+'</div>'+
+    '<div><label class="btn-outline" style="display:inline-block">Загрузить фото<input type="file" accept="image/*" id="aviFile" style="display:none"></label>'+
+    '<div class="muted small" style="margin-top:6px">JPG/PNG до 1 МБ</div>'+
+    (me.avatar?'<button type="button" class="btn-ghost btn-sm" id="aviClear">Удалить</button>':'')+'</div></div>'+
+    '<div class="form-row"><label>Имя</label><input class="input" name="name" required value="'+esc(me.name)+'"><div class="err" data-err="name"></div></div>'+
+    '<div class="form-row"><label>Специализация</label><input class="input" name="specialization" value="'+esc(me.specialization||'')+'" placeholder="например, UI/UX-дизайнер"></div>'+
+    '<div class="form-row"><label>О себе</label><textarea class="textarea" name="bio">'+esc(me.bio||'')+'</textarea></div>'+
+    '<div class="form-row"><label>Реквизиты для оплаты (карта)</label><textarea class="textarea" name="payment_details" placeholder="Номер карты, банк, имя получателя... Эти данные увидит заказчик при оплате.">'+esc(me.paymentDetails||'')+'</textarea>'+
+    '<div class="muted small">Указывается только фрилансерами для получения оплаты от заказчиков</div></div>'+
+    '<div class="form-row"><label>Роль</label><div class="chips" data-role-picker>'+
+    '<span class="chip '+(me.role==='freelancer'?'active':'')+'" data-role="freelancer">Фрилансер</span>'+
+    '<span class="chip '+(me.role==='client'?'active':'')+'" data-role="client">Заказчик</span></div>'+
+    '<input type="hidden" name="role" value="'+esc(me.role)+'"></div>'+
+    '<button class="btn-primary btn-block btn-lg" type="submit">Сохранить</button></form>');
+  $('#modalRoot') [data-close].onclick = closeModal;
+  var avatar = me.avatar || '';
+  var pendingFile = null;
+  $('#aviFile').addEventListener('change', function(e){
+    var file = e.target.files[0]; if (!file) return;
+    if (file.size > 5 * 1024 * 1024){ toast('Файл больше 5 МБ','error'); return; }
+    if (!/^image\//.test(file.type)){ toast('Только изображения','error'); return; }
+    pendingFile = file;
+    var fr = new FileReader();
+    fr.onload = function(){
+      avatar = fr.result;
+      var p = $('#aviPreview');
+      p.style.backgroundImage = "url('" + avatar + "')";
+      p.style.backgroundSize = 'cover'; p.style.backgroundPosition = 'center'; p.textContent = '';
+    };
+    fr.readAsDataURL(file);
+  });
+  $('#aviClear').addEventListener('click', function(){
+    avatar=''; pendingFile = null;
+    var p=$('#aviPreview'); p.style.backgroundImage = 'none'; p.style.backgroundColor = colorFor(me.id); p.textContent = initials(me.name);
+  });
+  var picker = [data-role-picker];
+  picker.addEventListener('click', function(e){
+    var c = e.target.closest('.chip'); if (!c) return;
+    ('.chip', picker).forEach(function(x){ x.classList.remove('active'); });
+    c.classList.add('active');
+    input[name=role].value = c.dataset.role;
+  });
+  $('#profForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    var name = fd.get('name').toString().trim();
+    var btn = e.target.querySelector('button[type=submit]');
+    clearErrors(e.target);
+    if (name.length < 2){ setErr(e.target,'name','Минимум 2 символа'); return; }
+    btn.disabled = true; var oldText = btn.textContent;
+    try {
+      var avatar_url = me.avatar;
+      if (pendingFile){ btn.textContent = 'Загружаем фото…'; avatar_url = await App.uploadAvatar(pendingFile); }
+      else if (avatar === '' && me.avatar) avatar_url = '';
+      btn.textContent = 'Сохраняем…';
+      await App.updateProfile({
+        name: name, specialization: fd.get('specialization').toString().trim(),
+        bio: fd.get('bio').toString().trim(), payment_details: fd.get('payment_details').toString().trim(),
+        role: fd.get('role').toString(), avatar_url: avatar_url,
+      });
+    } catch(err){ btn.disabled = false; btn.textContent = oldText; toast('Ошибка: ' + (err.message||err),'error'); return; }
+    closeModal(); toast('Профиль обновлён','success');
+    renderTopActions(); render();
+  });
+}
+
+export async function openPaymentModal(orderId){
+  var o = App.order(orderId); if (!o) return;
+  var me = App.me();
+  var freelancer = App.user(o.freelancerId);
+  if (o.status !== 'pending_payment'){ toast('Заказ уже оплачен или обрабатывается','info'); return; }
+  var balance = me ? (me.balance || 0) : 0;
+  var enough = balance >= o.price;
+  openModal('<button class="close" data-close>&times;</button><h2>🛡️ Оплата через Safe Deal</h2>'+
+    '<p class="sub">'+esc(o.title)+' — <b>'+fmtMoney(o.price)+'</b></p>'+
+    '<div style="background:var(--bg2);padding:16px;border-radius:8px;margin:12px 0">'+
+    '<p><strong>🛡️ Безопасная сделка (эскроу)</strong></p>'+
+    '<p style="font-size:13px;color:var(--gray)">Средства резервируются на балансе платформы и переводятся исполнителю <b>только после подтверждения</b> вами получения работы. При отмене заказа деньги возвращаются на ваш баланс.</p>'+
+    '<hr style="margin:12px 0;border:none;border-top:1px solid var(--line)">'+
+    '<p><strong>Ваш баланс:</strong> <span style="font-size:18px;font-weight:700;color:'+(enough?'var(--green)':'#ef4444')+'">'+fmtMoney(balance)+'</span></p>'+
+    (enough ? '<p style="font-size:13px;color:var(--green)">✅ Достаточно для оплаты</p>' : '<p style="font-size:13px;color:#ef4444">❌ Недостаточно средств. Пополните баланс на '+fmtMoney(o.price - balance)+'.</p>')+
+    '</div>'+
+    (!enough ? '<div class="form-row"><label>Пополнить баланс</label><input class="input" id="depositAmount" type="number" min="'+(o.price-balance)+'" placeholder="'+(o.price-balance)+'" value="'+(o.price-balance)+'"><div class="muted small">Минимум '+fmtMoney(o.price-balance)+' для оплаты заказа</div></div>' : '')+
+    '<button class="btn-primary btn-block btn-lg" id="confirmPayBtn" '+(enough?'':'disabled')+'>'+(enough?'Оплатить из баланса':'Недостаточно средств')+'</button>'+
+    (!enough ? '<button class="btn-outline btn-block" id="depositPayBtn" style="margin-top:8px">Пополнить и оплатить</button>' : '')+'');
+  $('#modalRoot') [data-close].onclick = closeModal;
+  var confirmBtn = $('#confirmPayBtn');
+  var depositInput = $('#depositAmount');
+  var depositBtnEl = $('#depositPayBtn');
+  if (!enough && depositBtnEl){
+    depositBtnEl.onclick = async function(){
+      var amount = depositInput ? Number(depositInput.value) : (o.price - balance);
+      if (!amount || amount < (o.price - balance)){ toast('Укажите сумму для пополнения','error'); return; }
+      depositBtnEl.disabled = true; depositBtnEl.textContent = 'Пополняем…';
+      try { await App.deposit(amount); toast('Баланс пополнен','success'); closeModal(); setTimeout(function(){ openPaymentModal(orderId); }, 300); }
+      catch(e){ toast('Ошибка пополнения: ' + e.message, 'error'); depositBtnEl.disabled = false; depositBtnEl.textContent = 'Пополнить и оплатить'; }
+    };
+  }
+  if (enough && confirmBtn){
+    confirmBtn.onclick = async function(){
+      confirmBtn.disabled = true; confirmBtn.textContent = 'Оплачиваем…';
+      try {
+        var escrowRes = await sb.rpc('escrow_pay', { p_order_id: orderId });
+        if (escrowRes.error || !escrowRes.data){ toast('Ошибка оплаты: ' + (escrowRes.error?.message || 'Недостаточно средств'), 'error'); confirmBtn.disabled = false; confirmBtn.textContent = 'Оплатить из баланса'; return; }
+        if (me) me.balance = (me.balance || 0) - o.price;
+        var updatedOrder = await sb.from('orders').select('*').eq('id', orderId).single();
+        if (updatedOrder.data) upsertById(App.state.orders, fromOrder(updatedOrder.data));
+        closeModal(); toast('Оплата прошла! Средства в эскроу. Ожидайте начала работы.','success'); render();
+        if (freelancer && freelancer.email) App.sendEmail(freelancer.email, 'Заказ оплачен — MiniLIT', '<h2>Заказ #'+o.id+' оплачен</h2><p>Заказ «'+esc(o.title)+'» оплачен через Safe Deal. Можете приступать к работе.</p>');
+        App.createNotification(o.freelancerId, 'order', 'Заказ оплачен через Safe Deal', '«'+o.title+'» — '+fmtMoney(o.price)+'. Можете приступать к работе.', { orderId: o.id }, '#me?tab=orders');
+      } catch(e){ toast('Ошибка: ' + (e.message||'Не удалось оплатить'), 'error'); confirmBtn.disabled = false; confirmBtn.textContent = 'Оплатить из баланса'; }
+    };
+  }
+}
+
+export function openPortfolioModal(){
+  var me = App.me(); if (!me) return;
+  openModal('<button class="close" data-close>&times;</button><h2>Добавить в портфолио</h2>'+
+    '<form id="portfolioForm"><div class="form-row"><label>Название</label><input class="input" name="title" required placeholder="Например: Редизайн интернет-магазина"><div class="err" data-err="title"></div></div>'+
+    '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" placeholder="Кратко опишите проект..."></textarea></div>'+
+    '<div class="form-row"><label>Ссылка на проект <span class="muted small">(необязательно)</span></label><input class="input" name="project_url" placeholder="https://github.com/... или https://мой-сайт.рф"></div>'+
+    '<div class="form-row"><label>Изображения <span class="muted small">(до 8 шт, JPG/PNG, до 5 МБ каждое)</span></label>'+
+    '<div id="portfolioImgPreview" style="width:100%;min-height:120px;border:2px dashed var(--line);border-radius:8px;padding:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start">'+
+    '<span id="portfolioImgPlaceholder" style="color:var(--gray);font-size:13px;width:100%;text-align:center;padding:14px 0">Нажмите «Выбрать» или перетащите файлы</span></div>'+
+    '<label class="btn-outline" style="display:inline-block;cursor:pointer">＋ Выбрать изображения<input type="file" accept="image/*" multiple id="portfolioImgFile" style="display:none"></label>'+
+    '<div class="muted small" style="margin-top:6px">Можно выбрать несколько файлов сразу. Первое станет обложкой.</div></div>'+
+    '<button class="btn-primary btn-block btn-lg" type="submit">Добавить</button></form>');
+  $('#modalRoot') [data-close].onclick = closeModal;
+  var pendingFiles = [];
+  var MAX_FILES = 8, MAX_SIZE = 5 * 1024 * 1024;
+  function renderPreviews(){
+    var wrap = $('#portfolioImgPreview');
+    var placeholder = $('#portfolioImgPlaceholder');
+    if (pendingFiles.length) placeholder.style.display = 'none';
+    else placeholder.style.display = '';
+    wrap.querySelectorAll('.pf-thumb').forEach(function(n){ n.remove(); });
+    pendingFiles.forEach(function(file, idx){
+      var url = URL.createObjectURL(file);
+      var t = document.createElement('div');
+      t.className = 'pf-thumb';
+      t.style.cssText = 'position:relative;width:80px;height:80px;border-radius:6px;overflow:hidden;background:#e6e9ee;flex:0 0 auto';
+      t.innerHTML = '<img src="'+url+'" style="width:100%;height:100%;object-fit:cover">'+
+        '<button type="button" data-rm="'+idx+'" aria-label="Удалить" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1">×</button>'+
+        (idx===0?'<span style="position:absolute;bottom:2px;left:2px;background:rgba(29,191,115,.95);color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600">COVER</span>':'');
+      wrap.appendChild(t);
+    });
+    wrap.querySelectorAll('[data-rm]').forEach(function(b){ b.onclick = function(){ pendingFiles.splice(Number(b.dataset.rm), 1); renderPreviews(); }; });
+  }
+  function addFiles(fileList){
+    var arr = Array.from(fileList || []);
+    for (var i = 0; i < arr.length; i++){
+      var file = arr[i];
+      if (pendingFiles.length >= MAX_FILES){ toast('Максимум '+MAX_FILES+' изображений','error'); break; }
+      if (file.size > MAX_SIZE){ toast('«'+file.name+'» больше 5 МБ','error'); continue; }
+      if (!/^image\//.test(file.type)){ toast('«'+file.name+'» не изображение','error'); continue; }
+      pendingFiles.push(file);
+    }
+    renderPreviews();
+  }
+  $('#portfolioImgFile').addEventListener('change', function(e){ addFiles(e.target.files); e.target.value = ''; });
+  var dropZone = $('#portfolioImgPreview');
+  ['dragenter','dragover'].forEach(function(ev){ dropZone.addEventListener(ev, function(e){ e.preventDefault(); dropZone.style.borderColor = 'var(--green)'; }); });
+  ['dragleave','drop'].forEach(function(ev){ dropZone.addEventListener(ev, function(e){ e.preventDefault(); dropZone.style.borderColor = ''; }); });
+  dropZone.addEventListener('drop', function(e){ if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+  $('#portfolioForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    var title = fd.get('title').toString().trim();
+    var description = fd.get('description').toString().trim();
+    var project_url = fd.get('project_url').toString().trim();
+    var btn = e.target.querySelector('button[type=submit]');
+    clearErrors(e.target);
+    if (title.length < 2){ setErr(e.target,'title','Минимум 2 символа'); return; }
+    btn.disabled = true; var oldText = btn.textContent; btn.textContent = pendingFiles.length ? 'Загружаем 0/'+pendingFiles.length+'...' : 'Добавляем...';
+    try {
+      var image_url = '';
+      var image_urls = [];
+      if (pendingFiles.length){
+        await ensureBucket('portfolio');
+        for (var i = 0; i < pendingFiles.length; i++){
+          var f = pendingFiles[i];
+          btn.textContent = 'Загружаем '+(i+1)+'/'+pendingFiles.length+'...';
+          var ext = (f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg';
+          var path = me.id+'/'+Date.now()+'_'+i+'.'+ext;
+          var upRes = await sb.storage.from('portfolio').upload(path, f, { upsert: true, cacheControl: '3600', contentType: f.type || undefined });
+          if (upRes.error) throw upRes.error;
+          var pubUrl = sb.storage.from('portfolio').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+          image_urls.push(pubUrl);
+          if (i === 0) image_url = pubUrl;
+        }
+      }
+      await App.addPortfolio({ title: title, description: description, image_url: image_url, image_urls: image_urls, project_url: project_url });
+      incrementQuestProgress('addPortfolio');
+      closeModal(); toast('Работа добавлена'+(image_urls.length ? ' ('+image_urls.length+' фото)' : ''),'success'); render();
+    } catch(err){ btn.disabled = false; btn.textContent = oldText; toast('Ошибка: ' + (err.message||err),'error'); }
+  });
+}
+export async function openChatWith(userId){
+  if (!requireAuth()) return;
+  var me = App.me(); if (me.id === userId){ toast('Это вы сами 🙂','error'); return; }
+  try {
+    var c = await App.ensureChat(me.id, userId, {});
+    navigate('#messages?chat=' + c.id);
+  } catch(err){ toast('Ошибка: ' + (err.message||err),'error'); }
+}
+
+/* ---------- bindAfterRender ---------- */
+export function bindAfterRender(route, param, params){
+  if (route === 'home'){
+    updateCategoryCounters();
+    var join = $('#ctaJoin'); if (join) join.onclick = function(){ showRegister(); };
+    if (!window._landingObs){
+      window._landingObs = new IntersectionObserver(function(entries){
+        entries.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('active'); window._landingObs.unobserve(e.target); } });
+      }, { threshold: 0.15 });
+    }
+    document.querySelectorAll('.reveal').forEach(function(el){ window._landingObs.observe(el); });
+    document.querySelectorAll('.counter-val').forEach(function(el){
+      var target = Number(el.dataset.target);
+      if (target === 0) el.textContent = '0';
+      var obs = new IntersectionObserver(function(entry){
+        if (!entry[0].isIntersecting) return;
+        obs.disconnect();
+        var duration = 1500, steps = 40;
+        var increment = target / steps;
+        var current = 0, step = 0;
+        var timer = setInterval(function(){
+          step++; current = Math.min(target, Math.round(increment * step));
+          el.textContent = current.toLocaleString();
+          if (current >= target) clearInterval(timer);
+        }, duration / steps);
+      }, { threshold: 0.5 });
+      obs.observe(el);
+    });
+    window._parallaxHandler = window._parallaxHandler || function(){
+      var bg = document.querySelector('.parallax-bg');
+      if (bg) bg.style.transform = 'translateY(' + (window.scrollY * 0.3) + 'px)';
+    };
+    window.addEventListener('scroll', window._parallaxHandler, { passive: true });
+    document.querySelectorAll('.category-card').forEach(function(card){
+      card.addEventListener('mousemove', function(e){
+        var rect = card.getBoundingClientRect();
+        var x = e.clientX - rect.left, y = e.clientY - rect.top;
+        var cx = rect.width / 2, cy = rect.height / 2;
+        var dx = (x - cx) / cx, dy = (y - cy) / cy;
+        card.style.transform = 'perspective(600px) rotateX(' + (-dy * 6) + 'deg) rotateY(' + (dx * 6) + 'deg) scale(1.05)';
+      });
+      card.addEventListener('mouseleave', function(){ card.style.transform = 'perspective(600px) rotateX(0) rotateY(0) scale(1)'; });
+    });
+  }
+  if (route === 'exchange'){
+    $('#btnNewTask')?.addEventListener('click', function(){ requireAuth() && openTaskForm(); });
+    var filterForm = $('#filterForm');
+    if (filterForm) filterForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      var u = new URLSearchParams();
+      for (var entry of fd.entries()){ if (entry[1]) u.set(entry[0], entry[1]); }
+      location.hash = '#exchange' + (u.toString() ? '?' + u.toString() : '');
+    });
+    $('#resetFilters')?.addEventListener('click', function(){ location.hash = '#exchange'; });
+    ('[data-respond]').forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); if (!requireAuth()) return; openRespondForm(b.dataset.respond); }; });
+  }
+  if (route === 'task'){
+    $('#respondCta')?.addEventListener('click', function(){ requireAuth() && openRespondForm(param); });
+    $('#deleteTask')?.addEventListener('click', async function(){
+      if (!confirm('Удалить задание?')) return;
+      if (await App.deleteTask(param)){ toast('Задание удалено','success'); navigate('#exchange'); render(); }
+      else toast('Не удалось удалить','error');
+    });
+    ('[data-msg-user]').forEach(function(b){ b.onclick = function(){ openChatWith(b.dataset.msgUser); }; });
+  }
+  if (route === 'services'){
+    $('#btnNewService')?.addEventListener('click', function(){
+      if (!requireAuth()) return;
+      if (App.me().role !== 'freelancer'){ toast('Услуги добавляют фрилансеры. Переключите роль в профиле.','error'); return; }
+      openServiceForm();
+    });
+    var svcFilterForm = $('#filterForm');
+    if (svcFilterForm) svcFilterForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      var u = new URLSearchParams();
+      for (var entry of fd.entries()){ if (entry[1]) u.set(entry[0], entry[1]); }
+      location.hash = '#services' + (u.toString() ? '?' + u.toString() : '');
+    });
+    $('#resetFilters')?.addEventListener('click', function(){ location.hash = '#services'; });
+  }
+  if (route === 'service'){
+    $('#orderCta')?.addEventListener('click', function(){ requireAuth() && openOrderForm(param); });
+    $('#deleteService')?.addEventListener('click', async function(){
+      if (!confirm('Удалить услугу?')) return;
+      if (await App.deleteService(param)){ toast('Услуга удалена','success'); navigate('#services'); render(); }
+      else toast('Не удалось удалить','error');
+    });
+  }
+
+  if (route === 'messages'){
+    $('#reqLogin')?.addEventListener('click', function(){ showLogin(); });
+    ('.chat-item').forEach(function(el){ el.onclick = function(){ navigate('#messages?chat=' + el.dataset.chat); }; });
+    if (params.chat) App.markMessagesRead(params.chat);
+    var form = $('#chatForm');
+    if (form){
+      form.addEventListener('submit', async function(e){
+        e.preventDefault();
+        var text = form.text.value.trim();
+        var fileInput = document.getElementById('chatFileInput');
+        var previewImg = document.getElementById('chatPreviewImg');
+        var imageData = fileInput?.dataset?.image || '';
+        var fileName = fileInput?.dataset?.fileName || '';
+        var fileType = fileInput?.dataset?.fileType || '';
+        if (!text && !imageData) return;
+        var me = App.me(); if (!me) return;
+        var chats = App.chatsFor(me.id);
+        var chatId = params.chat || (chats[0] && chats[0].id);
+        if (!chatId) return;
+        form.text.disabled = true;
+        form.sendBtn.disabled = true;
+        var msg = await App.sendMessage(chatId, me.id, text, imageData || null, fileName || null, fileType || null);
+        form.text.disabled = false;
+        form.sendBtn.disabled = false;
+        if (!msg){ toast('Слишком часто. Подожди секунду.','error'); return; }
+        form.reset();
+        form.text.focus();
+        var preview = document.getElementById('chatPreview');
+        var img = document.getElementById('chatPreviewImg');
+        var nameEl = document.getElementById('chatPreviewName');
+        if (preview){ preview.style.display = 'none'; if(img)img.src=''; if(img)img.style.display='none'; if(nameEl){nameEl.textContent='';nameEl.style.display='none';} }
+        if (fileInput){ fileInput.value = ''; delete fileInput.dataset.image; delete fileInput.dataset.fileName; delete fileInput.dataset.fileType; }
+        if (msg){
+          incrementQuestProgress('sendChat');
+          incrementQuestProgress('writeFirstMsg');
+          var body = document.getElementById('chatBody');
+          if (body){
+            var isMine = msg.senderId === me.id;
+            var statusHtml = '<span class="msg-status"><span class="check">✓</span></span>';
+            var bubble = document.createElement('div');
+            bubble.className = 'bubble ' + (isMine ? 'out' : 'in');
+            var isImage = msg.imageUrl && (!msg.fileType || msg.fileType.startsWith('image/'));
+            var imgHtml = msg.imageUrl && isImage ? '<img class="chat-img" src="' + esc(safeUrl(msg.imageUrl)) + '" alt="">' : '';
+            var fileHtml = msg.fileName && (!msg.imageUrl || (msg.fileType && !isImage)) ? '<div class="chat-file"><a href="' + esc(msg.imageUrl) + '" download="' + esc(msg.fileName) + '" class="chat-file-link">📎 ' + esc(msg.fileName) + '</a></div>' : '';
+            bubble.innerHTML = imgHtml + fileHtml + (msg.text && msg.text.startsWith('[VOICE_MSG]:') ? '<div class="voice-message-player"><audio src="' + esc(msg.text.replace('[VOICE_MSG]:','')) + '" controls></audio></div>' : (msg.text ? esc(msg.text) : '')) + '<span class="time">' + fmtDate(msg.createdAt) + statusHtml + '</span>';
+            body.appendChild(bubble);
+            body.scrollTop = body.scrollHeight;
+          }
+          var ciPrev = document.querySelector('.chat-item.active .ci-prev');
+          if (ciPrev) ciPrev.textContent = text.length > 50 ? text.slice(0,50) + '…' : text;
+        }
+      });
+      document.getElementById('chatAttachBtn')?.addEventListener('click', function(){ document.getElementById('chatFileInput')?.click(); });
+      document.getElementById('chatFileInput')?.addEventListener('change', async function(){
+        var file = this.files[0];
+        if (!file) return;
+        var dataUrl;
+        var isImg = file.type.startsWith('image/');
+        try {
+          if (isImg && file.size > 512000){ dataUrl = await compressAndConvertImage(file); }
+          else { dataUrl = await new Promise(function(resolve, reject){ var r = new FileReader(); r.onload = function(){ resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file); }); }
+        } catch(e){ toast('Ошибка загрузки файла','error'); return; }
+        var preview = document.getElementById('chatPreview');
+        var img = document.getElementById('chatPreviewImg');
+        var nameEl = document.getElementById('chatPreviewName');
+        if (preview){
+          preview.style.display = 'block';
+          if (isImg && img){ img.src = dataUrl; img.style.display = 'inline'; if (nameEl) nameEl.style.display = 'none'; }
+          else if (nameEl){ nameEl.textContent = '📎 ' + file.name; nameEl.style.display = 'inline'; if (img) img.style.display = 'none'; }
+        }
+        var input = document.getElementById('chatFileInput');
+        if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
+      });
+      document.getElementById('chatPreviewClear')?.addEventListener('click', function(){
+        var preview = document.getElementById('chatPreview');
+        var img = document.getElementById('chatPreviewImg');
+        var input = document.getElementById('chatFileInput');
+        if (preview) preview.style.display = 'none';
+        if (img) img.src = '';
+        if (input){ input.value = ''; delete input.dataset.image; delete input.dataset.fileName; delete input.dataset.fileType; }
+      });
+      var chatFormRow = document.querySelector('.chat-form');
+      if (chatFormRow){
+        var dragCounter = 0;
+        chatFormRow.addEventListener('dragenter', function(e){ e.preventDefault(); e.stopPropagation(); dragCounter++; chatFormRow.classList.add('drag-over'); });
+        chatFormRow.addEventListener('dragover', function(e){ e.preventDefault(); e.stopPropagation(); });
+        chatFormRow.addEventListener('dragleave', function(e){ e.preventDefault(); e.stopPropagation(); dragCounter--; if (dragCounter === 0) chatFormRow.classList.remove('drag-over'); });
+        chatFormRow.addEventListener('drop', async function(e){
+          e.preventDefault(); e.stopPropagation(); chatFormRow.classList.remove('drag-over'); dragCounter = 0;
+          var file = e.dataTransfer.files[0];
+          if (!file) return;
+          var dataUrl;
+          var isImg = file.type.startsWith('image/');
+          try {
+            if (isImg && file.size > 512000){ dataUrl = await compressAndConvertImage(file); }
+            else { dataUrl = await new Promise(function(resolve, reject){ var r = new FileReader(); r.onload = function(){ resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file); }); }
+          } catch(e){ toast('Ошибка загрузки','error'); return; }
+          var preview = document.getElementById('chatPreview');
+          var img = document.getElementById('chatPreviewImg');
+          var nameEl = document.getElementById('chatPreviewName');
+          if (preview){
+            preview.style.display = 'block';
+            if (isImg && img){ img.src = dataUrl; img.style.display = 'inline'; if (nameEl) nameEl.style.display = 'none'; }
+            else if (nameEl){ nameEl.textContent = '📎 ' + file.name; nameEl.style.display = 'inline'; if (img) img.style.display = 'none'; }
+          }
+          var input = document.getElementById('chatFileInput');
+          if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
+        });
+      }
+    }
+    $('#chatBackBtn')?.addEventListener('click', function(){ navigate('#messages'); });
+    clearUnread();
+    var body = $('#chatBody'); if (body) body.scrollTop = body.scrollHeight;
+  }
+
+  if (route === 'profile'){
+    $('#editProfile')?.addEventListener('click', function(){ openEditProfile(); });
+    $('#msgUser')?.addEventListener('click', function(){ openChatWith(param); });
+    $('#uploadCover')?.addEventListener('click', function(){
+      var input = document.createElement('input');
+      input.type = 'file'; input.accept = 'image/*';
+      input.onchange = async function(){
+        var file = input.files[0];
+        if (!file) return;
+        try { await App.uploadCover(file); toast('Обложка обновлена', 'success'); render(); }
+        catch(e){ toast('Ошибка загрузки обложки: ' + e.message, 'error'); }
+      };
+      input.click();
+    });
+    $('#addPortfolio')?.addEventListener('click', function(){ openPortfolioModal(); });
+    ('[data-portfolio]').forEach(function(el){ el.onclick = function(e){
+      if (e.target.closest('[data-delete-portfolio]')) return;
+      var pid = el.dataset.portfolio;
+      var uid = el.dataset.portfolioUid;
+      if (uid && pid) openPortfolioLightbox(uid, pid, 0);
+    }; });
+    ('[data-delete-portfolio]').forEach(function(b){ b.onclick = async function(){
+      var id = b.dataset.deletePortfolio;
+      if (!confirm('Удалить работу из портфолио?')) return;
+      try { await App.deletePortfolio(id); toast('Работа удалена', 'success'); render(); }
+      catch(e){ toast('Не удалось удалить', 'error'); }
+    }; });
+  }
+  if (route === 'me'){
+    $('#editProfile')?.addEventListener('click', function(){ openEditProfile(); });
+    ('[data-tab]').forEach(function(b){ b.onclick = function(){ navigate('#me?tab=' + b.dataset.tab); }; });
+    $('#btnNewService')?.addEventListener('click', function(){
+      if (App.me().role !== 'freelancer'){ toast('Услуги добавляют фрилансеры. Переключите роль в профиле.','error'); return; }
+      openServiceForm();
+    });
+    $('#btnNewTask')?.addEventListener('click', function(){ openTaskForm(); });
+    ('[data-status]').forEach(function(b){ b.onclick = async function(){
+      var parts = b.dataset.status.split('|');
+      if (await App.setOrderStatus(parts[0], parts[1])){ toast('Статус обновлён','success'); render(); }
+    }; });
+    ('[data-deliver]').forEach(function(b){ b.onclick = async function(){
+      var id = b.dataset.deliver; b.disabled = true;
+      try { if (await App.markOrderDone(id)) render(); }
+      finally { b.disabled = false; }
+    }; });
+    ('[data-review]').forEach(function(b){ b.onclick = function(){ var parts = b.dataset.review.split('|'); openReviewForm(parts[0], parts[1] || 'freelancer'); }; });
+    ('[data-msg-user]').forEach(function(b){ b.onclick = function(){ openChatWith(b.dataset.msgUser); }; });
+    ('[data-pay]').forEach(function(b){ b.onclick = function(){ openPaymentModal(b.dataset.pay); }; });
+    ('[data-dispute]').forEach(function(b){ b.onclick = function(){ openDisputeModal(b.dataset.dispute); }; });
+    ('[data-timer]').forEach(function(b){ b.onclick = async function(){
+      var orderId = b.dataset.timer;
+      var key = 'timer_' + orderId;
+      var activeEntryId = localStorage.getItem(key);
+      try {
+        if (activeEntryId){ await App.stopTimer(activeEntryId); localStorage.removeItem(key); toast('Таймер остановлен','success'); }
+        else { var entry = await App.startTimer(orderId); localStorage.setItem(key, entry.id); toast('Таймер запущен','success'); }
+        render();
+      } catch(e){ toast('Ошибка таймера','error'); }
+    }; });
+    ('.notif-settings-block input[type=checkbox]').forEach(function(cb){ cb.onchange = async function(){
+      if (cb.dataset.notif === 'push'){
+        if (cb.checked){
+          var ok = await subscribePush();
+          if (!ok){ cb.checked = false; toast('Push-уведомления недоступны (нужен VAPID ключ)','error'); }
+          else toast('Push-уведомления включены','success');
+        } else { await unsubscribePush(); toast('Push-уведомления выключены','success'); }
+        return;
+      }
+      var me = App.me(); if (!me) return;
+      var map = {orders:'order',responses:'proposal',messages:'message',reviews:'review',system:'system'};
+      var type = map[cb.dataset.notif]; if (!type) return;
+      var val = cb.checked;
+      me.notifPrefs = me.notifPrefs || {};
+      me.notifPrefs[type] = val;
+      await sb.from('profiles').update({ notif_prefs: me.notifPrefs }).eq('id', me.id);
+      toast('Настройка сохранена','success');
+    }; });
+    (async function(){
+      var els = ('.time-tracking[data-order]');
+      var orderIds = [...new Set(els.map(function(el){ return el.dataset.order; }))];
+      await Promise.all(orderIds.map(async function(id){
+        var total = await App.getTotalTime(id);
+        var el = document.querySelector('.time-tracking[data-order="'+id+'"]');
+        if (el){
+          var mins = Math.floor(total / 60);
+          var secs = total % 60;
+          el.textContent = total > 0 ? '⏱ Затрачено: '+mins+' мин '+secs+' сек' : '';
+        }
+      }));
+    })();
+  }
+
+  if (route === 'mytasks'){
+    $('#ctaLoginMy')?.addEventListener('click', function(){ showLogin(); });
+    $('#btnNewTask')?.addEventListener('click', function(){ requireAuth() && openTaskForm(); });
+    $('#btnNewTaskEmpty')?.addEventListener('click', function(){ requireAuth() && openTaskForm(); });
+    ('[data-delete-task]').forEach(function(b){ b.onclick = async function(){
+      var id = b.dataset.deleteTask;
+      if (!confirm('Удалить задание?')) return;
+      if (await App.deleteTask(id)){ toast('Задание удалено','success'); render(); }
+      else toast('Не удалось удалить','error');
+    }; });
+  }
+  if (route === 'offer'){
+    $('#offerLogin')?.addEventListener('click', function(){ showLogin(); });
+    $('#offerRegister')?.addEventListener('click', function(){ showRegister(); });
+    bindOfferForm(param);
+  }
+  var gs = $('#globalSearch');
+  if (gs){
+    gs.value = (route === 'exchange' || route === 'services') ? (params.q || '') : '';
+    var submitSearch = function(){
+      var q = gs.value.trim();
+      var target = (route==='services') ? 'services' : 'exchange';
+      location.hash = '#' + target + (q ? '?q=' + encodeURIComponent(q) : '');
+    };
+    gs.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); submitSearch(); } };
+    var sbtn = document.querySelector('.search .btn');
+    if (sbtn) sbtn.onclick = function(e){ e.preventDefault(); submitSearch(); };
+  }
+  if (route === 'admin' || route === 'admin-jobs' || route === 'admin-services' || route === 'admin-users'){
+    ('[data-moderate-job]').forEach(function(b){ b.onclick = async function(){
+      var parts = b.dataset.moderateJob.split('|');
+      try { await App.moderateJob(parts[0], parts[1]); toast('Статус задания обновлён','success'); render(); }
+      catch(e){ toast(e.message,'error'); }
+    }; });
+    ('[data-moderate-service]').forEach(function(b){ b.onclick = async function(){
+      var parts = b.dataset.moderateService.split('|');
+      try { await App.moderateService(parts[0], parts[1]); toast('Статус услуги обновлён','success'); render(); }
+      catch(e){ toast(e.message,'error'); }
+    }; });
+    ('[data-ban]').forEach(function(b){ b.onclick = async function(){
+      if (!confirm('Заблокировать пользователя?')) return;
+      try { await App.banUser(b.dataset.ban); toast('Пользователь заблокирован','success'); render(); }
+      catch(e){ toast(e.message,'error'); }
+    }; });
+    ('[data-unban]').forEach(function(b){ b.onclick = async function(){
+      if (!confirm('Разблокировать пользователя?')) return;
+      try { await App.unbanUser(b.dataset.unban); toast('Пользователь разблокирован','success'); render(); }
+      catch(e){ toast(e.message,'error'); }
+    }; });
+    ('[data-setrole]').forEach(function(b){ b.onclick = async function(){
+      var parts = b.dataset.setrole.split('|');
+      if (!confirm('Сменить роль пользователю на «'+(parts[1]==='freelancer'?'Фрилансер':'Заказчик')+'»?')) return;
+      try { await App.setUserRole(parts[0], parts[1]); toast('Роль изменена','success'); render(); }
+      catch(e){ toast(e.message,'error'); }
+    }; });
+    ('[data-makeadmin]').forEach(function(b){ b.onclick = async function(){
+      if (!confirm('Назначить пользователя администратором?')) return;
+      try { await App.setUserAdmin(b.dataset.makeadmin, true); toast('Администратор назначен','success'); render(); }
+      catch(e){ toast(e.message,'error'); }
+    }; });
+    ('[data-removeadmin]').forEach(function(b){ b.onclick = async function(){
+      if (!confirm('Снять права администратора?')) return;
+      try { await App.setUserAdmin(b.dataset.removeadmin, false); toast('Администратор снят','success'); render(); }
+      catch(e){ toast(e.message,'error'); }
+    }; });
+  }
+
+  if (route === 'admin-complaints'){
+    (async function(){
+      var root = document.getElementById('adminComplaintsList');
+      if (!root) return;
+      try {
+        var complaints = await App.getComplaints();
+        root.innerHTML = complaints.length ? complaints.map(function(c){
+          var u = App.user(c.complainantId);
+          var targetLabel = c.targetType === 'job' ? 'Задание' : c.targetType === 'service' ? 'Услуга' : 'Пользователь';
+          var targetLink = c.targetType === 'job' ? '#task/'+c.targetId : c.targetType === 'service' ? '#service/'+c.targetId : '#profile/'+c.targetId;
+          return '<div class="card flat" style="margin-bottom:10px;padding:14px"><div class="between" style="gap:12px;flex-wrap:wrap">'+
+            '<div style="flex:1"><div style="font-weight:600">Жалоба на '+targetLabel.toLowerCase()+'</div>'+
+            '<div class="small muted">От: '+esc(u?u.name:'—')+' · '+fmtDateTime(c.createdAt)+'</div>'+
+            '<div style="margin:4px 0">'+esc(c.reason)+'</div>'+
+            '<div><span class="chip">'+(c.status==='pending'?'Открыта':c.status==='resolved'?'Решена':'Отклонена')+'</span></div></div>'+
+            '<div class="row" style="gap:6px;flex-wrap:wrap">'+
+            (c.status === 'pending' ? '<button class="btn-primary btn-sm" data-resolve-complaint="'+c.id+'|resolved">Решить</button><button class="btn-outline btn-sm" data-resolve-complaint="'+c.id+'|dismissed">Отклонить</button>' : '')+
+            '<a class="btn-ghost btn-sm" href="'+targetLink+'" data-link>Перейти</a></div></div></div>';
+        }).join('') : emptyState('Жалоб нет');
+        ('[data-resolve-complaint]').forEach(function(b){ b.onclick = async function(){
+          var parts = b.dataset.resolveComplaint.split('|');
+          try { await App.resolveComplaint(parts[0], parts[1]); toast('Статус обновлён','success'); render(); }
+          catch(e){ toast(e.message,'error'); }
+        }; });
+        ('[data-resolve-dispute]').forEach(function(b){ b.onclick = async function(){
+          var parts = b.dataset.resolveDispute.split('|');
+          var label = parts[1] === 'completed' ? 'завершить в пользу фрилансера (деньги перейдут исполнителю)' : 'отменить заказ (деньги вернутся заказчику)';
+          if (!confirm('Вы уверены, что хотите '+label+'?')) return;
+          var ok = await App.setOrderStatus(parts[0], parts[1]);
+          if (ok){ toast('Спор разрешён','success'); render(); }
+          else toast('Не удалось разрешить спор','error');
+        }; });
+      } catch(e){ root.innerHTML = emptyState('Ошибка загрузки: ' + esc(e.message)); }
+    })();
+  }
+  if (route === 'admin-withdrawals'){
+    (async function(){
+      var root = document.getElementById('adminWithdrawalsList');
+      if (!root) return;
+      try {
+        var withdrawals = await App.getWithdrawals();
+        root.innerHTML = withdrawals.length ? withdrawals.map(function(w){
+          var u = App.user(w.userId);
+          return '<div class="card flat" style="margin-bottom:10px;padding:14px"><div class="between" style="gap:12px;flex-wrap:wrap">'+
+            '<div style="flex:1"><div style="font-weight:600">'+fmtMoney(w.amount)+'</div>'+
+            '<div class="small muted">'+esc(u?u.name:'—')+' · '+fmtDateTime(w.createdAt)+'</div>'+
+            '<div class="small">Реквизиты: '+esc(w.paymentDetails)+'</div>'+
+            '<div><span class="chip" style="background:'+(w.status==='pending'?'#fef3c7':w.status==='paid'?'#d1fae5':'#fee2e2')+'">'+(w.status==='pending'?'Ожидает':w.status==='paid'?'Выплачен':'Отклонён')+'</span></div></div>'+
+            '<div class="row" style="gap:6px;flex-wrap:wrap">'+
+            (w.status === 'pending' ? '<button class="btn-primary btn-sm" data-approve-wd="'+w.id+'">Подтвердить выплату</button><button class="btn-outline btn-sm" data-reject-wd="'+w.id+'">Отклонить</button>' : '')+
+            '</div></div></div>';
+        }).join('') : emptyState('Нет запросов на вывод');
+        ('[data-approve-wd]').forEach(function(b){ b.onclick = async function(){
+          if (!confirm('Подтвердить выплату?')) return;
+          try { await App.approveWithdrawal(b.dataset.approveWd); toast('Выплата подтверждена','success'); render(); }
+          catch(e){ toast(e.message,'error'); }
+        }; });
+        ('[data-reject-wd]').forEach(function(b){ b.onclick = async function(){
+          if (!confirm('Отклонить запрос? Средства вернутся на баланс.')) return;
+          try { await App.rejectWithdrawal(b.dataset.rejectWd); toast('Запрос отклонён','success'); render(); }
+          catch(e){ toast(e.message,'error'); }
+        }; });
+      } catch(e){ root.innerHTML = emptyState('Ошибка загрузки: ' + esc(e.message)); }
+    })();
+  }
+  if (route === 'tavern'){
+    if (params.view === 'project' && params.project) App.loadTavernProposals(params.project);
+    $('#tavernFilterForm')?.addEventListener('submit', function(e){
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      var u = new URLSearchParams();
+      for (var entry of fd.entries()){ if (entry[1]) u.set(entry[0], entry[1]); }
+      location.hash = '#tavern' + (u.toString() ? '?' + u.toString() : '');
+    });
+    $('#tavernResetFilter')?.addEventListener('click', function(){ location.hash = '#tavern'; });
+    $('#tavernCreateBtn')?.addEventListener('click', function(){ openTavernCreateModal(); });
+    ('[data-respond]').forEach(function(b){ b.onclick = function(e){
+      e.stopPropagation();
+      if (!requireAuth()) return;
+      openTavernRespondModal(b.dataset.respond);
+    }; });
+    ('[data-close]').forEach(function(b){ b.onclick = async function(e){
+      e.stopPropagation();
+      var id = b.dataset.close;
+      if (!confirm('Закрыть проект? Отклики больше не принимаются.')) return;
+      if (await App.closeTavernProject(id)){ toast('Проект закрыт','success'); render(); }
+    }; });
+  }
+}
+
+function openTavernRespondModal(projectId){
+  var p = App.tavernProject(projectId);
+  if (!p) return;
+  var connectsLeft = App.me() ? (App.me().connectsRemaining ?? 50) : 0;
+  openModal('<div class="tavern-respond-modal"><button class="close" data-close>&times;</button><h2>Откликнуться на проект</h2>'+
+    '<p class="sub">'+esc(p.title)+' · бюджет '+fmtMoney(p.budget)+'</p>'+
+    '<p class="small muted">Спишется 1 коннект. У вас осталось: <strong>'+connectsLeft+'</strong></p>'+
+    '<form id="tavernRespForm"><div class="form-row"><label>Сопроводительное письмо</label>'+
+    '<textarea name="coverLetter" required minlength="10" placeholder="Расскажите, почему именно вы справитесь с этим проектом..."></textarea></div>'+
+    '<div class="form-row"><label>Ваша цена (₽)</label><input class="input" name="price" type="number" min="0" required placeholder="Например: 1500"></div>'+
+    '<div class="form-row" style="text-align:right"><button class="btn-primary" type="submit">Откликнуться</button></div></form></div>');
+  var form = $('#tavernRespForm');
+  if (form){
+    form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      var fd = new FormData(form);
+      var data = { coverLetter: (fd.get('coverLetter')||'').toString().trim(), price: Number(fd.get('price')||0) };
+      var errs = validateForm({ coverLetter: { required:true, label:'Письмо', minLen:10 }, price: { required:true, label:'Цена', fieldType:'money', minVal:1 } }, data);
+      if (errs){ applyFieldErrors(form, errs); return; }
+      var btn = form.querySelector('[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Отправка...';
+      var result = await App.respondTavern(projectId, data.coverLetter, data.price);
+      btn.disabled = false; btn.textContent = 'Откликнуться';
+      if (result.error){ toast(result.error, 'error'); return; }
+      toast('Вы откликнулись на проект','success'); closeModal(); render();
+    });
+  }
+}
+function openTavernCreateModal(){
+  openModal('<div class="tavern-create-modal"><button class="close" data-close>&times;</button><h2>Создать проект</h2>'+
+    '<form id="tavernCreateForm"><div class="form-row"><label>Название</label><input class="input" name="title" required placeholder="Краткое название проекта"></div>'+
+    '<div class="form-row"><label>Описание</label><textarea name="description" required minlength="20" placeholder="Подробно опишите задачу, требования и условия..."></textarea></div>'+
+    '<div class="form-row"><label>Категория</label><select name="category" required><option value="">Выберите категорию</option>'+
+    CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+'</select></div>'+
+    '<div class="form-row"><label>Бюджет (₽)</label><input class="input" name="budget" type="number" min="0" placeholder="Например: 5000"></div>'+
+    '<div class="form-row" style="text-align:right"><button class="btn-primary" type="submit">Опубликовать</button></div></form></div>');
+  var form = $('#tavernCreateForm');
+  if (form){
+    form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      var fd = new FormData(form);
+      var data = { title: (fd.get('title')||'').toString().trim(), description: (fd.get('description')||'').toString().trim(), category: fd.get('category')||'', budget: Number(fd.get('budget')||0) };
+      var errs = validateForm({ title: { required:true, label:'Название', minLen:5 }, description: { required:true, label:'Описание', minLen:20 }, budget: { required:true, label:'Бюджет', fieldType:'money', minVal:1 } }, data);
+      if (errs){ applyFieldErrors(form, errs); return; }
+      var btn = form.querySelector('[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Публикация...';
+      try {
+        var result = await App.createTavernProject({ title: data.title, description: data.description, category: data.category, budget: data.budget });
+        btn.disabled = false; btn.textContent = 'Опубликовать';
+        toast('Проект опубликован','success'); closeModal(); navigate('#tavern?view=project&project=' + result.id); render();
+      } catch(err){ btn.disabled = false; btn.textContent = 'Опубликовать'; toast('Ошибка: ' + (err.message||'Не удалось создать проект'),'error'); }
+    });
+  }
+}

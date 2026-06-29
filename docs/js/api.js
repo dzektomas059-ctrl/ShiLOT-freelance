@@ -1,0 +1,1816 @@
+import { sb, SUPABASE_URL } from './config.js'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, safeUrl, rateLimit, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts } from './utils.js'
+
+/* cross-module helpers accessed via window to avoid circular imports */
+
+/* ----- mappers ----- */
+export const fromProfile = p => p && ({
+  id:p.id, email:p.email||'', name:p.name||'', role:p.role||'client',
+  bio:p.bio||'', specialization:p.specialization||'',
+  avatar:p.avatar_url||'', cover_url:p.cover_url||'',
+  paymentDetails:p.payment_details||'',
+  rating:Number(p.rating||0), reviews_count:p.reviews_count||0,
+  orders_done:p.orders_done||0, orders_total:p.orders_total||0,
+  balance: Number(p.balance||0),
+  connectsRemaining: p.connects_remaining != null ? Number(p.connects_remaining) : 50,
+  isAdmin: !!p.is_admin,
+  banned: !!p.banned,
+  lastSeen: p.last_seen ? Date.parse(p.last_seen) : 0,
+  notifPrefs: p.notif_prefs || {order:true,proposal:true,message:true,review:true,system:true},
+  createdAt: p.created_at ? Date.parse(p.created_at) : 0,
+})
+export const fromJob = j => j && ({
+  id:j.id, title:j.title||'', description:j.description||'',
+  category:j.category||'', budget:Number(j.budget||0),
+  clientId:j.client_id, status:j.status||'open',
+  moderationStatus: j.moderation_status || 'approved',
+  createdAt: j.created_at ? Date.parse(j.created_at) : 0,
+})
+export const fromService = s => s && ({
+  id:s.id, title:s.title||'', description:s.description||'',
+  category:s.category||'', price:Number(s.price||0),
+  freelancerId:s.freelancer_id,
+  moderationStatus: s.moderation_status || 'approved',
+  createdAt: s.created_at ? Date.parse(s.created_at) : 0,
+})
+export const fromApplication = a => a && ({
+  id:a.id, taskId:a.job_id, freelancerId:a.freelancer_id,
+  message:a.message||'', status:a.status||'pending',
+  createdAt: a.created_at ? Date.parse(a.created_at) : 0,
+})
+export const fromPortfolio = p => p && {
+  id: p.id, userId: p.user_id, title: p.title || '',
+  description: p.description || '',
+  imageUrl: p.image_url || '',
+  imageUrls: Array.isArray(p.image_urls) ? p.image_urls.filter(Boolean)
+    : (p.image_url ? [p.image_url] : []),
+  projectUrl: p.project_url || '',
+  createdAt: p.created_at ? Date.parse(p.created_at) : 0,
+}
+export const fromOrder = o => o && ({
+  id:o.id, serviceId:o.service_id, clientId:o.client_id, freelancerId:o.freelancer_id,
+  status:o.status||'pending_payment', price:Number(o.price||0), title:o.title||'',
+  paymentProof:o.payment_proof||'',
+  escrowAmount:Number(o.escrow_amount||0),
+  disputeReason:o.dispute_reason||'',
+  deliveredAt: o.delivered_at ? Date.parse(o.delivered_at) : 0,
+  autoCloseDays: o.auto_close_days != null ? Number(o.auto_close_days) : 3,
+  autoCloseAt: o.auto_close_at ? Date.parse(o.auto_close_at) : 0,
+  closedAt: o.closed_at ? Date.parse(o.closed_at) : 0,
+  disputeOpenedAt: o.dispute_opened_at ? Date.parse(o.dispute_opened_at) : 0,
+  createdAt: o.created_at ? Date.parse(o.created_at) : 0,
+  updatedAt: o.updated_at ? Date.parse(o.updated_at) : 0,
+})
+export const fromChat = c => c && ({
+  id:c.id,
+  participants:[c.client_id, c.freelancer_id],
+  clientId:c.client_id, freelancerId:c.freelancer_id,
+  taskId:c.job_id, orderId:c.order_id,
+  lastText:c.last_text||'',
+  lastAt: c.last_at ? Date.parse(c.last_at) : (c.created_at ? Date.parse(c.created_at) : 0),
+  createdAt: c.created_at ? Date.parse(c.created_at) : 0,
+})
+export const fromMessage = m => m && ({
+  id:m.id, chatId:m.chat_id, senderId:m.sender_id, text:m.text||'',
+  imageUrl:m.image_url||'', fileName:m.file_name||'', fileType:m.file_type||'',
+  read: !!m.read,
+  deliveredAt: m.delivered_at ? Date.parse(m.delivered_at) : null,
+  readAt: m.read_at ? Date.parse(m.read_at) : null,
+  createdAt: m.created_at ? Date.parse(m.created_at) : Date.now(),
+})
+export const fromReview = r => r && ({
+  id:r.id, orderId:r.order_id, serviceId:r.service_id,
+  reviewerId:r.reviewer_id, targetId:r.freelancer_id,
+  targetRole:r.target_role || 'freelancer',
+  rating:Number(r.stars||0), text:r.text||'',
+  createdAt: r.created_at ? Date.parse(r.created_at) : 0,
+})
+export const fromProposal = p => p && ({
+  id:p.id, projectId:p.task_id, freelancerId:p.freelancer_id,
+  title:p.title||'', description:p.description||'',
+  price:Number(p.price||0), deadline:p.deadline||'',
+  videoUrl:p.video_url||'', status:p.status||'pending',
+  createdAt: p.created_at ? Date.parse(p.created_at) : 0,
+})
+export const fromNotification = n => n && ({
+  id:n.id, userId:n.user_id, type:n.type||'system', title:n.title||'',
+  body:n.body||'', data:(()=>{try{return typeof n.data==='string'?JSON.parse(n.data):n.data}catch{return n.data}})()||null, link:n.link||'',
+  read: !!n.is_read,
+  createdAt: n.created_at ? Date.parse(n.created_at) : Date.now(),
+})
+export const fromBookmark = b => b && ({
+  id: b.id,
+  userId: b.user_id,
+  targetType: b.target_type,
+  targetId: b.target_id,
+  createdAt: b.created_at ? Date.parse(b.created_at) : 0,
+})
+export const fromTavernProject = p => p && ({
+  id:p.id, title:p.title||'', description:p.description||'',
+  budget:Number(p.budget||0), category:p.category||'',
+  clientId:p.client_id, status:p.status||'open',
+  proposalCount:Number(p.proposal_count||0),
+  createdAt: p.created_at ? Date.parse(p.created_at) : 0,
+  closedAt: p.closed_at ? Date.parse(p.closed_at) : 0,
+})
+export const fromTavernProposal = p => p && ({
+  id:p.id, projectId:p.project_id, freelancerId:p.freelancer_id,
+  coverLetter:p.cover_letter||'', price:Number(p.price||0),
+  status:p.status||'pending',
+  createdAt: p.created_at ? Date.parse(p.created_at) : 0,
+})
+export function upsertById(arr, item){
+  const i = arr.findIndex(x => x.id === item.id)
+  if (i >= 0) arr[i] = item; else arr.unshift(item)
+}
+export const removeById = (arr, id) => arr.filter(x => x.id !== id)
+
+export async function ensureBucket(name){
+  const { data: buckets } = await sb.storage.listBuckets()
+  if (buckets && buckets.some(b => b.id === name)) return
+  await sb.storage.createBucket(name, { public: true }).catch(()=>{})
+}
+export function compressAndConvertImage(file, maxWidth, maxHeight, quality){
+  maxWidth = maxWidth || 1000; maxHeight = maxHeight || 1000; quality = quality || 0.7
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = (event) => {
+      const img = new Image()
+      img.src = event.target.result
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        let width = img.width, height = img.height
+        if (width > height){
+          if (width > maxWidth){ height = Math.round((height * maxWidth) / width); width = maxWidth }
+        } else {
+          if (height > maxHeight){ width = Math.round((width * maxHeight) / height); height = maxHeight }
+        }
+        canvas.width = width; canvas.height = height
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0, width, height)
+        resolve(canvas.toDataURL('image/jpeg', quality))
+      }
+      img.onerror = (err) => reject(err)
+    }
+    reader.onerror = (err) => reject(err)
+  })
+}
+export function showCustomNotification(title, body, type){
+  type = type || 'info'
+  const icons = { success:'✅', error:'❌', info:'ℹ️' }
+  const existing = document.querySelector('.custom-notif-overlay')
+  if (existing) existing.remove()
+  const overlay = document.createElement('div')
+  overlay.className = 'custom-notif-overlay'
+  overlay.innerHTML = '<div class="custom-notif ' + type + '"><div class="cn-icon">' + (icons[type]||'?') + '</div><div class="cn-body"><div class="cn-title">' + esc(title) + '</div><div class="cn-text">' + esc(body) + '</div></div><button class="cn-close">&times;</button></div>'
+  document.body.appendChild(overlay)
+  overlay.querySelector('.cn-close').onclick = () => overlay.remove()
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove() }
+  setTimeout(() => overlay.remove(), 4000)
+}
+export function validateForm(rules, formData){
+  const errors = {}
+  for (const field of Object.keys(rules)){
+    const val = (formData[field]||'').toString().trim()
+    const rule = rules[field]
+    if (rule.required && !val){ errors[field] = rule.label + ' обязательно'; continue }
+    if (rule.fieldType === 'email' && val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){
+      errors[field] = 'Некорректный email'; continue
+    }
+    if (rule.minLen && val.length < rule.minLen){ errors[field] = 'Минимум ' + rule.minLen + ' символов'; continue }
+    if (rule.fieldType === 'number' || rule.fieldType === 'money'){
+      const num = Number(val)
+      if (val && (isNaN(num) || num < (rule.minVal||0))){ errors[field] = 'Минимальное значение ' + (rule.minVal||0); continue }
+      if (val && rule.maxVal && num > rule.maxVal){ errors[field] = 'Максимум ' + rule.maxVal; continue }
+    }
+  }
+  return Object.keys(errors).length ? errors : null
+}
+export function applyFieldErrors(formEl, errors){
+  formEl.querySelectorAll('.input, .textarea').forEach(el => { el.classList.remove('error'); const e = el.parentElement.querySelector('.field-err'); if (e) e.remove() })
+  if (!errors) return
+  for (const field of Object.keys(errors)){
+    const inp = formEl.querySelector('[name="' + field + '"]')
+    if (!inp) continue
+    inp.classList.add('error')
+    const existing = inp.parentElement.querySelector('.field-err')
+    if (existing) existing.remove()
+    const errEl = document.createElement('div')
+    errEl.className = 'field-err'
+    errEl.textContent = errors[field]
+    inp.parentElement.appendChild(errEl)
+    setTimeout(() => errEl.classList.add('show'), 10)
+  }
+}
+
+/* ----- connects ----- */
+export async function checkConnects(userId){
+  const me = App.me()
+  if (!me || me.id !== userId) {
+    const { data: profile, error } = await sb.from('profiles').select('connects_remaining').eq('id', userId).single()
+    if (error || !profile) return { ok: false, err: 'Ошибка проверки коннектов' }
+    const connects = profile.connects_remaining ?? 50
+    if (connects < 1){
+      showCustomNotification('Недостаточно коннектов', 'У вас закончились коннекты. Пополнение происходит ежемесячно.', 'error')
+      return { ok: false, err: 'no_connects' }
+    }
+    return { ok: true, connects }
+  }
+  const connects = me.connectsRemaining ?? 50
+  if (connects < 1){
+    showCustomNotification('Недостаточно коннектов', 'У вас закончились коннекты. Пополнение происходит ежемесячно.', 'error')
+    return { ok: false, err: 'no_connects' }
+  }
+  return { ok: true, connects }
+}
+export async function spendConnect(userId, currentConnects){
+  const newConnects = Math.max(0, (currentConnects||50) - 1)
+  await sb.from('profiles').update({ connects_remaining: newConnects }).eq('id', userId)
+  const me = App.me()
+  if (me && me.id === userId) me.connectsRemaining = newConnects
+  const widget = document.querySelector('#connectsCount, .connects-count')
+  if (widget) widget.textContent = newConnects
+  return newConnects
+}
+
+/* ----- live category counters ----- */
+export function renderCountersUI(countsObj){
+  document.querySelectorAll('.category-card').forEach(card=>{
+    const cn=card.getAttribute('data-category'), el=card.querySelector('.category-count')
+    if(el&&cn&&countsObj[cn]!==undefined){ const t=countsObj[cn]; el.textContent=t+' '+getPluralForm(t,'предложение','предложения','предложений') }
+  })
+}
+export function applyFallbackCounters(){ renderCountersUI(fallbackCounts); }
+export function updateCategoryCounters(){
+  try {
+    var counts={"Код и Скрипты":0,"Дизайн и Арт":0,"Тексты и Локализация":0,"Продвижение и Трафик":0,"Саунд и Видеомонтаж":0,"ИИ и Нейросети":0,"Буст и Услуги":0,"Гейминг и Dota 2":0}
+    var toName=function(cat){ var c=CATS.find(function(c){return c.id===cat;}); return c?c.name: (CATEGORY_MAPPER[cat]||cat); }
+    App.state.tasks.forEach(function(t){ if(t.status!=='closed'&&t.status!=='completed'){ var n=toName(t.category); if(counts[n]!==undefined)counts[n]++; } })
+    App.state.services.forEach(function(s){ var n=toName(s.category); if(counts[n]!==undefined)counts[n]++; })
+    var total=0; for(var k in counts)total+=counts[k]
+    if(total===0){ applyFallbackCounters(); return }
+    renderCountersUI(counts)
+  } catch(e){ console.error('category counters error:',e); applyFallbackCounters() }
+}
+
+/* ----- voice messages ----- */
+let mediaRecorder, audioChunks = [], isRecording = false
+export async function toggleVoiceRecord(){
+  const btn = document.getElementById('chatVoiceBtn')
+  if(!btn) return
+  if(!isRecording){
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      mediaRecorder = new MediaRecorder(stream)
+      audioChunks = []
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data)
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/ogg' })
+        const reader = new FileReader()
+        reader.readAsDataURL(audioBlob)
+        reader.onloadend = () => {
+          const input = document.querySelector('.chat-form .input')
+          if(input && reader.result) input.value = '[VOICE_MSG]:' + reader.result
+        }
+      }
+      mediaRecorder.start()
+      isRecording = true
+      btn.classList.add('recording-active')
+    } catch(e){ toast('Микрофон недоступен','error') }
+  } else {
+    mediaRecorder.stop()
+    isRecording = false
+    btn.classList.remove('recording-active')
+  }
+}
+
+/* ----- daily quests ----- */
+const QUEST_POOLS = {
+  freelancer: [
+    { id:'respondTavern', label:'Откликнуться на 1 проект в Таверне', target:1, reward:5, icon:'⚔️' },
+    { id:'sendChat', label:'Отправить 5 сообщений в чате', target:5, reward:3, icon:'💬' },
+    { id:'addPortfolio', label:'Добавить 1 работу в портфолио', target:1, reward:5, icon:'🖼️' },
+    { id:'changeStatus', label:'Изменить статус в профиле', target:1, reward:2, icon:'🔄' },
+  ],
+  client: [
+    { id:'createTask', label:'Создать 1 новое задание на бирже', target:1, reward:5, icon:'📋' },
+    { id:'viewProfiles', label:'Просмотреть 3 профиля фрилансеров', target:3, reward:2, icon:'👤' },
+    { id:'writeFirstMsg', label:'Написать первое сообщение исполнителю', target:1, reward:3, icon:'✉️' },
+    { id:'makeOrder', label:'Оформить 1 сделку/заказ', target:1, reward:10, icon:'🤝' },
+  ]
+}
+function getQuestKey(){ const u=App.me(); return 'quests_'+((u&&u.id)||'anon') }
+function getDateKey(){ return 'quests_date_'+((App.me()&&App.me().id)||'anon') }
+function generateDailyQuests(){
+  const me=App.me(); const pool=QUEST_POOLS[me&&me.role]||QUEST_POOLS.freelancer
+  const picked=shuffle([...pool]).slice(0,3)
+  return picked.map(q=>({...q,progress:0,claimed:false}))
+}
+export function getQuests(){
+  const today=new Date().toDateString()
+  if(localStorage.getItem(getDateKey())!==today){
+    localStorage.setItem(getDateKey(),today)
+    const qs=generateDailyQuests(); localStorage.setItem(getQuestKey(),JSON.stringify(qs)); return qs
+  }
+  try{ return JSON.parse(localStorage.getItem(getQuestKey())) }catch(e){ return generateDailyQuests() }
+}
+function saveQuests(qs){ localStorage.setItem(getQuestKey(),JSON.stringify(qs)) }
+export function incrementQuestProgress(questId,amount){
+  amount=amount||1; const qs=getQuests(); let changed=false
+  qs.forEach(q=>{ if(q.id===questId && !q.claimed && q.progress<q.target){ q.progress=Math.min(q.target,q.progress+amount); changed=true } })
+  if(changed){ saveQuests(qs); if(typeof window.playNotificationSound==='function')window.playNotificationSound() }
+}
+export async function claimQuestReward(questId){
+  const qs=getQuests(); const q=qs.find(x=>x.id===questId); if(!q||q.claimed||q.progress<q.target) return
+  q.claimed=true; saveQuests(qs)
+  const uid=App.me()?.id; if(!uid) return
+  const {data}=await sb.from('profiles').select('connects_remaining').eq('id',uid).single()
+  if(data){
+    const nc=(data.connects_remaining||50)+q.reward
+    await sb.from('profiles').update({connects_remaining:nc}).eq('id',uid)
+    if(App.me())App.me().connectsRemaining=nc
+    const w=document.querySelector('#connectsCount, .connects-count'); if(w)w.textContent=nc
+  }
+  showQuestsModal()
+  showCustomNotification('Награда получена!','Вы получили +'+q.reward+' коннектов за «'+q.label+'»','success')
+}
+function timeToMidnight(){
+  const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,0)-n
+}
+export function showQuestsModal(){
+  import('./ui.js').then(ui => {
+    ui.showQuestsModal_impl()
+  })
+}
+/* quests modal rendered inline to avoid circular dep — called from window binding */
+export function showQuestsModal_impl(){
+  const qs=getQuests(); const totalDone=qs.filter(q=>q.claimed).length
+  const totalAll=qs.length; const me=App.me()
+  const { openModal, closeModal } = await_ui()
+  openModal('<button class="close" data-close>&times;</button><div class="quests-modal"><h2>🎯 Ежедневные квесты</h2><p class="sub">'+(me?'Выполняй задания и зарабатывай коннекты':'Войди, чтобы получать квесты')+'</p><div class="quests-list">'+
+    qs.map(q=>{
+      const pct=Math.round((q.progress/q.target)*100)
+      const statusHtml=q.claimed?'<span class="q-badge q-done">✅ Выполнено</span>':(q.progress>=q.target?'<button class="btn-primary btn-sm q-claim-btn" onclick="window.claimQuestReward(\''+q.id+'\')">🎁 Забрать награду</button>':'<span class="q-badge q-progress">В процессе</span>')
+      return '<div class="quest-item"><div class="q-icon">'+q.icon+'</div><div class="q-body"><div class="q-label">'+q.label+'</div><div class="q-bar-wrap"><div class="q-bar"><div class="q-bar-fill" style="width:'+pct+'%"></div></div><span class="q-counter">'+q.progress+'/'+q.target+'</span></div><div class="q-reward">+'+(q.reward)+' коннект'+(q.reward>1?'ов':'')+'</div></div><div class="q-status">'+statusHtml+'</div></div>'
+    }).join('')+
+    '</div><div class="quests-footer">Выполнено: '+totalDone+'/'+totalAll+' · До обновления: <span id="questsTimer">'+formatCountdown(timeToMidnight())+'</span></div></div>')
+  $('[data-close]').onclick = closeModal
+  if(document.getElementById('questsTimer')){
+    const iv=setInterval(()=>{
+      const t=document.getElementById('questsTimer')
+      if(!t){ clearInterval(iv); return }
+      const left=timeToMidnight(); t.textContent=formatCountdown(left)
+      if(left<=0){ clearInterval(iv); location.reload() }
+    },1000)
+  }
+}
+function await_ui(){
+  return { openModal: window._openModal, closeModal: window._closeModal }
+}
+
+export async function changeUserStatus(status){
+  const dot = document.querySelector('.status-indicator-dot')
+  const label = document.querySelector('.status-text-label')
+  if(dot){ dot.className='status-indicator-dot'
+    if(status==='free'){ dot.classList.add('status-free'); if(label) label.textContent='Свободен для заказов' }
+    else if(status==='busy'){ dot.classList.add('status-busy'); if(label) label.textContent='Занят работой' }
+    else if(status==='dota'){ dot.classList.add('status-dota'); if(label) label.textContent='В игре (Dota 2)' }
+  }
+  localStorage.setItem('user_activity_status', status)
+  const me = App.me()
+  if(!me) return
+  me.activity_status = status
+  incrementQuestProgress('changeStatus')
+  const { error } = await sb.from('profiles').update({ activity_status: status }).eq('id', me.id)
+  if (error){
+    console.error('changeUserStatus failed:', error.message, error)
+    toast('Не удалось сохранить статус: ' + error.message, 'error')
+    return
+  }
+  window.render()
+}
+
+/* =================================================================
+   App — main state machine
+   ================================================================= */
+export const App = {
+  state: {
+    users: [], tasks: [], responses: [], services: [], orders: [],
+    chats: [], messages: [], reviews: [], proposals: [], portfolio: [], session: null,
+    ready: false, unread: 0, notifUnread: 0, notifications: [], bookmarks: [],
+    pages: { jobs: 0, proposals: 0, users: 0 },
+    hasMore: { jobs: true, proposals: true, users: true },
+  },
+  _channels: [],
+  _pendingRender: null,
+  _tavernProjects: [],
+  _tavernProposals: [],
+  _pollTimer: null,
+  _lastMsgCount: 0,
+
+  async init(){
+    try {
+      const hash = location.hash
+      if (hash && (hash.includes('access_token=') || hash.includes('type=signup') || hash.includes('type=recovery') || hash.includes('error=access_denied'))){
+        if (hash.includes('error=access_denied')){
+          toast('Вход через Google отменён', 'error')
+          history.replaceState(null,'',location.pathname)
+        }
+        const params = new URLSearchParams(hash.replace(/^#/,''))
+        const access_token = params.get('access_token')
+        const refresh_token = params.get('refresh_token')
+        if (access_token){
+          await sb.auth.setSession({ access_token, refresh_token })
+        }
+        try { history.replaceState(null, '', location.pathname + location.search) } catch(_){}
+      }
+      const { data:{ session } } = await sb.auth.getSession()
+      this.state.session = session?.user?.id || null
+      await this.fetchAll()
+      if (this.state.session){
+        await this.ensureProfile()
+      }
+      this.subscribeRealtime()
+      sb.auth.onAuthStateChange(async (event, sess) => {
+        if (event === 'PASSWORD_RECOVERY'){
+          window._closeModal()
+          try { window.location.hash = '#home' } catch(_){}
+          setTimeout(() => window.showSetNewPassword(), 100)
+          return
+        }
+        const newId = sess?.user?.id || null
+        try { if (sess?.access_token) sb.realtime.setAuth(sess.access_token) } catch(_){}
+        if (newId !== this.state.session){
+          this.state.session = newId
+          await this.fetchAll()
+          if (newId){
+            await this.ensureProfile()
+          }
+          await this.subscribeRealtime()
+          window.renderTopActions()
+          window.render()
+          if (newId){
+            this.touchOnline()
+            if (event === 'SIGNED_IN' && !localStorage.getItem('role_prompt_done')){
+              const u = this.me()
+              if (u && (u.bio === null || u.bio === undefined || u.bio === '') && u.role === 'client'){
+                setTimeout(() => window.showRolePrompt(), 600)
+              } else {
+                localStorage.setItem('role_prompt_done', '1')
+              }
+            }
+          }
+        }
+      })
+      if (this.state.session) {
+        this.touchOnline()
+        const u = this.me()
+        if (u && (u.bio === null || u.bio === undefined || u.bio === '') && u.role === 'client' && !localStorage.getItem('role_prompt_done')){
+          setTimeout(() => window.showRolePrompt(), 600)
+        }
+      }
+      setInterval(() => { if (this.state.session) this.touchOnline() }, 60_000)
+      const runAutoClose = () => { if (this.state.session) this.processExpiredOrders() }
+      if (this.state.session) setTimeout(runAutoClose, 3000)
+      setInterval(runAutoClose, 5 * 60_000)
+      setInterval(() => { try { window.refreshAutoCloseBanners() } catch(_){} }, 60_000)
+      this.state.ready = true
+    } catch(e){
+      console.warn('Backend unavailable, showing demo:', e.message)
+      this.state.ready = true
+      this.state.demo = true
+      window.render()
+    }
+  },
+  async ensureProfile(){
+    const uid = this.state.session
+    if (!uid) return null
+    const existing = this.state.users.find(u => u.id === uid)
+    const { data, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle()
+    if (!error && data) {
+      const p = fromProfile(data)
+      if (existing) Object.assign(existing, p)
+      else this.state.users.push(p)
+      return p
+    }
+    if (existing) return existing
+    const authResp = await sb.auth.getUser()
+    const user = authResp.data?.user
+    if (!user) return null
+    const meta = user.user_metadata || {}
+    const email = user.email || ''
+    const name = meta.name || meta.full_name || email.split('@')[0] || 'User'
+    const { data: d2, error: e2 } = await sb.from('profiles').upsert({
+      id: uid, email, name, role: 'client'
+    }).select().single()
+    if (!e2 && d2) {
+      const p = fromProfile(d2)
+      this.state.users.push(p)
+      return p
+    }
+    return null
+  },
+  async fetchAll(){
+    const [p, j, s, a, o, c, m, r, pr, pf, nn, bk, tp] = await Promise.all([
+      sb.from('public_profiles').select('*').range(0, 49),
+      sb.from('jobs').select('*').order('created_at', { ascending: false }).range(0, 49),
+      sb.from('services').select('*').order('created_at', { ascending: false }).limit(100),
+      sb.from('applications').select('*').order('created_at', { ascending: false }).limit(100),
+      sb.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
+      sb.from('chats').select('*').order('last_at', { ascending: false }).limit(100),
+      sb.from('messages').select('*').order('created_at', { ascending: true }).limit(100),
+      sb.from('reviews').select('*').order('created_at', { ascending: false }).limit(100),
+      sb.from('proposals').select('*').order('created_at', { ascending: false }).range(0, 49),
+      sb.from('portfolio').select('*').order('created_at', { ascending: false }).limit(100),
+      sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50),
+      sb.from('bookmarks').select('*').limit(100),
+      sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false }).limit(100),
+    ])
+    this.state.users    = (p.data||[]).map(fromProfile)
+    this.state.tasks    = (j.data||[]).map(fromJob)
+    this.state.services = (s.data||[]).map(fromService)
+    this.state.responses= (a.data||[]).map(fromApplication)
+    this.state.orders   = (o.data||[]).map(fromOrder)
+    this.state.chats    = (c.data||[]).map(fromChat)
+    this.state.messages = (m.data||[]).map(fromMessage)
+    this.state.reviews  = (r.data||[]).map(fromReview)
+    this.state.proposals= (pr.data||[]).map(fromProposal)
+    this.state.portfolio= (pf.data||[]).map(fromPortfolio)
+    this.state.notifications = (nn?.data||[]).map(fromNotification)
+    this.state.notifUnread = this.state.notifications.filter(nt => !nt.read).length
+    this.state.bookmarks = (bk?.data||[]).map(fromBookmark)
+    this._tavernProjects = (tp?.data||[]).map(fromTavernProject)
+    if (pf.error) console.warn('portfolio table error:', pf.error.message)
+  },
+  async loadMore(table){
+    const cfg = {
+      jobs:      { sb: 'jobs',            state: 'tasks',     mapper: fromJob,      order: ['created_at', false] },
+      proposals: { sb: 'proposals',       state: 'proposals', mapper: fromProposal, order: ['created_at', false] },
+      users:     { sb: 'public_profiles', state: 'users',     mapper: fromProfile,  order: null },
+    }[table]
+    if (!cfg){ toast('Unknown table: ' + table, 'error'); return }
+    const page = (this.state.pages[table] || 0) + 1
+    const from = page * 50
+    const to = from + 49
+    let q = sb.from(cfg.sb).select('*').range(from, to)
+    if (cfg.order) q = q.order(cfg.order[0], { ascending: cfg.order[1] })
+    const { data, error } = await q
+    if (error){ toast('Ошибка загрузки: ' + error.message, 'error'); return }
+    if (!data || data.length === 0){
+      this.state.hasMore[table] = false
+      return
+    }
+    this.state[cfg.state].push(...data.map(cfg.mapper))
+    this.state.pages[table] = page
+    if (data.length < 50) this.state.hasMore[table] = false
+  },
+
+  /* ----- auth ----- */
+  me(){
+    if (!this.state.session) return null
+    const u = this.state.users.find(u => u.id === this.state.session) || null
+    if (u && u.banned) return null
+    return u
+  },
+  async login(email, password){
+    email = email.toLowerCase().trim()
+    const loginPromise = sb.auth.signInWithPassword({ email, password })
+    const timeout = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Превышено время ожидания. Попробуйте ещё раз.')), 12000)
+    )
+    let data, error
+    try {
+      ({ data, error } = await Promise.race([loginPromise, timeout]))
+    } catch (e) {
+      return { ok:false, err: e?.message || 'Сетевая ошибка. Проверьте подключение.' }
+    }
+    if (error){
+      const m = /Invalid login|invalid_grant|invalid|email/i.test(error.message)
+        ? 'Неверный email или пароль' : error.message
+      return { ok:false, err: m }
+    }
+    this.state.session = data.user.id
+    try { await this.fetchAll() } catch(_){}
+    try { await this.touchOnline() } catch(_){}
+    const user = this.me()
+    return { ok:true, user }
+  },
+  async resetPassword(email){
+    if (!email) throw new Error('Введите email')
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname,
+    })
+    if (error) throw error
+  },
+  async updatePassword(newPassword){
+    if (!newPassword || newPassword.length < 6) throw new Error('Минимум 6 символов')
+    const { error } = await sb.auth.updateUser({ password: newPassword })
+    if (error) throw error
+  },
+  async register({ name, email, password, role }){
+    email = email.toLowerCase().trim()
+    const signUpPromise = sb.auth.signUp({
+      email, password,
+      options: { data: { name: name.trim(), role } },
+    })
+    const timeout = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Превышено время ожидания. Попробуйте ещё раз.')), 12000)
+    )
+    let data, error
+    try {
+      ({ data, error } = await Promise.race([signUpPromise, timeout]))
+    } catch (e) {
+      return { ok:false, err: e?.message || 'Сетевая ошибка. Проверьте подключение.' }
+    }
+    if (error){
+      const m = error.message || ''
+      let msg = m
+      if (/already registered|exists|duplicate|registered/i.test(m)) msg = 'Пользователь с таким email уже зарегистрирован'
+      else if (/password/i.test(m) && /short|6|weak/i.test(m)) msg = 'Пароль слишком короткий (минимум 6 символов)'
+      else if (/email/i.test(m) && /invalid|valid/i.test(m)) msg = 'Некорректный email'
+      else if (/rate.?limit|too many/i.test(m)) msg = 'Слишком много попыток. Подождите минуту.'
+      return { ok:false, err: msg }
+    }
+    if (!data?.session && !data?.user?.email_confirmed_at){
+      return { ok:false, err: 'Подтверждение email обязательно. Откройте письмо и подтвердите регистрацию.' }
+    }
+    this.state.session = data.user?.id || null
+    if (this.state.session){
+      try {
+        await sb.from('profiles')
+          .upsert({ id: this.state.session, email, name: name.trim(), role,
+            bio: role === 'freelancer' ? 'Привет! Я фрилансер на MiniLIT.' : 'Заказчик на MiniLIT.' }, { onConflict: 'id' })
+      } catch(_) {}
+    }
+    return { ok:true, user: this.me(), session: data.session }
+  },
+  async logout(){
+    try { sb.auth.signOut({ scope: 'local' }) } catch(_){}
+    try {
+      for (const k of Object.keys(localStorage)){
+        if (/^sb-.*-auth-token/.test(k) || k.startsWith('supabase.auth.')) localStorage.removeItem(k)
+      }
+    } catch(_){}
+    this.state.session = null
+    this.state.proposals = []
+    this.state.messages = []
+    this.state.chats = []
+  },
+
+  /* ----- accessors ----- */
+  user(id){ return this.state.users.find(u => u.id === id) || null },
+  task(id){ return this.state.tasks.find(t => t && t.id === id) || null },
+  service(id){ return this.state.services.find(s => s && s.id === id) || null },
+  order(id){ return this.state.orders.find(o => o && o.id === id) || null },
+  chat(id){ return this.state.chats.find(c => c && c.id === id) || null },
+
+  /* ----- mutations ----- */
+  async createTask({ title, description, category, budget }){
+    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    if (!rateLimit('task:'+me.id, 5, 60000)) throw new Error('Слишком много заданий. Подождите минуту.')
+    const { data, error } = await sb.from('jobs').insert([{
+      title, description, category, budget: Number(budget)||0, client_id: me.id, status: 'open',
+    }]).select().single()
+    if (error) throw error
+    const t = fromJob(data)
+    upsertById(this.state.tasks, t)
+    const freelancers = this.state.users.filter(u => u.role === 'freelancer')
+    for (const f of freelancers){
+      this.createNotification(f.id, 'order',
+        `Новое задание: ${t.title}`,
+        `${me.name} ищет исполнителя, бюджет ${t.budget}₽`, { taskId: t.id },
+        '#task/' + t.id)
+    }
+    return t
+  },
+  async deleteTask(id){
+    const me = this.me(); const t = this.task(id)
+    if (!t || !me || t.clientId !== me.id) return false
+    const { error } = await sb.from('jobs').delete().eq('id', id)
+    if (error) return false
+    this.state.tasks = removeById(this.state.tasks, id)
+    this.state.responses = this.state.responses.filter(r => r.taskId !== id)
+    return true
+  },
+  async respond(taskId, message){
+    const me = this.me(); const t = this.task(taskId)
+    if (!me || !t) return null
+    if (t.clientId === me.id) return { err: 'Вы не можете откликнуться на своё задание' }
+    if (this.state.responses.some(r => r.taskId === taskId && r.freelancerId === me.id)) {
+      return { dup:true }
+    }
+    const cc = await checkConnects(me.id)
+    if (!cc.ok) return { err: cc.err }
+    const { data: appl, error } = await sb.from('applications').insert([{
+      job_id: taskId, freelancer_id: me.id, message,
+    }]).select().single()
+    if (error){
+      if (/duplicate|unique/i.test(error.message)) return { dup:true }
+      return { err: error.message }
+    }
+    await spendConnect(me.id, cc.connects)
+    upsertById(this.state.responses, fromApplication(appl))
+    const chat = await this.ensureChat(me.id, t.clientId, { taskId })
+    await this.sendMessage(chat.id, me.id, `Отклик на «${t.title}»: ${message}`)
+    this.createNotification(t.clientId, 'proposal',
+      `Новый отклик на «${t.title}»`,
+      `${me.name} откликнулся на ваше задание`, { taskId: t.id, freelancerId: me.id },
+      '#task/' + t.id)
+    return { ok:true, response: fromApplication(appl), chatId: chat.id }
+  },
+  async createService({ title, description, price, category }){
+    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    if (!rateLimit('svc:'+me.id, 5, 60000)) throw new Error('Слишком много услуг. Подождите минуту.')
+    const { data, error } = await sb.from('services').insert([{
+      title, description, price: Number(price)||0, category, freelancer_id: me.id,
+    }]).select().single()
+    if (error) throw error
+    const s = fromService(data)
+    upsertById(this.state.services, s)
+    return s
+  },
+  async deleteService(id){
+    const me = this.me(); const s = this.service(id)
+    if (!s || !me || s.freelancerId !== me.id) return false
+    const { error } = await sb.from('services').delete().eq('id', id)
+    if (error) return false
+    this.state.services = removeById(this.state.services, id)
+    return true
+  },
+  async orderService(serviceId, message){
+    const me = this.me(); const s = this.service(serviceId)
+    if (!me) return { err: 'Войдите в аккаунт' }
+    if (!s) return { err: 'Услуга не найдена' }
+    if (s.freelancerId === me.id) return { self:true }
+    if (!s.price || s.price < 1) return { err: 'Некорректная цена услуги' }
+    const existing = this.state.orders.find(o => o.serviceId === serviceId && o.clientId === me.id && (o.status === 'pending_payment' || o.status === 'paid' || o.status === 'in_progress'))
+    if (existing) return { dup:true }
+    if ((me.balance || 0) < s.price) return { err: 'Недостаточно средств на балансе. Пополните баланс на ' + fmtMoney(s.price - (me.balance||0)) + '.' }
+    const { data: ord, error } = await sb.from('orders').insert([{
+      service_id: s.id, client_id: me.id, freelancer_id: s.freelancerId,
+      title: s.title, price: s.price, status: 'pending_payment',
+      escrow_amount: 0,
+    }]).select().single()
+    if (error) return { err: error.message }
+    const order = fromOrder(ord)
+    upsertById(this.state.orders, order)
+    try {
+      const { data: escrowOk, error: escrowErr } = await sb.rpc('escrow_pay', { p_order_id: order.id })
+      if (escrowErr || !escrowOk) {
+        console.warn('Escrow pay failed:', escrowErr?.message)
+      } else {
+        me.balance = (me.balance || 0) - s.price
+        upsertById(this.state.users, me)
+        const { data: updatedOrder } = await sb.from('orders').select('*').eq('id', order.id).single()
+        if (updatedOrder) upsertById(this.state.orders, fromOrder(updatedOrder))
+      }
+    } catch(e) { console.warn('Escrow pay exception:', e) }
+    this.createNotification(s.freelancerId, 'order',
+      'Новый заказ на вашу услугу',
+      `«${s.title}» от ${me.name}`, { orderId: order.id },
+      '#me?tab=orders')
+    const chat = await this.ensureChat(me.id, s.freelancerId, { orderId: order.id })
+    await this.sendMessage(chat.id, me.id,
+      `Оформил заказ на услугу «${s.title}».${message ? ' Комментарий: ' + message : ''}`)
+    return { ok:true, order, chatId: chat.id }
+  },
+  async setOrderStatus(id, status, paymentProof, disputeReason){
+    const me = this.me(); if (!me) return false
+    const oldOrder = this.order(id)
+    if (!oldOrder) return false
+    if (oldOrder.clientId !== me.id && oldOrder.freelancerId !== me.id && !this.isAdmin()) return false
+    const validStatuses = ['pending_payment','paid','in_progress','waiting_for_approval','completed','cancelled','disputed']
+    if (!validStatuses.includes(status)) return false
+    if (oldOrder.status === 'completed' || oldOrder.status === 'cancelled') return false
+    const transitions = {
+      pending_payment: ['paid','cancelled'],
+      paid: ['in_progress','cancelled','disputed'],
+      in_progress: ['waiting_for_approval','cancelled','disputed'],
+      waiting_for_approval: ['completed','in_progress','cancelled','disputed'],
+      disputed: ['completed','cancelled'],
+      completed: [],
+      cancelled: [],
+    }
+    const allowed = transitions[oldOrder.status] || []
+    if (!allowed.includes(status) && !this.isAdmin()) return false
+    const who = {
+      'pending_payment-paid': 'client',
+      'paid-in_progress': 'freelancer',
+      'in_progress-waiting_for_approval': 'freelancer',
+      'waiting_for_approval-completed': 'client',
+      'waiting_for_approval-in_progress': 'client',
+      'paid-disputed': 'both',
+      'in_progress-disputed': 'both',
+      'waiting_for_approval-disputed': 'both',
+      'disputed-completed': 'admin',
+      'disputed-cancelled': 'admin',
+    }
+    const role = who[oldOrder.status + '-' + status] || 'both'
+    if (role === 'client' && oldOrder.clientId !== me.id && !this.isAdmin()) return false
+    if (role === 'freelancer' && oldOrder.freelancerId !== me.id && !this.isAdmin()) return false
+    const updateData = { status, updated_at: new Date().toISOString() }
+    if (status === 'paid' && paymentProof) updateData.payment_proof = paymentProof
+    if (status === 'disputed' && disputeReason) updateData.dispute_reason = disputeReason
+    if (oldOrder.status === 'waiting_for_approval' && status !== 'waiting_for_approval') {
+      updateData.auto_close_at = null
+      if (status === 'completed' || status === 'cancelled') updateData.closed_at = new Date().toISOString()
+      if (status === 'disputed') updateData.dispute_opened_at = new Date().toISOString()
+    }
+    try {
+      const { data, error } = await sb.from('orders')
+        .update(updateData).eq('id', id).select().single()
+      if (error) return false
+      const order = fromOrder(data)
+      upsertById(this.state.orders, order)
+      const otherId = order.clientId === me.id ? order.freelancerId : order.clientId
+      const statusLabels = {
+        pending_payment:'Ожидает оплаты', paid:'Оплачено (эскроу)',
+        in_progress:'В работе', waiting_for_approval:'На проверке',
+        completed:'Завершён', cancelled:'Отменён', disputed:'Спор',
+      }
+      this.createNotification(otherId, 'order',
+        `Статус заказа изменён: ${statusLabels[status]||status}`,
+        `Заказ «${order.title}» теперь «${statusLabels[status]||status}»`, { orderId: order.id },
+        '#me?tab=orders')
+      const other = this.user(otherId)
+      if (other && other.email){
+        this.sendEmail(other.email,
+          `Статус заказа изменён — MiniLIT`,
+          `<h2>Статус заказа: ${statusLabels[status]||status}</h2>
+           <p>Заказ <strong>${esc(order.title)}</strong> #${order.id} теперь «${statusLabels[status]||status}».</p>
+           <p><a href="${location.origin}${location.pathname}#me?tab=orders">Открыть заказы</a></p>`)
+      }
+      return true
+    } catch(e){
+      console.error('setOrderStatus error:', e)
+      return false
+    }
+  },
+  async markOrderDone(orderId){
+    const me = this.me(); if (!me) return false
+    const o = this.order(orderId); if (!o) return false
+    if (o.freelancerId !== me.id){ toast('Только исполнитель может сдать работу','error'); return false }
+    if (o.status !== 'in_progress' && o.status !== 'waiting_for_approval'){
+      toast('Сдать работу можно только для активного заказа','error'); return false
+    }
+    const days = Math.max(1, Math.min(30, Number(o.autoCloseDays || 3)))
+    const now = new Date()
+    const autoCloseAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000)
+    const patch = {
+      status: 'waiting_for_approval',
+      delivered_at: now.toISOString(),
+      auto_close_at: autoCloseAt.toISOString(),
+      auto_close_days: days,
+      updated_at: now.toISOString(),
+    }
+    try {
+      const { data, error } = await sb.from('orders').update(patch).eq('id', orderId).select().single()
+      if (error){
+        console.error('markOrderDone error:', error)
+        toast('Не удалось сдать работу: ' + (error.message||'ошибка БД'), 'error')
+        return false
+      }
+      const order = fromOrder(data)
+      upsertById(this.state.orders, order)
+      this.createNotification(order.clientId, 'order',
+        'Исполнитель сдал работу',
+        `Заказ «${order.title}» ожидает вашей проверки. Авто-закрытие через ${days} дн.`,
+        { orderId: order.id },
+        '#me?tab=orders')
+      const client = this.user(order.clientId)
+      if (client && client.email){
+        this.sendEmail(client.email,
+          `Исполнитель сдал работу — MiniLIT`,
+          `<h2>Работа по заказу сдана</h2>
+           <p>Заказ <strong>${esc(order.title)}</strong> ожидает вашей проверки.</p>
+           <p>Авто-закрытие через <strong>${days} дн.</strong> — примите работу или откройте спор.</p>
+           <p><a href="${location.origin}${location.pathname}#me?tab=orders">Проверить заказ</a></p>`)
+      }
+      toast(`Работа сдана. Авто-закрытие через ${days} дн.`, 'success')
+      return true
+    } catch(e){
+      console.error('markOrderDone exception:', e)
+      toast('Не удалось сдать работу','error')
+      return false
+    }
+  },
+  async processExpiredOrders(){
+    if (!this.state.session) return 0
+    const me = this.me()
+    const candidateIds = this.state.orders
+      .filter(o => o.status === 'waiting_for_approval' && o.autoCloseAt && o.autoCloseAt < Date.now())
+      .map(o => o.id)
+    if (!candidateIds.length) return 0
+    try {
+      const now = new Date().toISOString()
+      const { data, error } = await sb.from('orders')
+        .update({
+          status: 'completed',
+          closed_at: now,
+          auto_close_at: null,
+          updated_at: now,
+        })
+        .in('id', candidateIds)
+        .eq('status', 'waiting_for_approval')
+        .select()
+      if (error){
+        console.warn('processExpiredOrders error:', error)
+        return 0
+      }
+      const closed = (data || []).map(fromOrder)
+      if (!closed.length) return 0
+      closed.forEach(o => upsertById(this.state.orders, o))
+      for (const o of closed){
+        const otherId = me && me.id === o.clientId ? o.freelancerId : o.clientId
+        this.createNotification(otherId, 'order',
+          '⚡ Заказ авто-закрыт',
+          `Заказ «${o.title}» автоматически завершён: клиент не подтвердил в течение ${o.autoCloseDays || 3} дн.`,
+          { orderId: o.id },
+          '#me?tab=orders')
+      }
+      if (closed.length === 1){
+        toast('⚡ 1 заказ авто-закрыт','info')
+      } else {
+        toast(`⚡ ${closed.length} заказов авто-закрыто`,'info')
+      }
+      return closed.length
+    } catch(e){
+      console.warn('processExpiredOrders exception:', e)
+      return 0
+    }
+  },
+  async ensureChat(a, b, ctx={}){
+    const me = this.me()
+    if (!me) throw new Error('Войдите в аккаунт')
+    const [clientId, freelancerId] = a < b ? [a, b] : [b, a]
+    let existing = this.state.chats.find(c =>
+      c.clientId === clientId && c.freelancerId === freelancerId
+    )
+    if (existing) return existing
+    const payload = {
+      client_id: clientId, freelancer_id: freelancerId,
+      job_id: ctx.taskId || null, order_id: ctx.orderId || null,
+    }
+    let { data, error } = await sb.from('chats').insert([payload]).select().single()
+    if (error && /duplicate|unique/i.test(error.message)){
+      const r = await sb.from('chats').select('*')
+        .eq('client_id', clientId).eq('freelancer_id', freelancerId).single()
+      if (!r.error) data = r.data
+    } else if (error) throw error
+    const chat = fromChat(data)
+    upsertById(this.state.chats, chat)
+    return chat
+  },
+  async sendMessage(chatId, senderId, text, imageUrl, fileName, fileType){
+    const t = (text||'').trim()
+    if (!t && !imageUrl && !fileName) return null
+    if (t.length > 5000) return null
+    if (!rateLimit('msg:'+senderId, 2, 1000)) return null
+    const payload = { chat_id: chatId, sender_id: senderId }
+    if (t) payload.text = t
+    if (imageUrl) payload.image_url = imageUrl
+    if (fileName) payload.file_name = fileName
+    if (fileType) payload.file_type = fileType
+    const { data, error } = await sb.from('messages').insert([payload]).select().single()
+    if (error) return null
+    const m = fromMessage(data)
+    upsertById(this.state.messages, m)
+    const c = this.chat(chatId)
+    const displayText = t || (imageUrl&&(!fileType||fileType.startsWith('image/'))?'[Фото]':(fileName?'[Файл: '+fileName+']':'[Файл]'))
+    if (c){ c.lastText = displayText; c.lastAt = m.createdAt }
+    const me = this.me()
+    if (me){
+      const chat = c || this.chat(chatId)
+      if (chat){
+        const recipientId = chat.clientId === me.id ? chat.freelancerId : chat.clientId
+        this.createNotification(recipientId, 'message',
+          `Новое сообщение от ${me.name}`,
+          displayText.slice(0, 120), { chatId, senderId: me.id },
+          '#messages?chat=' + chatId)
+        const recipient = this.user(recipientId)
+        if (recipient && recipient.email){
+          this.sendEmail(recipient.email,
+            `Новое сообщение от ${me.name} — MiniLIT`,
+            `<h2>Новое сообщение</h2><p><strong>${esc(me.name)}</strong>:</p>
+             <blockquote>${esc(displayText.slice(0, 200))}</blockquote>
+             <p><a href="${location.origin}${location.pathname}#messages?chat=${chatId}">Перейти к чату</a></p>`)
+        }
+      }
+    }
+    return m
+  },
+  chatsFor(userId){
+    return this.state.chats
+      .filter(c => c.clientId === userId || c.freelancerId === userId)
+      .sort((a,b) => (b.lastAt||0) - (a.lastAt||0))
+  },
+  messagesIn(chatId){
+    return this.state.messages
+      .filter(m => m.chatId === chatId)
+      .sort((a,b) => a.createdAt - b.createdAt)
+  },
+  otherInChat(c, meId){
+    const otherId = c.clientId === meId ? c.freelancerId : c.clientId
+    return this.user(otherId)
+  },
+
+  /* ----- reviews ----- */
+  async addReview({ orderId, rating, text, targetRole }){
+    const me = this.me(); const o = this.order(orderId)
+    if (!o || !me) return { err: 'Не авторизован' }
+    targetRole = targetRole || 'freelancer'
+    if (!['freelancer','client'].includes(targetRole)) return { err: 'Недопустимая роль отзыва' }
+    if (targetRole === 'freelancer' && o.clientId !== me.id) return { err: 'Только заказчик может оценить фрилансера' }
+    if (targetRole === 'client' && o.freelancerId !== me.id) return { err: 'Только фрилансер может оценить заказчика' }
+    if (this.state.reviews.some(r => r.orderId === orderId && r.reviewerId === me.id)) return { dup:true }
+    const starsVal = Math.round(Math.max(1, Math.min(5, Number(rating)||5)))
+    const t = (text||'').trim()
+    if (!t) return { err: 'Текст отзыва обязателен' }
+    if (t.length < 10) return { err: 'Минимум 10 символов' }
+    const { data, error } = await sb.from('reviews').insert([{
+      order_id: orderId, service_id: o.serviceId,
+      reviewer_id: me.id, freelancer_id: targetRole === 'freelancer' ? o.freelancerId : o.clientId,
+      target_role: targetRole, stars: starsVal, text: t,
+    }]).select().single()
+    if (error){
+      if (/duplicate|unique/i.test(error.message)) return { dup:true }
+      return { err: error.message }
+    }
+    upsertById(this.state.reviews, fromReview(data))
+    const targetId = targetRole === 'freelancer' ? o.freelancerId : o.clientId
+    await this.refreshUser(targetId)
+    this.createNotification(targetId, 'review',
+      `${targetRole === 'freelancer' ? 'Новый отзыв от заказчика' : 'Новый отзыв от фрилансера'}`,
+      `Оценка: ${starsVal}★ «${esc(t.slice(0,100))}»`, { orderId, stars: starsVal, text: t },
+      targetRole === 'freelancer' ? `#profile/${o.freelancerId}` : `#profile/${o.clientId}`)
+    return { ok:true, review: fromReview(data) }
+  },
+  reviewsFor(userId){ return this.state.reviews.filter(r => r.targetId === userId) },
+  metrics(userId){
+    const u = this.user(userId)
+    if (u){
+      return {
+        ordersTotal: u.orders_total,
+        ordersDone:  u.orders_done,
+        completionRate: u.orders_total ? Math.round(u.orders_done * 100 / u.orders_total) : 0,
+        reviewsCount: u.reviews_count,
+        ratingAvg: Math.round(u.rating * 10) / 10,
+      }
+    }
+    const orders = this.state.orders.filter(o => o.freelancerId === userId)
+    const total = orders.length
+    const done = orders.filter(o => o.status === 'completed').length
+    const reviews = this.state.reviews.filter(r => r.targetId === userId && r.targetRole === 'freelancer')
+    const avg = reviews.length ? (reviews.reduce((s,r)=>s+r.rating,0)/reviews.length) : 0
+    return {
+      ordersTotal: total, ordersDone: done,
+      completionRate: total ? Math.round(done*100/total) : 0,
+      reviewsCount: reviews.length, ratingAvg: Math.round(avg*10)/10,
+    }
+  },
+
+  /* ----- profile ----- */
+  async refreshUser(uid){
+    const { data } = await sb.from('profiles').select('*').eq('id', uid).single()
+    if (data){
+      upsertById(this.state.users, fromProfile(data))
+      return fromProfile(data)
+    }
+  },
+  async updateProfile(fields){
+    const me = this.me(); if (!me) return null
+    const payload = {}
+    if (fields.name !== undefined)           payload.name = fields.name
+    if (fields.bio !== undefined)            payload.bio = fields.bio
+    if (fields.specialization !== undefined) payload.specialization = fields.specialization
+    if (fields.role !== undefined)           payload.role = fields.role
+    if (fields.avatar_url !== undefined)     payload.avatar_url = fields.avatar_url
+    if (fields.cover_url !== undefined)      payload.cover_url = fields.cover_url
+    if (fields.payment_details !== undefined) payload.payment_details = fields.payment_details
+    const { data, error } = await sb.from('profiles')
+      .update(payload).eq('id', me.id).select().single()
+    if (error) throw error
+    upsertById(this.state.users, fromProfile(data))
+    return fromProfile(data)
+  },
+  async deposit(amount){
+    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const n = Math.round(Number(amount))
+    if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
+    if (n > 1_000_000) throw new Error('Слишком большая сумма за один раз')
+    const newBal = Number((me.balance||0)) + n
+    const { data, error } = await sb.from('profiles')
+      .update({ balance: newBal }).eq('id', me.id).select().single()
+    if (error) throw error
+    const updated = fromProfile(data)
+    upsertById(this.state.users, updated)
+    return updated
+  },
+  async withdraw(amount){
+    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const n = Math.round(Number(amount))
+    if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
+    if (n > Number(me.balance||0)) throw new Error('Недостаточно средств на балансе')
+    const { data, error } = await sb.rpc('atomic_withdraw', {
+      p_user_id: me.id, p_amount: n,
+    })
+    if (error) throw error
+    if (data === false) throw new Error('Недостаточно средств на балансе')
+    const newBal = Number((me.balance||0)) - n
+    me.balance = newBal
+    upsertById(this.state.users, me)
+    return me
+  },
+  async uploadFile(bucket, profileField, file){
+    await ensureBucket(bucket)
+    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const ext = (file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg'
+    const path = `${me.id}/${Date.now()}.${ext}`
+    const { error: upErr } = await sb.storage.from(bucket).upload(path, file, {
+      upsert: true, cacheControl: '3600', contentType: file.type || undefined,
+    })
+    if (upErr) throw upErr
+    const { data: { publicUrl } } = sb.storage.from(bucket).getPublicUrl(path)
+    const url = publicUrl + '?v=' + Date.now()
+    await this.updateProfile({ [profileField]: url })
+    return url
+  },
+  async uploadAvatar(file){ return this.uploadFile('avatars', 'avatar_url', file) },
+  async uploadCover(file){ return this.uploadFile('covers', 'cover_url', file) },
+  async addPortfolio({ title, description, image_url, image_urls, project_url }){
+    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const imgs = Array.isArray(image_urls) ? image_urls.filter(Boolean)
+      : (image_url ? [image_url] : [])
+    const cover = imgs[0] || image_url || ''
+    const basePayload = { user_id: me.id, title, description, project_url }
+    let attempt = await sb.from('portfolio')
+      .insert({ ...basePayload, image_url: cover, image_urls: imgs })
+      .select()
+      .single()
+    if (attempt.error && /image_urls.*schema cache|column.*image_urls/i.test(attempt.error.message || '')){
+      console.warn('addPortfolio: image_urls column missing, falling back to image_url.')
+      attempt = await sb.from('portfolio')
+        .insert({ ...basePayload, image_url: cover })
+        .select()
+        .single()
+      if (!attempt.error){
+        try { localStorage.setItem('portfolio_migration_pending', '1') } catch(_){}
+      }
+    }
+    const { data, error } = attempt
+    if (error) throw error
+    const mapped = fromPortfolio(data)
+    this.state.portfolio.unshift(mapped)
+    return mapped
+  },
+  async deletePortfolio(portfolioId){
+    const { error } = await sb.from('portfolio').delete().eq('id', portfolioId)
+    if (error) throw error
+  },
+  async updatePortfolio(portfolioId, fields){
+    const { data, error } = await sb.from('portfolio')
+      .update(fields)
+      .eq('id', portfolioId)
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  },
+  portfolioFor(userId){
+    return this.state.portfolio.filter(p => p.userId === userId)
+  },
+  async touchOnline(){
+    const me = this.me(); if (!me) return
+    const iso = new Date().toISOString()
+    await sb.from('profiles').update({ last_seen: iso }).eq('id', me.id)
+    me.lastSeen = Date.parse(iso)
+  },
+  isOnline(profile){
+    if (!profile?.lastSeen) return false
+    return (Date.now() - profile.lastSeen) < 5 * 60_000
+  },
+
+  /* ----- notifications ----- */
+  async createNotification(userId, type, title, body, data, link){
+    try {
+      const user = this.state.users.find(u => u.id === userId)
+      if (user && user.notifPrefs && user.notifPrefs[type] === false) return
+      const { error } = await sb.from('notifications').insert([{
+        user_id: userId, type, title, body,
+        data: data || null,
+        link: link || null,
+      }])
+      if (error) console.warn('notify err:', error.message)
+    } catch(e){ console.warn('notify exception:', e) }
+  },
+  async sendEmail(to, subject, html){
+    try {
+      const { data: { session } } = await sb.auth.getSession()
+      const token = session?.access_token
+      if (!token) return
+      const funcUrl = SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/send-email'
+      await fetch(funcUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ to, subject, html }),
+      })
+    } catch(e){ console.warn('sendEmail err:', e) }
+  },
+  getNotifications(limit){
+    const me = this.me(); if (!me) return []
+    return this.state.notifications.filter(n => n.userId === me.id).slice(0, limit || 50)
+  },
+  getUnreadNotificationsCount(){
+    return this.state.notifUnread || 0
+  },
+  async markNotificationRead(id){
+    const { error } = await sb.from('notifications').update({ is_read: true }).eq('id', id)
+    if (error) { console.warn('markNotificationRead error:', error); return }
+    const n = this.state.notifications.find(x => x.id === id)
+    if (n && !n.read){ n.read = true; this.state.notifUnread = Math.max(0, this.state.notifUnread - 1) }
+    window.updateNotificationBadge()
+  },
+  async markAllNotificationsRead(){
+    const me = this.me(); if (!me) return true
+    const ids = this.state.notifications.filter(n => n.userId === me.id && !n.read).map(n => n.id)
+    if (!ids.length) return true
+    const { error } = await sb.from('notifications').update({ is_read: true }).in('id', ids)
+    if (error) return false
+    for (const n of this.state.notifications){ if (ids.includes(n.id)) n.read = true }
+    this.state.notifUnread = 0
+    window.updateNotificationBadge()
+    window.scheduleRender()
+    return true
+  },
+
+  /* ----- message status ----- */
+  async markMessageDelivered(messageId){
+    await sb.from('messages').update({ delivered_at: new Date().toISOString() }).eq('id', messageId)
+    const m = this.state.messages.find(x => x.id === messageId)
+    if (m) m.deliveredAt = Date.now()
+  },
+  async markMessagesRead(chatId){
+    const me = this.me(); if (!me) return
+    const ids = this.state.messages
+      .filter(m => m.chatId === chatId && m.senderId !== me.id && !m.readAt)
+      .map(m => m.id)
+    if (!ids.length) return
+    await sb.from('messages').update({ read_at: new Date().toISOString() }).in('id', ids)
+    for (const m of this.state.messages){ if (ids.includes(m.id)) m.readAt = Date.now() }
+  },
+
+  /* ----- admin ----- */
+  isAdmin(){
+    const me = this.me()
+    return me && me.isAdmin === true
+  },
+  async moderateJob(id, moderationStatus){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    const { data, error } = await sb.from('jobs')
+      .update({ moderation_status: moderationStatus })
+      .eq('id', id).select().single()
+    if (error) throw error
+    upsertById(this.state.tasks, fromJob(data))
+    const job = this.task(id)
+    if (job){
+      this.createNotification(job.clientId, 'system',
+        moderationStatus === 'approved' ? 'Задание одобрено' : 'Задание отклонено',
+        `Ваше задание «${job.title}» ${moderationStatus === 'approved' ? 'одобрено' : 'отклонено'} модерацией`, { jobId: id },
+        '#task/' + id)
+    }
+    return true
+  },
+  async moderateService(id, moderationStatus){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    const { data, error } = await sb.from('services')
+      .update({ moderation_status: moderationStatus })
+      .eq('id', id).select().single()
+    if (error) throw error
+    upsertById(this.state.services, fromService(data))
+    const svc = this.service(id)
+    if (svc){
+      this.createNotification(svc.freelancerId, 'system',
+        moderationStatus === 'approved' ? 'Услуга одобрена' : 'Услуга отклонена',
+        `Ваша услуга «${svc.title}» ${moderationStatus === 'approved' ? 'одобрена' : 'отклонена'} модерацией`, { serviceId: id },
+        '#service/' + id)
+    }
+    return true
+  },
+  async banUser(id){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    const { data, error } = await sb.from('profiles')
+      .update({ banned: true })
+      .eq('id', id).select().single()
+    if (error) throw error
+    upsertById(this.state.users, fromProfile(data))
+    this.createNotification(id, 'system', 'Аккаунт заблокирован',
+      'Ваш аккаунт был заблокирован администратором. Обратитесь в поддержку.')
+    return true
+  },
+  async unbanUser(id){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    const { data, error } = await sb.from('profiles')
+      .update({ banned: false })
+      .eq('id', id).select().single()
+    if (error) throw error
+    upsertById(this.state.users, fromProfile(data))
+    this.createNotification(id, 'system', 'Аккаунт разблокирован',
+      'Ваш аккаунт был разблокирован администратором.')
+    return true
+  },
+  async setUserRole(id, role){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!['client','freelancer'].includes(role)) throw new Error('Недопустимая роль')
+    const { data, error } = await sb.from('profiles')
+      .update({ role }).eq('id', id).select().single()
+    if (error) throw error
+    upsertById(this.state.users, fromProfile(data))
+    return true
+  },
+  async setUserAdmin(id, isAdmin){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    const { data, error } = await sb.from('profiles')
+      .update({ is_admin: !!isAdmin }).eq('id', id).select().single()
+    if (error) throw error
+    upsertById(this.state.users, fromProfile(data))
+    return true
+  },
+  async fileComplaint(targetType, targetId, reason){
+    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const { data, error } = await sb.from('complaints').insert([{
+      complainant_id: me.id, target_type: targetType, target_id: targetId, reason,
+    }]).select().single()
+    if (error) throw error
+    return data
+  },
+  async getComplaints(){
+    if (!this.isAdmin()) return []
+    const { data } = await sb.from('complaints').select('*').order('created_at', { ascending: false })
+    return (data||[]).map(c => ({
+      id:c.id, complainantId:c.complainant_id, targetType:c.target_type,
+      targetId:c.target_id, reason:c.reason, status:c.status||'pending',
+      createdAt: c.created_at ? Date.parse(c.created_at) : 0,
+    }))
+  },
+  async resolveComplaint(id, status){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    const { error } = await sb.from('complaints').update({ status }).eq('id', id)
+    if (error) throw error
+    return true
+  },
+  async getWithdrawals(){
+    if (!this.isAdmin()) return []
+    const { data } = await sb.from('withdrawals').select('*').order('created_at', { ascending: false })
+    return (data||[]).map(w => ({
+      id:w.id, userId:w.user_id, amount:w.amount,
+      paymentDetails:w.payment_details||'', status:w.status||'pending',
+      createdAt: w.created_at ? Date.parse(w.created_at) : 0,
+    }))
+  },
+  async approveWithdrawal(id){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    const { error } = await sb.from('withdrawals').update({ status: 'paid' }).eq('id', id)
+    if (error) throw error
+    return true
+  },
+  async rejectWithdrawal(id){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    const { data: w, error } = await sb.from('withdrawals').select('*').eq('id', id).single()
+    if (!error && w){
+      const { data: prof } = await sb.from('profiles').select('balance').eq('id', w.user_id).single()
+      if (prof){
+        const newBal = Number(prof.balance||0) + w.amount
+        await sb.from('profiles').update({ balance: newBal }).eq('id', w.user_id)
+        const updated = this.user(w.user_id)
+        if (updated){ updated.balance = newBal }
+      }
+      await sb.from('withdrawals').update({ status: 'rejected' }).eq('id', id)
+      this.createNotification(w.user_id, 'system', 'Вывод отклонён',
+        `Запрос на вывод ${w.amount}₽ отклонён. Средства возвращены на баланс.`)
+    }
+    return true
+  },
+
+  /* ----- realtime ----- */
+  async subscribeRealtime(){
+    try {
+      const { data:{ session } } = await sb.auth.getSession()
+      if (session?.access_token) sb.realtime.setAuth(session.access_token)
+    } catch(_){}
+    if (this._channels && this._channels.length){
+      for (const c of this._channels){ try { sb.removeChannel(c) } catch(_){} }
+      this._channels = []
+    }
+    if (!this._channels) this._channels = []
+    console.log("🔄 Подписываемся на Realtime каналы...")
+    const ch = sb.channel('public:minilit:' + Date.now())
+      .on('postgres_changes', { event:'*', schema:'public', table:'messages'  }, p => this._onMessage(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'chats'     }, p => this._onChat(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'jobs'      }, p => this._onJob(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'services'  }, p => this._onService(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'applications'}, p => this._onApplication(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'orders'    }, p => this._onOrder(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'profiles'  }, p => this._onProfile(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'reviews'   }, p => this._onReview(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'proposals' }, p => this._onProposal(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'notifications'}, p => this._onNotification(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'tavern_projects'}, p => this._onTavernProject(p))
+      .on('postgres_changes', { event:'*', schema:'public', table:'tavern_proposals'}, p => this._onTavernProposal(p))
+      .subscribe((status, err) => {
+        window._rtStatus = status; window._rtErr = err
+        console.log("📡 Realtime статус канала:", status, err)
+      })
+    this._channels.push(ch)
+    this.startMessagePolling()
+  },
+  startMessagePolling(){
+    if (this._pollTimer) clearInterval(this._pollTimer)
+    this._lastMsgCount = this.state.messages.length
+    this._pollTimer = setInterval(() => {
+      if (typeof parseHash !== 'function') return
+      const route = parseHash().route
+      if (route !== 'messages' && route !== 'home') return
+      const activeChat = parseHash().params.chat
+      const chatId = activeChat || (this.chatsFor(this.me()?.id || '')?.[0]?.id)
+      if (!chatId) return
+      sb.from('messages').select('id,created_at').eq('chat_id', chatId)
+        .order('created_at', { ascending: false }).limit(1)
+        .then(({ data, error }) => {
+          if (error) return
+          if (data && data.length > 0) {
+            const newest = data[0]
+            const existing = this.state.messages.find(m => m.id === newest.id)
+            if (!existing) {
+              console.log("📡 Polling: обнаружено новое сообщение, загружаем...")
+              this.fetchMessages(chatId)
+            }
+          }
+        }).catch(() => {})
+    }, 3000)
+  },
+  stopMessagePolling(){
+    if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null }
+  },
+  async fetchMessages(chatId){
+    const { data, error } = await sb.from('messages').select('*')
+      .eq('chat_id', chatId).order('created_at', { ascending: true })
+    if (error) return
+    const existingIds = new Set(this.state.messages.map(m => m.id))
+    let added = false
+    for (const row of data || []) {
+      if (!existingIds.has(row.id)) {
+        this.state.messages.push(fromMessage(row))
+        added = true
+      }
+    }
+    if (added) { window.scheduleRender() }
+  },
+  _onMessage(p){
+    window._rtMsg = (window._rtMsg||0) + 1; window._rtLast = p
+    if (p.eventType === "INSERT" && p.new){
+      const m = fromMessage(p.new)
+      if (!this.state.messages.find(x => x.id === m.id)) {
+        this.state.messages.push(m)
+      }
+      const me = this.me()
+      const isFromOther = me && m.senderId !== me.id
+      if (isFromOther){
+        const chat = this.chat(m.chatId)
+        if (chat && (chat.clientId === me.id || chat.freelancerId === me.id)){
+          if (!m.deliveredAt) this.markMessageDelivered(m.id)
+          const route = typeof parseHash === 'function' ? parseHash().route : ''
+          const activeChat = typeof parseHash === 'function' ? parseHash().params.chat : ''
+          const isActiveChat = route === "messages" && activeChat === m.chatId
+          const tabHidden = document.hidden || !document.hasFocus()
+          if (tabHidden || !isActiveChat){
+            this.state.unread++
+            window.updateMessageBadge()
+            window.playNotificationSound()
+            const other = this.user(m.senderId)
+            toast(`💬 ${other?.name || "Message"}: ${m.text ? m.text.slice(0,60) : "[Фото]"}`,"success")
+          } else {
+            this.markMessagesRead(m.chatId)
+          }
+        }
+      }
+      window.scheduleRender()
+      setTimeout(() => {
+        const body = document.getElementById("chatBody")
+        if (body) { body.scrollTop = body.scrollHeight }
+      }, 150)
+    }
+  },
+  _onChat(p){
+    if (p.eventType === 'INSERT' && p.new){ upsertById(this.state.chats, fromChat(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'UPDATE' && p.new){ upsertById(this.state.chats, fromChat(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'DELETE' && p.old){ this.state.chats = removeById(this.state.chats, p.old.id); window.scheduleRender() }
+  },
+  _onJob(p){
+    if (p.eventType === 'INSERT' && p.new){ upsertById(this.state.tasks, fromJob(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'UPDATE' && p.new){ upsertById(this.state.tasks, fromJob(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'DELETE' && p.old){ this.state.tasks = removeById(this.state.tasks, p.old.id); window.scheduleRender() }
+  },
+  _onService(p){
+    if (p.eventType === 'INSERT' && p.new){ upsertById(this.state.services, fromService(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'UPDATE' && p.new){ upsertById(this.state.services, fromService(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'DELETE' && p.old){ this.state.services = removeById(this.state.services, p.old.id); window.scheduleRender() }
+  },
+  _onApplication(p){
+    if (p.eventType === 'INSERT' && p.new){ upsertById(this.state.responses, fromApplication(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'DELETE' && p.old){ this.state.responses = removeById(this.state.responses, p.old.id); window.scheduleRender() }
+  },
+  _onOrder(p){
+    if (p.eventType === 'INSERT' && p.new){ upsertById(this.state.orders, fromOrder(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'UPDATE' && p.new){ upsertById(this.state.orders, fromOrder(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'DELETE' && p.old){ this.state.orders = removeById(this.state.orders, p.old.id); window.scheduleRender() }
+  },
+  _onProfile(p){
+    if (p.eventType === 'INSERT' && p.new){
+      upsertById(this.state.users, fromProfile(p.new))
+      window.scheduleRender()
+    }
+    else if (p.eventType === 'UPDATE' && p.new){
+      upsertById(this.state.users, fromProfile(p.new))
+      try { window.updateBalanceWidget() } catch(_){}
+      window.scheduleRender()
+    }
+  },
+  _onReview(p){
+    if (p.eventType === 'INSERT' && p.new){ upsertById(this.state.reviews, fromReview(p.new)); window.scheduleRender() }
+  },
+  _onProposal(p){
+    if (p.eventType === 'INSERT' && p.new){ upsertById(this.state.proposals, fromProposal(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'UPDATE' && p.new){ upsertById(this.state.proposals, fromProposal(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'DELETE' && p.old){ this.state.proposals = removeById(this.state.proposals, p.old.id); window.scheduleRender() }
+  },
+  _onTavernProject(p){
+    if (p.eventType === 'INSERT' && p.new){ this._tavernProjects.unshift(fromTavernProject(p.new)); window.scheduleRender() }
+    else if (p.eventType === 'UPDATE' && p.new){
+      const tp = fromTavernProject(p.new)
+      const idx = this._tavernProjects.findIndex(x => x.id === tp.id)
+      if (idx >= 0) this._tavernProjects[idx] = tp; else this._tavernProjects.unshift(tp)
+      window.scheduleRender()
+    }
+    else if (p.eventType === 'DELETE' && p.old){ this._tavernProjects = removeById(this._tavernProjects, p.old.id); window.scheduleRender() }
+  },
+  _onTavernProposal(p){
+    if (p.eventType === 'INSERT' && p.new){
+      const prop = fromTavernProposal(p.new)
+      if (!this._tavernProposals) this._tavernProposals = []
+      if (!this._tavernProposals.find(x => x.id === prop.id)) this._tavernProposals.push(prop)
+      const proj = this.tavernProject(p.new.project_id)
+      if (proj) proj.proposalCount = (proj.proposalCount||0) + 1
+      window.scheduleRender()
+    }
+  },
+  _onNotification(p){
+    const me = this.me()
+    if (!me) return
+    console.log("NOTIF realtime:", p.eventType, p.new?.type)
+    if (p.eventType === "INSERT" && p.new && p.new.user_id === me.id){
+      const n = fromNotification(p.new)
+      if (n.type === "message"){
+        const chatId = n.data?.chatId
+        if (typeof parseHash === 'function'){
+          const route = parseHash().route
+          const activeChat = parseHash().params.chat
+          if (route === "messages" && activeChat && activeChat === chatId){
+            console.log("NOTIF skip (active chat matches)")
+            this.markMessagesRead(chatId)
+            return
+          }
+        }
+      }
+      if (!this.state.notifications.find(x => x.id === n.id)){
+        this.state.notifications.unshift(n)
+        if (!n.read) this.state.notifUnread++
+        window.updateNotificationBadge()
+        if (n.type !== "message"){
+          console.log("SOUND for notif type:", n.type)
+          window.playNotificationSound()
+        }
+        window.scheduleRender()
+      }
+    }
+  },
+
+  /* ----- proposals ----- */
+  proposalsForProject(projectId){
+    return this.state.proposals.filter(p => p.projectId === projectId)
+  },
+  async createProposal(payload){
+    const { projectId, freelancerId, title, description, price, deadline, file, onUploadProgress } = payload
+    if (!projectId || !freelancerId) return { ok:false, error:'Не выбран проект или пользователь' }
+    if (!title || !description) return { ok:false, error:'Заполните все поля' }
+    if (this.state.proposals.find(p => p.projectId === projectId && p.freelancerId === freelancerId && (p.status === 'pending' || p.status === 'accepted'))){
+      return { ok:false, error: 'Вы уже откликнулись на это задание' }
+    }
+    let videoUrl = ''
+    if (file){
+      if (file.size > 50*1024*1024) return { ok:false, error:'Файл слишком большой (максимум 50 МБ)' }
+      const safeName = String(file.name||'video').replace(/[^a-zA-Z0-9.\-_]/g,'_').slice(-60)
+      const path = `${freelancerId}/${Date.now()}_${safeName}`
+      if (typeof onUploadProgress === 'function') onUploadProgress(10)
+      await ensureBucket('portfolio_videos')
+      const { error: upErr } = await sb.storage.from('portfolio_videos')
+        .upload(path, file, { cacheControl:'3600', upsert:false, contentType: file.type || 'video/mp4' })
+      if (upErr) return { ok:false, error:'Не удалось загрузить видео: ' + upErr.message }
+      if (typeof onUploadProgress === 'function') onUploadProgress(85)
+      const { data: pub } = sb.storage.from('portfolio_videos').getPublicUrl(path)
+      videoUrl = pub?.publicUrl || ''
+    }
+    if (typeof onUploadProgress === 'function') onUploadProgress(95)
+    const { data, error } = await sb.from('proposals').insert([{
+      task_id: projectId, freelancer_id: freelancerId,
+      title: title.trim(), description, price: Math.max(0, Number(price)||0),
+      deadline: deadline.trim(), video_url: videoUrl || null,
+    }]).select().single()
+    if (typeof onUploadProgress === 'function') onUploadProgress(100)
+    if (error) return { ok:false, error: error.message || 'Не удалось сохранить заявку' }
+    const proposal = fromProposal(data)
+    upsertById(this.state.proposals, proposal)
+    const job = this.job(projectId)
+    const me = this.me()
+    if (job && me){
+      this.createNotification(job.clientId, 'proposal',
+        `Новый отклик от ${me.name}`,
+        proposal.title, { proposalId: proposal.id },
+        '#project/' + projectId)
+      const client = this.user(job.clientId)
+      if (client && client.email){
+        this.sendEmail(client.email,
+          `Новый отклик на задание — MiniLIT`,
+          `<h2>Новый отклик</h2>
+           <p><strong>${esc(me.name)}</strong> откликнулся на задание <strong>${esc(job.title)}</strong>.</p>
+           <p>Бюджет: ${proposal.price} ₽ · Срок: ${esc(proposal.deadline)}</p>
+           <p><a href="${location.origin}${location.pathname}#project/${projectId}">Посмотреть отклик</a></p>`)
+      }
+    }
+    return { ok:true, proposal }
+  },
+
+  /* ----- tavern ----- */
+  tavernProjects(params = {}){
+    let list = this._tavernProjects || []
+    if (params.category) list = list.filter(p => p.category === params.category)
+    if (params.q) { const q = params.q.toLowerCase(); list = list.filter(p => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)) }
+    if (params.budgetMin) list = list.filter(p => p.budget >= Number(params.budgetMin))
+    if (params.budgetMax) list = list.filter(p => p.budget <= Number(params.budgetMax))
+    return list.sort((a, b) => b.createdAt - a.createdAt)
+  },
+  async loadTavernProjects(){
+    const { data, error } = await sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false })
+    if (error) return
+    this._tavernProjects = (data||[]).map(fromTavernProject)
+  },
+  tavernProject(id){ return (this._tavernProjects||[]).find(p => p.id === id) },
+  async createTavernProject(data){
+    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const { data: project, error } = await sb.from('tavern_projects').insert([{
+      title: data.title.trim(), description: data.description.trim(),
+      budget: Number(data.budget)||0, category: data.category,
+      client_id: me.id,
+    }]).select().single()
+    if (error) throw error
+    const p = fromTavernProject(project)
+    if (!this._tavernProjects) this._tavernProjects = []
+    this._tavernProjects.unshift(p)
+    return p
+  },
+  async closeTavernProject(id){
+    const { error } = await sb.from('tavern_projects').update({ status:'closed', closed_at: new Date().toISOString() }).eq('id', id)
+    if (error) return false
+    const p = this.tavernProject(id)
+    if (p) p.status = 'closed'
+    return true
+  },
+  tavernProposalsForProject(projectId){
+    return (this._tavernProposals||[]).filter(p => p.projectId === projectId)
+  },
+  async loadTavernProposals(projectId){
+    const { data, error } = await sb.from('tavern_proposals').select('*').eq('project_id', projectId)
+    if (error) return
+    if (!this._tavernProposals) this._tavernProposals = []
+    for (const row of data||[]){
+      const p = fromTavernProposal(row)
+      if (!this._tavernProposals.find(x => x.id === p.id)) this._tavernProposals.push(p)
+    }
+  },
+  async respondTavern(projectId, coverLetter, price){
+    const me = this.me(); if (!me) return { error:'Авторизуйтесь' }
+    if (me.role !== 'freelancer') return { error:'Только фрилансеры могут откликаться' }
+    const project = this.tavernProject(projectId)
+    if (!project || project.clientId === me.id) return { error:'Нельзя откликнуться на свой проект' }
+    if (project.status !== 'open') return { error:'Проект закрыт' }
+    if ((this._tavernProposals||[]).some(p => p.projectId === projectId && p.freelancerId === me.id)){
+      return { error:'Вы уже откликнулись на этот проект' }
+    }
+    if ((me.connectsRemaining ?? 50) < 1) return { error:'Недостаточно коннектов. Осталось: ' + (me.connectsRemaining ?? 50) }
+    const { data, error } = await sb.from('tavern_proposals').insert([{
+      project_id: projectId, freelancer_id: me.id,
+      cover_letter: coverLetter.trim(), price: Math.max(0, Number(price)||0),
+    }]).select().single()
+    if (error) return { error: error.message }
+    const proposal = fromTavernProposal(data)
+    if (!this._tavernProposals) this._tavernProposals = []
+    this._tavernProposals.push(proposal)
+    const { data: curProf } = await sb.from('profiles').select('connects_remaining').eq('id', me.id).single()
+    const newConnects = Math.max(0, ((curProf?.connects_remaining) ?? 50) - 1)
+    await sb.from('profiles').update({ connects_remaining: newConnects }).eq('id', me.id)
+    me.connectsRemaining = newConnects
+    const { data: curProj } = await sb.from('tavern_projects').select('proposal_count').eq('id', projectId).single()
+    const newCount = ((curProj?.proposal_count) ?? 0) + 1
+    await sb.from('tavern_projects').update({ proposal_count: newCount }).eq('id', projectId)
+    project.proposalCount = newCount
+    this.createNotification(project.clientId, 'proposal',
+      `Новый отклик на «${project.title}»`,
+      `${me.name} предлагает ${price} ₽`, { projectId },
+      '#tavern?project=' + projectId)
+    const client = this.user(project.clientId)
+    if (client && client.email){
+      this.sendEmail(client.email,
+        `Новый отклик на проект — MiniLIT`,
+        `<h2>Новый отклик</h2><p><strong>${esc(me.name)}</strong> откликнулся на проект <strong>${esc(project.title)}</strong>.</p>
+         <p>Цена: ${price} ₽</p>
+         <p><a href="${location.origin}${location.pathname}#tavern?project=${projectId}">Посмотреть</a></p>`)
+    }
+    return { ok:true, proposal }
+  },
+
+  /* ----- bookmarks ----- */
+  isBookmarked(targetType, targetId){
+    return this.state.bookmarks.some(b => b.targetType === targetType && b.targetId === targetId)
+  },
+  getBookmarks(targetType){
+    const me = this.me()
+    if (!me) return []
+    let items = this.state.bookmarks.filter(b => b.userId === me.id)
+    if (targetType) items = items.filter(b => b.targetType === targetType)
+    return items
+  },
+  async addBookmark(targetType, targetId){
+    const me = this.me()
+    if (!me) throw new Error('Войдите в аккаунт')
+    const { data, error } = await sb.from('bookmarks').insert([{
+      user_id: me.id, target_type: targetType, target_id: targetId,
+    }]).select().single()
+    if (error) throw new Error(error.message)
+    const b = fromBookmark(data)
+    this.state.bookmarks.unshift(b)
+    return b
+  },
+  async removeBookmark(targetType, targetId){
+    const me = this.me()
+    if (!me) throw new Error('Войдите в аккаунт')
+    const existing = this.state.bookmarks.find(b => b.userId === me.id && b.targetType === targetType && b.targetId === targetId)
+    if (!existing) return
+    const { error } = await sb.from('bookmarks').delete()
+      .eq('user_id', me.id).eq('target_type', targetType).eq('target_id', targetId)
+    if (error) throw new Error(error.message)
+    this.state.bookmarks = this.state.bookmarks.filter(b => b.id !== existing.id)
+  },
+  async toggleBookmark(targetType, targetId){
+    if (this.isBookmarked(targetType, targetId)){
+      await this.removeBookmark(targetType, targetId)
+      return false
+    } else {
+      await this.addBookmark(targetType, targetId)
+      return true
+    }
+  },
+  seed(){},
+
+  /* ----- time tracking ----- */
+  async startTimer(orderId){
+    const me = this.me()
+    if (!me) throw new Error('Войдите в аккаунт')
+    const { data, error } = await sb.from('time_entries').insert([
+      { order_id: orderId, user_id: me.id, start_time: new Date().toISOString() }
+    ]).select().single()
+    if (error) throw new Error(error.message)
+    return data
+  },
+  async stopTimer(entryId){
+    const end = new Date().toISOString()
+    const { data: entry, error: fetchErr } = await sb.from('time_entries').select('*').eq('id', entryId).single()
+    if (fetchErr || !entry) throw new Error('Запись не найдена')
+    const start = Date.parse(entry.start_time)
+    const duration = Math.round((Date.now() - start) / 1000)
+    const { data, error } = await sb.from('time_entries').update({
+      end_time: end, duration
+    }).eq('id', entryId).select().single()
+    if (error) throw new Error(error.message)
+    return data
+  },
+  async getTimeEntries(orderId){
+    const { data, error } = await sb.from('time_entries').select('*')
+      .eq('order_id', orderId).order('start_time', { ascending: false })
+    if (error) return []
+    return data
+  },
+  async getTotalTime(orderId){
+    const entries = await this.getTimeEntries(orderId)
+    return entries.reduce((sum, e) => sum + (e.duration || 0), 0)
+  },
+}
