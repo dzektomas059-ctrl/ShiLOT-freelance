@@ -1,0 +1,161 @@
+import { serve } from "https://deno.land/std@0.177.0/http/server.ts"
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+const SITE_URL = Deno.env.get("SITE_URL") || "https://dzektomas059-ctrl.github.io/minilit-freelance"
+const PAYGATE_WALLET = Deno.env.get("PAYGATE_WALLET") || "0xE9ef98221E8b8D28DB40D4245E08920ffe3617C9"
+const PAYGATE_API = "https://api.paygate.to/crypto/polygon/usdc"
+
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+  throw new Error("Missing required environment variables")
+}
+
+serve(async (req) => {
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405, headers: { "Content-Type": "application/json" },
+    })
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization") ?? ""
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      global: { headers: { Authorization: authHeader } },
+    })
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser(
+      authHeader.replace("Bearer ", "")
+    )
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    const { order_id } = await req.json()
+    if (!order_id) {
+      return new Response(JSON.stringify({ error: "order_id is required" }), {
+        status: 400, headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    const { data: order, error: orderError } = await supabase
+      .from("orders")
+      .select("id, price, status, client_id")
+      .eq("id", order_id)
+      .single()
+
+    if (orderError || !order) {
+      return new Response(JSON.stringify({ error: "Order not found" }), {
+        status: 404, headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    if (order.client_id !== user.id) {
+      return new Response(JSON.stringify({ error: "Only the client can pay" }), {
+        status: 403, headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    if (order.status !== "created" && order.status !== "pending_payment") {
+      return new Response(JSON.stringify({ error: "Order already paid" }), {
+        status: 400, headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    // Get min payment
+    const minRes = await fetch(`${PAYGATE_API}/info.php`)
+    const minData = await minRes.json()
+    const minimum = minData?.minimum ? Number(minData.minimum) : 0
+    if (order.price < minimum) {
+      return new Response(JSON.stringify({
+        error: `Minimum amount is ${minimum} USDC`,
+        minimum,
+      }), { status: 400, headers: { "Content-Type": "application/json" } })
+    }
+
+    // Convert USD to USDC
+    const convRes = await fetch(`${PAYGATE_API}/convert.php?value=${order.price}&from=usd`)
+    const convData = await convRes.json()
+    if (!convData?.value_coin) {
+      return new Response(JSON.stringify({ error: "Currency conversion failed" }), {
+        status: 502, headers: { "Content-Type": "application/json" },
+      })
+    }
+    const coinAmount = convData.value_coin
+    const refTotal = Number(coinAmount)
+
+    // Create payment record
+    const { data: payment, error: insertError } = await supabase
+      .from("paygate_payments")
+      .insert({
+        order_id: order.id,
+        user_id: user.id,
+        amount: order.price,
+        status: "pending",
+      })
+      .select()
+      .single()
+
+    if (insertError || !payment) {
+      return new Response(JSON.stringify({ error: "Failed to create payment record" }), {
+        status: 500, headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    // Generate unique receiving address via PayGate
+    const callbackUrl = `${SITE_URL}/api/paygate-webhook`
+    const walletRes = await fetch(
+      `${PAYGATE_API}/wallet.php?address=${encodeURIComponent(PAYGATE_WALLET)}&callback=${encodeURIComponent(callbackUrl)}&value=${refTotal}`
+    )
+    const walletData = await walletRes.json()
+
+    if (!walletData?.address_in) {
+      await supabase.from("paygate_payments").update({ status: "failed" }).eq("id", payment.id)
+      return new Response(JSON.stringify({ error: walletData?.error || "PayGate wallet generation failed" }), {
+        status: 502, headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    // Get QR code
+    const qrRes = await fetch(`${PAYGATE_API}/qrcode.php?address=${encodeURIComponent(walletData.address_in)}`)
+    const qrData = await qrRes.json()
+
+    await supabase
+      .from("paygate_payments")
+      .update({
+        payin_address: walletData.address_in,
+        ipn_token: walletData.ipn_token || "",
+        callback_url: walletData.callback_url || "",
+        coin: "usdc",
+        network: "polygon",
+      })
+      .eq("id", payment.id)
+
+    // Update order with payment proof reference
+    await supabase
+      .from("orders")
+      .update({
+        payment_proof: `paygate:${payment.id}`,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id)
+
+    return new Response(JSON.stringify({
+      id: payment.id,
+      payin_address: walletData.address_in,
+      qr_code: qrData?.qr_code || "",
+      amount_usd: order.price,
+      amount_coin: refTotal,
+      coin: "USDC",
+      network: "Polygon",
+      expires_in: 360,
+    }), { status: 200, headers: { "Content-Type": "application/json" } })
+
+  } catch (err) {
+    return new Response(JSON.stringify({ error: err.message }), {
+      status: 500, headers: { "Content-Type": "application/json" },
+    })
+  }
+})

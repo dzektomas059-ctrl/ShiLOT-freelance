@@ -113,10 +113,10 @@ BEGIN
   SELECT email INTO freelancer_email FROM auth.users WHERE id = NEW.freelancer_id;
 
   status_label := CASE NEW.status
-    WHEN 'pending_payment' THEN 'Ожидает оплаты'
-    WHEN 'paid'   THEN 'Оплачено'
+    WHEN 'created' THEN 'Ожидает оплаты'
+    WHEN 'paid_escrow'   THEN 'Оплачено'
     WHEN 'in_progress' THEN 'В работе'
-    WHEN 'waiting_for_approval'   THEN 'На проверке'
+    WHEN 'under_review'   THEN 'На проверке'
     WHEN 'completed'   THEN 'Завершён'
     WHEN 'cancelled'   THEN 'Отменён'
     ELSE NEW.status

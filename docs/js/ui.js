@@ -841,7 +841,7 @@ export function viewMe(tabParam){
   </div>`;
 }
 function autoCloseBannerHTML(o, isFree){
-  if (o.status !== 'waiting_for_approval' || !o.autoCloseAt) return '';
+  if (o.status !== 'under_review' || !o.autoCloseAt) return '';
   const now = Date.now();
   const ms = o.autoCloseAt - now;
   const total = (o.autoCloseDays || 3) * 24 * 60 * 60 * 1000;
@@ -869,15 +869,15 @@ function autoCloseBannerHTML(o, isFree){
 export function meOrders(orders, me){
   if (!orders.length) return emptyState('Заказов пока нет');
   const statusLabels = {
-    pending_payment:'Ожидает оплаты', paid:'Оплачено (эскроу)',
-    in_progress:'В работе', waiting_for_approval:'На проверке',
+    created:'Ожидает оплаты', paid_escrow:'Оплачено (эскроу)',
+    in_progress:'В работе', under_review:'На проверке',
     completed:'Завершён', cancelled:'Отменён', disputed:'Спор',
   };
   const statusHints = {
-    pending_payment:'Оплатите заказ через Safe Deal',
-    paid:'Средства в эскроу. Ожидайте начала работы.',
+    created:'Оплатите заказ через PayGate',
+    paid_escrow:'Средства в эскроу. Ожидайте начала работы.',
     in_progress:'Исполнитель работает над заказом.',
-    waiting_for_approval:'Исполнитель сдал работу. Проверьте и примите.',
+    under_review:'Исполнитель сдал работу. Проверьте и примите.',
     completed:'Заказ завершён. Оставьте отзыв!',
     cancelled:'Заказ отменён. Средства возвращены.',
     disputed:'Открыт спор. Админ разберётся.',
@@ -885,17 +885,17 @@ export function meOrders(orders, me){
   const html = orders.map(o => {
     const isFree = me.id === o.freelancerId;
     const other = App.user(isFree ? o.clientId : o.freelancerId);
-    const canPay = !isFree && o.status === 'pending_payment';
-    const canStart = isFree && o.status === 'paid';
-    const canDeliver = isFree && (o.status === 'in_progress' || o.status === 'waiting_for_approval');
-    const canApprove = !isFree && o.status === 'waiting_for_approval';
-    const canDispute = o.status === 'paid' || o.status === 'in_progress' || o.status === 'waiting_for_approval';
+    const canPay = !isFree && o.status === 'created';
+    const canStart = isFree && o.status === 'paid_escrow';
+    const canDeliver = isFree && (o.status === 'in_progress' || o.status === 'under_review');
+    const canApprove = !isFree && o.status === 'under_review';
+    const canDispute = o.status === 'paid_escrow' || o.status === 'in_progress' || o.status === 'under_review';
     const canCancel = o.status !== 'completed' && o.status !== 'cancelled' && o.status !== 'disputed';
     const canReviewClient = isFree && o.status === 'completed' && !App.state.reviews.some(r => r.orderId === o.id && r.reviewerId === me.id && r.targetRole === 'client');
     const canReviewFl = !isFree && o.status === 'completed' && !App.state.reviews.some(r => r.orderId === o.id && r.reviewerId === me.id && r.targetRole === 'freelancer');
     const statusColor = {
-      pending_payment:'#fef3c7,#92400e', paid:'#d1fae5,#065f46',
-      in_progress:'#e5e7eb,#374151', waiting_for_approval:'#f3e8ff,#6b21a8',
+      created:'#fef3c7,#92400e', paid_escrow:'#d1fae5,#065f46',
+      in_progress:'#e5e7eb,#374151', under_review:'#f3e8ff,#6b21a8',
       completed:'#d1fae5,#065f46', cancelled:'#fee2e2,#991b1c',
       disputed:'#fef3c7,#b45309',
     };
@@ -904,7 +904,7 @@ export function meOrders(orders, me){
       ? `<span class="chip" style="background:#dbeafe;color:#1d4ed8;font-size:11px">🛡️ Эскроу ${fmtMoney(o.escrowAmount)}</span>` : '';
     const autoClosedBadge = o.closedAt && o.status === 'completed'
       ? `<span class="chip" style="background:#fef3c7;color:#92400e;font-size:11px">⚡ Авто-закрыт</span>` : '';
-    const deliverLabel = o.status === 'waiting_for_approval' ? '🔁 Сдать заново' : '📤 Сдал работу';
+    const deliverLabel = o.status === 'under_review' ? '🔁 Сдать заново' : '📤 Сдал работу';
     return `
       <div class="list-card" style="margin-bottom:10px">
         ${aviHTML(other)}
@@ -934,7 +934,7 @@ export function meOrders(orders, me){
             ${canReviewFl ? `<button class="btn-primary btn-sm" data-review="${o.id}|freelancer">Оставить отзыв</button>`:''}
             ${canReviewClient ? `<button class="btn-outline btn-sm" data-review="${o.id}|client">Оценить заказчика</button>`:''}
             ${o.chatId || true ? `<button class="btn-outline btn-sm" data-msg-user="${other.id}">💬 Чат</button>` : ''}
-            ${(canStart || canDeliver || o.status === 'in_progress' || o.status === 'waiting_for_approval') && isFree ? `<button class="btn-outline btn-sm timer-btn" data-timer="${o.id}" data-running="${localStorage.getItem('timer_'+o.id) ? '1' : '0'}">${localStorage.getItem('timer_'+o.id) ? '⏹ Стоп' : '⏱ Старт'}</button>` : ''}
+            ${(canStart || canDeliver || o.status === 'in_progress' || o.status === 'under_review') && isFree ? `<button class="btn-outline btn-sm timer-btn" data-timer="${o.id}" data-running="${localStorage.getItem('timer_'+o.id) ? '1' : '0'}">${localStorage.getItem('timer_'+o.id) ? '⏹ Стоп' : '⏱ Старт'}</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -1553,13 +1553,13 @@ function orderCard(o){
   var isFree = me && me.id === o.freelancerId;
   var other = App.user(isFree ? o.clientId : o.freelancerId);
   var statusLabels = {
-    pending_payment:'Ожидает оплаты', paid:'Оплачено (эскроу)',
-    in_progress:'В работе', waiting_for_approval:'На проверке',
+    created:'Ожидает оплаты', paid_escrow:'Оплачено (эскроу)',
+    in_progress:'В работе', under_review:'На проверке',
     completed:'Завершён', cancelled:'Отменён', disputed:'Спор',
   };
   var statusColor = {
-    pending_payment:'#fef3c7,#92400e', paid:'#d1fae5,#065f46',
-    in_progress:'#e5e7eb,#374151', waiting_for_approval:'#f3e8ff,#6b21a8',
+    created:'#fef3c7,#92400e', paid_escrow:'#d1fae5,#065f46',
+    in_progress:'#e5e7eb,#374151', under_review:'#f3e8ff,#6b21a8',
     completed:'#d1fae5,#065f46', cancelled:'#fee2e2,#991b1c',
     disputed:'#fef3c7,#b45309',
   };
@@ -2075,7 +2075,7 @@ export function openReviewForm(orderId, targetRole){
 export function openDisputeModal(orderId){
   var o = App.order(orderId); if (!o) return;
   var me = App.me(); if (!me) return;
-  if (o.status !== 'paid' && o.status !== 'in_progress' && o.status !== 'waiting_for_approval'){
+  if (o.status !== 'paid_escrow' && o.status !== 'in_progress' && o.status !== 'under_review'){
     toast('Оспорить можно только активный заказ','error'); return;
   }
   openModal('<button class="close" data-close>&times;</button><h2>⚠ Открыть спор</h2>'+
@@ -2175,22 +2175,46 @@ export async function openPaymentModal(orderId){
   var o = App.order(orderId); if (!o) return;
   var me = App.me();
   var freelancer = App.user(o.freelancerId);
-  if (o.status !== 'pending_payment'){ toast('Заказ уже оплачен или обрабатывается','info'); return; }
+  if (o.status !== 'created'){ toast('Заказ уже оплачен или обрабатывается','info'); return; }
   var balance = me ? (me.balance || 0) : 0;
   var enough = balance >= o.price;
   openModal('<button class="close" data-close>&times;</button><h2>🛡️ Оплата через Safe Deal</h2>'+
     '<p class="sub">'+esc(o.title)+' — <b>'+fmtMoney(o.price)+'</b></p>'+
     '<div style="background:var(--bg2);padding:16px;border-radius:8px;margin:12px 0">'+
     '<p><strong>🛡️ Безопасная сделка (эскроу)</strong></p>'+
-    '<p style="font-size:13px;color:var(--gray)">Средства резервируются на балансе платформы и переводятся исполнителю <b>только после подтверждения</b> вами получения работы. При отмене заказа деньги возвращаются на ваш баланс.</p>'+
+    '<p style="font-size:13px;color:var(--gray)">Средства резервируются на платформе и переводятся исполнителю <b>только после подтверждения</b> вами получения работы.</p>'+
     '<hr style="margin:12px 0;border:none;border-top:1px solid var(--line)">'+
     '<p><strong>Ваш баланс:</strong> <span style="font-size:18px;font-weight:700;color:'+(enough?'var(--green)':'#ef4444')+'">'+fmtMoney(balance)+'</span></p>'+
-    (enough ? '<p style="font-size:13px;color:var(--green)">✅ Достаточно для оплаты</p>' : '<p style="font-size:13px;color:#ef4444">❌ Недостаточно средств. Пополните баланс на '+fmtMoney(o.price - balance)+'.</p>')+
+    (enough ? '<p style="font-size:13px;color:var(--green)">✅ Достаточно для оплаты</p>' : '<p style="font-size:13px;color:#ef4444">❌ Недостаточно средств</p>')+
     '</div>'+
+    '<div class="tabs" style="margin:12px 0">'+
+    '<button class="tab active" data-pay-tab="balance">Баланс</button>'+
+    '<button class="tab" data-pay-tab="paygate">USDC (PayGate)</button></div>'+
+    '<div data-pay-section="balance">'+
     (!enough ? '<div class="form-row"><label>Пополнить баланс</label><input class="input" id="depositAmount" type="number" min="'+(o.price-balance)+'" placeholder="'+(o.price-balance)+'" value="'+(o.price-balance)+'"><div class="muted small">Минимум '+fmtMoney(o.price-balance)+' для оплаты заказа</div></div>' : '')+
     '<button class="btn-primary btn-block btn-lg" id="confirmPayBtn" '+(enough?'':'disabled')+'>'+(enough?'Оплатить из баланса':'Недостаточно средств')+'</button>'+
-    (!enough ? '<button class="btn-outline btn-block" id="depositPayBtn" style="margin-top:8px">Пополнить и оплатить</button>' : '')+'');
+    (!enough ? '<button class="btn-outline btn-block" id="depositPayBtn" style="margin-top:8px">Пополнить и оплатить</button>' : '')+
+    '</div>'+
+    '<div data-pay-section="paygate" style="display:none">'+
+    '<p style="font-size:13px;color:var(--gray)">Оплатите <b>'+fmtMoney(o.price)+'</b> в USDC (сеть Polygon). После отправки нажмите «Проверить оплату».</p>'+
+    '<div id="paygateInfo" style="background:#f0fdf4;padding:16px;border-radius:8px;margin:12px 0;text-align:center;display:none">'+
+    '<p style="font-size:14px;font-weight:600;margin-bottom:8px">Отправьте USDC на этот адрес:</p>'+
+    '<div id="paygateWallet" style="font-size:13px;background:var(--bg);padding:10px;border-radius:6px;word-break:break-all;font-family:monospace"></div>'+
+    '<div id="paygateQr" style="margin:12px 0"></div>'+
+    '<p class="muted small">Сеть: <b>Polygon</b> · Только USDC</p></div>'+
+    '<button class="btn-primary btn-block" id="paygateStartBtn">💳 Оплатить USDC</button>'+
+    '<button class="btn-outline btn-block" id="paygateCheckBtn" style="display:none;margin-top:8px">🔄 Проверить оплату</button>'+
+    '</div>');
   $('#modalRoot [data-close]').onclick = closeModal;
+  $$('[data-pay-tab]').forEach(function(tab){
+    tab.onclick = function(){
+      $$('[data-pay-tab]').forEach(function(t){ t.classList.remove('active'); });
+      tab.classList.add('active');
+      $$('[data-pay-section]').forEach(function(s){ s.style.display = 'none'; });
+      var section = document.querySelector('[data-pay-section="'+tab.dataset.payTab+'"]');
+      if (section) section.style.display = 'block';
+    };
+  });
   var confirmBtn = $('#confirmPayBtn');
   var depositInput = $('#depositAmount');
   var depositBtnEl = $('#depositPayBtn');
@@ -2216,6 +2240,41 @@ export async function openPaymentModal(orderId){
         if (freelancer && freelancer.email) App.sendEmail(freelancer.email, 'Заказ оплачен — MiniLIT', '<h2>Заказ #'+o.id+' оплачен</h2><p>Заказ «'+esc(o.title)+'» оплачен через Safe Deal. Можете приступать к работе.</p>');
         App.createNotification(o.freelancerId, 'order', 'Заказ оплачен через Safe Deal', '«'+o.title+'» — '+fmtMoney(o.price)+'. Можете приступать к работе.', { orderId: o.id }, '#me?tab=orders');
       } catch(e){ toast('Ошибка: ' + (e.message||'Не удалось оплатить'), 'error'); confirmBtn.disabled = false; confirmBtn.textContent = 'Оплатить из баланса'; }
+    };
+  }
+  var paygateStartBtn = $('#paygateStartBtn');
+  var paygateCheckBtn = $('#paygateCheckBtn');
+  var paygateInfo = $('#paygateInfo');
+  var paygateWallet = $('#paygateWallet');
+  var paygateQr = $('#paygateQr');
+  var paygatePaymentId = null;
+  if (paygateStartBtn){
+    paygateStartBtn.onclick = async function(){
+      paygateStartBtn.disabled = true; paygateStartBtn.textContent = 'Создаём платёж…';
+      try {
+        var pg = await App.initiatePayGatePayment(orderId);
+        paygatePaymentId = pg.id;
+        paygateWallet.textContent = pg.wallet_address;
+        if (pg.wallet_qr) paygateQr.innerHTML = '<img src="'+esc(pg.wallet_qr)+'" style="width:160px;height:160px;border-radius:8px" alt="QR">';
+        paygateInfo.style.display = 'block';
+        paygateStartBtn.textContent = '✅ Платёж создан';
+        paygateCheckBtn.style.display = 'block';
+      } catch(e){ toast('Ошибка: ' + (e.message||'Не удалось создать платёж'), 'error'); paygateStartBtn.disabled = false; paygateStartBtn.textContent = '💳 Оплатить USDC'; }
+    };
+  }
+  if (paygateCheckBtn){
+    paygateCheckBtn.onclick = async function(){
+      if (!paygatePaymentId){ toast('Сначала создайте платёж','error'); return; }
+      paygateCheckBtn.disabled = true; paygateCheckBtn.textContent = 'Проверяем…';
+      try {
+        var pm = await App.checkPayGatePaymentStatus(paygatePaymentId);
+        if (pm.status === 'paid'){
+          closeModal(); toast('Оплата получена! Заказ в работе.','success'); render();
+        } else {
+          toast('Оплата ещё не получена. Отправьте USDC на указанный адрес.','info');
+          paygateCheckBtn.disabled = false; paygateCheckBtn.textContent = '🔄 Проверить оплату';
+        }
+      } catch(e){ toast('Ошибка: ' + (e.message||'Не удалось проверить статус'), 'error'); paygateCheckBtn.disabled = false; paygateCheckBtn.textContent = '🔄 Проверить оплату'; }
     };
   }
 }
@@ -2620,14 +2679,14 @@ export function bindAfterRender(route, param, params){
         try {
           var wds = await App.getMyWithdrawals();
           root.innerHTML = wds.length ? wds.map(function(w){
-            var statusMap = { pending:'Ожидает', approved:'Одобрен', paid:'Выплачен', rejected:'Отклонён' };
-            var colorMap = { pending:'#fef3c7,#92400e', approved:'#dbeafe,#1d4ed8', paid:'#d1fae5,#065f46', rejected:'#fee2e2,#991b1c' };
+            var statusMap = { pending:'Ожидает', completed:'Выплачен', rejected:'Отклонён' };
+            var colorMap = { pending:'#fef3c7,#92400e', completed:'#d1fae5,#065f46', rejected:'#fee2e2,#991b1c' };
             var [bg, fg] = (colorMap[w.status]||'#e6e9ee,#1f2937').split(',');
             return '<div class="list-card"><div class="body"><div class="row" style="justify-content:space-between">'+
               '<div><strong>'+fmtMoney(w.amount)+'</strong></div>'+
               '<span class="card-badge" style="background:'+bg+';color:'+fg+'">'+(statusMap[w.status]||w.status)+'</span></div>'+
               '<div class="meta" style="margin-top:4px"><span>'+fmtDateTime(w.createdAt)+'</span>'+
-              '<span class="muted small">'+esc(w.paymentDetails)+'</span></div></div></div>';
+              '<span class="muted small">'+esc(w.walletAddress)+'</span></div></div></div>';
           }).join('') : emptyState('Нет запросов на вывод');
         } catch(e){ root.innerHTML = emptyState('Ошибка загрузки: ' + esc(e.message)); }
       })();
@@ -2747,8 +2806,8 @@ export function bindAfterRender(route, param, params){
           return '<div class="card flat" style="margin-bottom:10px;padding:14px"><div class="between" style="gap:12px;flex-wrap:wrap">'+
             '<div style="flex:1"><div style="font-weight:600">'+fmtMoney(w.amount)+'</div>'+
             '<div class="small muted">'+esc(u?u.name:'—')+' · '+fmtDateTime(w.createdAt)+'</div>'+
-            '<div class="small">Реквизиты: '+esc(w.paymentDetails)+'</div>'+
-            '<div><span class="chip" style="background:'+(w.status==='pending'?'#fef3c7':w.status==='paid'?'#d1fae5':'#fee2e2')+'">'+(w.status==='pending'?'Ожидает':w.status==='paid'?'Выплачен':'Отклонён')+'</span></div></div>'+
+            '<div class="small">Кошелёк: '+esc(w.walletAddress)+'</div>'+
+            '<div><span class="chip" style="background:'+(w.status==='pending'?'#fef3c7':w.status==='completed'?'#d1fae5':'#fee2e2')+'">'+(w.status==='pending'?'Ожидает':w.status==='completed'?'Выплачен':'Отклонён')+'</span></div></div>'+
             '<div class="row" style="gap:6px;flex-wrap:wrap">'+
             (w.status === 'pending' ? '<button class="btn-primary btn-sm" data-approve-wd="'+w.id+'">Подтвердить выплату</button><button class="btn-outline btn-sm" data-reject-wd="'+w.id+'">Отклонить</button>' : '')+
             '</div></div></div>';

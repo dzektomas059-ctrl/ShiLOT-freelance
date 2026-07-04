@@ -49,7 +49,7 @@ export const fromPortfolio = p => p && {
 }
 export const fromOrder = o => o && ({
   id:o.id, serviceId:o.service_id, clientId:o.client_id, freelancerId:o.freelancer_id,
-  status:o.status||'pending_payment', price:Number(o.price||0), title:o.title||'',
+  status:o.status||'created', price:Number(o.price||0), title:o.title||'',
   paymentProof:o.payment_proof||'',
   escrowAmount:Number(o.escrow_amount||0),
   disputeReason:o.dispute_reason||'',
@@ -750,28 +750,16 @@ export const App = {
     if (!s) return { err: 'Услуга не найдена' }
     if (s.freelancerId === me.id) return { self:true }
     if (!s.price || s.price < 1) return { err: 'Некорректная цена услуги' }
-    const existing = this.state.orders.find(o => o.serviceId === serviceId && o.clientId === me.id && (o.status === 'pending_payment' || o.status === 'paid' || o.status === 'in_progress'))
+    const existing = this.state.orders.find(o => o.serviceId === serviceId && o.clientId === me.id && (o.status === 'created' || o.status === 'paid_escrow' || o.status === 'in_progress'))
     if (existing) return { dup:true }
-    if ((me.balance || 0) < s.price) return { err: 'Недостаточно средств на балансе. Пополните баланс на ' + fmtMoney(s.price - (me.balance||0)) + '.' }
     const { data: ord, error } = await sb.from('orders').insert([{
       service_id: s.id, client_id: me.id, freelancer_id: s.freelancerId,
-      title: s.title, price: s.price, status: 'pending_payment',
+      title: s.title, price: s.price, status: 'created',
       escrow_amount: 0,
     }]).select().single()
     if (error) return { err: error.message }
     const order = fromOrder(ord)
     upsertById(this.state.orders, order)
-    try {
-      const { data: escrowOk, error: escrowErr } = await sb.rpc('escrow_pay', { p_order_id: order.id })
-      if (escrowErr || !escrowOk) {
-        console.warn('Escrow pay failed:', escrowErr?.message)
-      } else {
-        me.balance = (me.balance || 0) - s.price
-        upsertById(this.state.users, me)
-        const { data: updatedOrder } = await sb.from('orders').select('*').eq('id', order.id).single()
-        if (updatedOrder) upsertById(this.state.orders, fromOrder(updatedOrder))
-      }
-    } catch(e) { console.warn('Escrow pay exception:', e) }
     this.createNotification(s.freelancerId, 'order',
       'Новый заказ на вашу услугу',
       `«${s.title}» от ${me.name}`, { orderId: order.id },
@@ -786,14 +774,14 @@ export const App = {
     const oldOrder = this.order(id)
     if (!oldOrder) return false
     if (oldOrder.clientId !== me.id && oldOrder.freelancerId !== me.id && !this.isAdmin()) return false
-    const validStatuses = ['pending_payment','paid','in_progress','waiting_for_approval','completed','cancelled','disputed']
+    const validStatuses = ['created','paid_escrow','in_progress','under_review','completed','cancelled','disputed']
     if (!validStatuses.includes(status)) return false
     if (oldOrder.status === 'completed' || oldOrder.status === 'cancelled') return false
     const transitions = {
-      pending_payment: ['paid','cancelled'],
-      paid: ['in_progress','cancelled','disputed'],
-      in_progress: ['waiting_for_approval','cancelled','disputed'],
-      waiting_for_approval: ['completed','in_progress','cancelled','disputed'],
+      created: ['paid_escrow','cancelled'],
+      paid_escrow: ['in_progress','cancelled','disputed'],
+      in_progress: ['under_review','cancelled','disputed'],
+      under_review: ['completed','in_progress','cancelled','disputed'],
       disputed: ['completed','cancelled'],
       completed: [],
       cancelled: [],
@@ -801,14 +789,14 @@ export const App = {
     const allowed = transitions[oldOrder.status] || []
     if (!allowed.includes(status) && !this.isAdmin()) return false
     const who = {
-      'pending_payment-paid': 'client',
-      'paid-in_progress': 'freelancer',
-      'in_progress-waiting_for_approval': 'freelancer',
-      'waiting_for_approval-completed': 'client',
-      'waiting_for_approval-in_progress': 'client',
-      'paid-disputed': 'both',
+      'created-paid_escrow': 'client',
+      'paid_escrow-in_progress': 'freelancer',
+      'in_progress-under_review': 'freelancer',
+      'under_review-completed': 'client',
+      'under_review-in_progress': 'client',
+      'paid_escrow-disputed': 'both',
       'in_progress-disputed': 'both',
-      'waiting_for_approval-disputed': 'both',
+      'under_review-disputed': 'both',
       'disputed-completed': 'admin',
       'disputed-cancelled': 'admin',
     }
@@ -816,9 +804,9 @@ export const App = {
     if (role === 'client' && oldOrder.clientId !== me.id && !this.isAdmin()) return false
     if (role === 'freelancer' && oldOrder.freelancerId !== me.id && !this.isAdmin()) return false
     const updateData = { status, updated_at: new Date().toISOString() }
-    if (status === 'paid' && paymentProof) updateData.payment_proof = paymentProof
+    if (status === 'paid_escrow' && paymentProof) updateData.payment_proof = paymentProof
     if (status === 'disputed' && disputeReason) updateData.dispute_reason = disputeReason
-    if (oldOrder.status === 'waiting_for_approval' && status !== 'waiting_for_approval') {
+    if (oldOrder.status === 'under_review' && status !== 'under_review') {
       updateData.auto_close_at = null
       if (status === 'completed' || status === 'cancelled') updateData.closed_at = new Date().toISOString()
       if (status === 'disputed') updateData.dispute_opened_at = new Date().toISOString()
@@ -831,8 +819,8 @@ export const App = {
       upsertById(this.state.orders, order)
       const otherId = order.clientId === me.id ? order.freelancerId : order.clientId
       const statusLabels = {
-        pending_payment:'Ожидает оплаты', paid:'Оплачено (эскроу)',
-        in_progress:'В работе', waiting_for_approval:'На проверке',
+        created:'Ожидает оплаты', paid_escrow:'Оплачено (эскроу)',
+        in_progress:'В работе', under_review:'На проверке',
         completed:'Завершён', cancelled:'Отменён', disputed:'Спор',
       }
       this.createNotification(otherId, 'order',
@@ -857,14 +845,14 @@ export const App = {
     const me = this.me(); if (!me) return false
     const o = this.order(orderId); if (!o) return false
     if (o.freelancerId !== me.id){ toast('Только исполнитель может сдать работу','error'); return false }
-    if (o.status !== 'in_progress' && o.status !== 'waiting_for_approval'){
+    if (o.status !== 'in_progress' && o.status !== 'under_review'){
       toast('Сдать работу можно только для активного заказа','error'); return false
     }
     const days = Math.max(1, Math.min(30, Number(o.autoCloseDays || 3)))
     const now = new Date()
     const autoCloseAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000)
     const patch = {
-      status: 'waiting_for_approval',
+      status: 'under_review',
       delivered_at: now.toISOString(),
       auto_close_at: autoCloseAt.toISOString(),
       auto_close_days: days,
@@ -905,7 +893,7 @@ export const App = {
     if (!this.state.session) return 0
     const me = this.me()
     const candidateIds = this.state.orders
-      .filter(o => o.status === 'waiting_for_approval' && o.autoCloseAt && o.autoCloseAt < Date.now())
+      .filter(o => o.status === 'under_review' && o.autoCloseAt && o.autoCloseAt < Date.now())
       .map(o => o.id)
     if (!candidateIds.length) return 0
     try {
@@ -918,7 +906,7 @@ export const App = {
           updated_at: now,
         })
         .in('id', candidateIds)
-        .eq('status', 'waiting_for_approval')
+        .eq('status', 'under_review')
         .select()
       if (error){
         console.warn('processExpiredOrders error:', error)
@@ -1131,6 +1119,8 @@ export const App = {
   async confirmOrderPayment(orderId){
     const me = this.me(); if (!me) return false
     const o = this.order(orderId); if (!o) return false
+    if (o.clientId !== me.id && !this.isAdmin()) return false
+    if (o.status !== 'created') return false
     const { data, error } = await sb.rpc('escrow_pay', { p_order_id: orderId })
     if (error || !data) return false
     if (me) me.balance = (me.balance || 0) - o.price
@@ -1151,7 +1141,7 @@ export const App = {
     const me = this.me(); if (!me) return false
     const o = this.order(orderId); if (!o) return false
     if (o.clientId !== me.id && !this.isAdmin()) return false
-    if (o.status !== 'waiting_for_approval') return false
+    if (o.status !== 'under_review') return false
     const { data, error } = await sb.rpc('complete_order_with_escrow', { p_order_id: orderId })
     if (error || !data) return false
     const { data: updated } = await sb.from('orders').select('*').eq('id', orderId).single()
@@ -1164,14 +1154,14 @@ export const App = {
       `<h2>Заказ #${o.id} принят</h2><p>Заказ «${esc(o.title)}» принят заказчиком. Средства зачислены на баланс.</p>`)
     return true
   },
-  async requestWithdrawal(amount, paymentDetails){
+  async requestWithdrawal(amount, walletAddress){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
     const n = Math.round(Number(amount))
     if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
     if (n > Number(me.balance||0)) throw new Error('Недостаточно средств на балансе')
-    if (!paymentDetails || !paymentDetails.trim()) throw new Error('Укажите реквизиты для вывода')
+    if (!walletAddress || !walletAddress.trim()) throw new Error('Укажите адрес кошелька USDC (Polygon)')
     const { data, error } = await sb.rpc('request_withdrawal', {
-      p_amount: n, p_payment_details: paymentDetails.trim(),
+      p_amount: n, p_wallet_address: walletAddress.trim(),
     })
     if (error) throw error
     me.balance = (me.balance || 0) - n
@@ -1421,7 +1411,7 @@ export const App = {
       .eq('user_id', me.id).order('created_at', { ascending: false })
     return (data||[]).map(w => ({
       id:w.id, userId:w.user_id, amount:w.amount,
-      paymentDetails:w.payment_details||'', status:w.status||'pending',
+      walletAddress:w.wallet_address||'', status:w.status||'pending',
       createdAt: w.created_at ? Date.parse(w.created_at) : 0,
     }))
   },
@@ -1430,13 +1420,13 @@ export const App = {
     const { data } = await sb.from('withdrawals').select('*').order('created_at', { ascending: false })
     return (data||[]).map(w => ({
       id:w.id, userId:w.user_id, amount:w.amount,
-      paymentDetails:w.payment_details||'', status:w.status||'pending',
+      walletAddress:w.wallet_address||'', status:w.status||'pending',
       createdAt: w.created_at ? Date.parse(w.created_at) : 0,
     }))
   },
   async approveWithdrawal(id){
     if (!this.isAdmin()) throw new Error('Доступ только администратору')
-    const { error } = await sb.from('withdrawals').update({ status: 'paid' }).eq('id', id)
+    const { error } = await sb.from('withdrawals').update({ status: 'completed' }).eq('id', id)
     if (error) throw error
     return true
   },
@@ -1878,6 +1868,22 @@ export const App = {
   async getTotalTime(orderId){
     const entries = await this.getTimeEntries(orderId)
     return entries.reduce((sum, e) => sum + (e.duration || 0), 0)
+  },
+  async initiatePayGatePayment(orderId){
+    const o = this.order(orderId); if (!o) throw new Error('Заказ не найден')
+    const { data, error } = await sb.functions.invoke('paygate-create-payment', {
+      body: { orderId },
+    })
+    if (error) throw new Error(error.message || 'Ошибка создания платежа PayGate')
+    return data
+  },
+  async checkPayGatePaymentStatus(paymentId){
+    const { data, error } = await sb.from('paygate_payments')
+      .select('id, status, amount, wallet_address, wallet_qr')
+      .eq('id', paymentId)
+      .single()
+    if (error) throw new Error(error.message || 'Ошибка проверки статуса PayGate')
+    return data
   },
   async createCryptomusPayment(amount){
     const { data, error } = await sb.functions.invoke('cryptomus-create-payment', {

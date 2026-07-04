@@ -385,10 +385,10 @@ function showDepositModal(tab){
         <div class="err" data-err="amount"></div>
       </div>
       <div id="withdrawWalletRow" class="form-row" style="display:${activeTab === 'withdraw' ? 'block' : 'none'}">
-        <label>Кошелёк USDT (TRC-20) / реквизиты</label>
-        <input class="input" name="payment_details" placeholder="Адрес USDT-кошелька или номер карты" autocomplete="off">
-        <div class="muted small">Укажите кошелёк или реквизиты для выплаты</div>
-        <div class="err" data-err="payment_details"></div>
+        <label>Кошелёк USDC (Polygon)</label>
+        <input class="input" name="wallet_address" placeholder="0x..." autocomplete="off">
+        <div class="muted small">Укажите адрес кошелька USDC в сети Polygon для выплаты</div>
+        <div class="err" data-err="wallet_address"></div>
       </div>
       <div id="balChips" style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px">
         ${activeTab === 'crypto'
@@ -417,7 +417,7 @@ function showDepositModal(tab){
     if (title) title.textContent = isWithdraw ? 'Вывести средства' : 'Пополнить баланс'
     const walletRow = $('#withdrawWalletRow')
     if (walletRow) walletRow.style.display = isWithdraw ? 'block' : 'none'
-    if (form.payment_details) form.payment_details.value = ''
+    if (form.wallet_address) form.wallet_address.value = ''
     const label = $('#balAmountLabel')
     label.textContent = key === 'crypto' ? 'Сумма, USD' : 'Сумма, ₽'
     form.amount.placeholder = key === 'crypto' ? '10' : '1000'
@@ -487,9 +487,9 @@ function showDepositModal(tab){
         updateBalanceWidget()
         closeModal()
       } else {
-        const pd = form.payment_details ? form.payment_details.value.trim() : ''
-        if (!pd){ btn.disabled = false; btn.textContent = old; return setErr(form,'payment_details','Укажите кошелёк или реквизиты') }
-        const result = await App.requestWithdrawal(amount, pd)
+        const wa = form.wallet_address ? form.wallet_address.value.trim() : ''
+        if (!wa){ btn.disabled = false; btn.textContent = old; return setErr(form,'wallet_address','Укажите адрес кошелька USDC (Polygon)') }
+        const result = await App.requestWithdrawal(amount, wa)
         closeModal()
         updateBalanceWidget()
         toast(`Запрос на вывод ${fmtAmount(amount)} ₽ отправлен. Статус: ожидает подтверждения.`,'success')
