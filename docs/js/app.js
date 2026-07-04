@@ -362,33 +362,79 @@ function renderTopActions(){
   }
 }
 
-function showDepositModal(mode){
+function showDepositModal(tab){
   const me = App.me(); if (!me){ toast('Войдите в аккаунт','error'); showLogin(); return }
-  const isDep = mode !== 'withdraw'
-  const title = isDep ? 'Пополнить баланс' : 'Вывести средства'
-  const sub   = isDep ? `Текущий баланс: <b>${fmtAmount(me.balance)} ₽</b>`
-                      : `Доступно к выводу: <b>${fmtAmount(me.balance)} ₽</b>`
-  const cta   = isDep ? 'Пополнить' : 'Вывести'
+  const activeTab = tab || 'deposit'
+  const tabs = [
+    { key:'deposit', label:'Банковский перевод' },
+    { key:'crypto',  label:'Криптовалюта USDT' },
+    { key:'withdraw', label:'Вывести' },
+  ]
+  const tabHtml = '<div class="pm-tabs" style="display:flex;gap:6px;margin:0 0 18px">' +
+    tabs.map(t => `<button type="button" class="chip ${t.key === activeTab ? 'active' : ''}" data-tab="${t.key}">${t.label}</button>`).join('') +
+    '</div>'
   openModal(`
     <button class="close" data-close>&times;</button>
-    <h2>${title}</h2>
-    <p class="sub">${sub}</p>
+    <h2>Пополнить баланс</h2>
+    <p class="sub">Текущий баланс: <b>${fmtAmount(me.balance)} ₽</b></p>
+    ${tabHtml}
     <form id="balForm">
       <div class="form-row">
-        <label>Сумма, ₽</label>
-        <input class="input" type="number" name="amount" min="1" step="1" required placeholder="1000" autocomplete="off">
+        <label id="balAmountLabel">Сумма, ${activeTab === 'crypto' ? 'USD' : '₽'}</label>
+        <input class="input" type="number" name="amount" min="1" step="1" required placeholder="${activeTab === 'crypto' ? '10' : '1000'}" autocomplete="off">
         <div class="err" data-err="amount"></div>
       </div>
-      <div class="bal-chips" style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px">
-        ${[500,1000,5000,10000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
+      <div id="balChips" style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px">
+        ${activeTab === 'crypto'
+          ? [10,25,50,100].map(v => `<button type="button" class="chip" data-quick="${v}">+${v} USD</button>`).join('')
+          : [500,1000,5000,10000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
       </div>
-      <button class="btn-primary btn-block btn-lg" type="submit" data-mode="${isDep?'deposit':'withdraw'}">${cta}</button>
+      <button class="btn-primary btn-block btn-lg" type="submit" data-mode="${activeTab === 'crypto' ? 'crypto' : (activeTab === 'withdraw' ? 'withdraw' : 'deposit')}">
+        ${activeTab === 'crypto' ? 'Пополнить через Cryptomus' : (activeTab === 'withdraw' ? 'Вывести' : 'Пополнить')}
+      </button>
     </form>
+    <div id="cryptoStatus" style="display:none;text-align:center;padding:20px 0">
+      <div style="font-size:40px;margin-bottom:12px">⏳</div>
+      <p>Ожидание оплаты...<br><small style="opacity:.6">После оплаты страница обновится автоматически</small></p>
+    </div>
   `)
   const form = $('#balForm')
+  const cryptoStatus = $('#cryptoStatus')
+  let pollTimer = null
+
+  function switchTab(key){
+    form.style.display = key === 'crypto' && cryptoStatus.style.display !== 'none' ? 'none' : 'block'
+    const label = $('#balAmountLabel')
+    label.textContent = key === 'crypto' ? 'Сумма, USD' : 'Сумма, ₽'
+    form.amount.placeholder = key === 'crypto' ? '10' : '1000'
+    form.amount.value = ''
+    const chips = $('#balChips')
+    chips.innerHTML = key === 'crypto'
+      ? [10,25,50,100].map(v => `<button type="button" class="chip" data-quick="${v}">+${v} USD</button>`).join('')
+      : [500,1000,5000,10000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
+    const btn = form.querySelector('button[type=submit]')
+    btn.dataset.mode = key === 'crypto' ? 'crypto' : (key === 'withdraw' ? 'withdraw' : 'deposit')
+    btn.textContent = key === 'crypto' ? 'Пополнить через Cryptomus' : (key === 'withdraw' ? 'Вывести' : 'Пополнить')
+    chips.querySelectorAll('[data-quick]').forEach(b => {
+      b.onclick = () => { form.amount.value = b.dataset.quick; form.amount.focus() }
+    })
+  }
+
+  $$('.pm-tabs .chip').forEach(btn => {
+    btn.onclick = () => {
+      $$('.pm-tabs .chip').forEach(b => b.classList.remove('active'))
+      btn.classList.add('active')
+      if (pollTimer){ clearInterval(pollTimer); pollTimer = null }
+      cryptoStatus.style.display = 'none'
+      form.style.display = 'block'
+      switchTab(btn.dataset.tab)
+    }
+  })
+
   form.querySelectorAll('[data-quick]').forEach(b => {
     b.onclick = () => { form.amount.value = b.dataset.quick; form.amount.focus() }
   })
+
   form.addEventListener('submit', async e => {
     e.preventDefault()
     const amount = Number(new FormData(form).get('amount'))
@@ -396,21 +442,43 @@ function showDepositModal(mode){
     const m = btn.dataset.mode
     clearErrors(form)
     if (!Number.isFinite(amount) || amount <= 0){ return setErr(form,'amount','Введите положительную сумму') }
+    if (m === 'crypto' && (amount < 1 || amount > 100000)){ return setErr(form,'amount','Сумма от 1 до 100 000 USD') }
+    if (m !== 'crypto' && m !== 'withdraw' && (amount > 1_000_000)){ return setErr(form,'amount','Слишком большая сумма за один раз') }
+    if (m === 'withdraw' && amount > Number(me.balance||0)){ return setErr(form,'amount','Недостаточно средств') }
     const old = btn.textContent
-    btn.disabled = true; btn.textContent = m === 'deposit' ? 'Зачисляем…' : 'Выводим…'
+    btn.disabled = true
+    if (m === 'crypto'){ form.style.display = 'none'; cryptoStatus.style.display = 'block' }
     try {
-      if (m === 'deposit'){
+      if (m === 'crypto'){
+        const result = await App.createCryptomusPayment(amount)
+        window.open(result.payment_url, '_blank')
+        pollTimer = setInterval(async () => {
+          try {
+            const pm = await App.checkCryptomusPaymentStatus(result.id)
+            if (pm.status === 'paid'){
+              clearInterval(pollTimer); pollTimer = null
+              me.balance = (me.balance||0) + pm.amount
+              upsertById(App.state.users, {...me})
+              closeModal()
+              updateBalanceWidget()
+              toast('Баланс пополнен через Cryptomus!','success')
+            }
+          } catch(_){}
+        }, 5000)
+      } else if (m === 'deposit'){
         await App.deposit(amount)
         toast(`Зачислено ${fmtAmount(amount)} ₽`,'ok')
+        updateBalanceWidget()
+        closeModal()
       } else {
         await App.withdraw(amount)
         toast(`Выведено ${fmtAmount(amount)} ₽`,'ok')
+        updateBalanceWidget()
+        closeModal()
       }
-      updateBalanceWidget()
-      closeModal()
     } catch(err){
+      if (m === 'crypto'){ form.style.display = 'block'; cryptoStatus.style.display = 'none' }
       setErr(form,'amount', (err && err.message) || 'Ошибка операции')
-    } finally {
       btn.disabled = false; btn.textContent = old
     }
   })

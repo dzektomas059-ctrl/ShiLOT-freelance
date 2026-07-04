@@ -1819,4 +1819,19 @@ export const App = {
     const entries = await this.getTimeEntries(orderId)
     return entries.reduce((sum, e) => sum + (e.duration || 0), 0)
   },
+  async createCryptomusPayment(amount){
+    const { data, error } = await sb.functions.invoke('cryptomus-create-payment', {
+      body: { amount: Math.round(Number(amount)) },
+    })
+    if (error) throw new Error(error.message || 'Ошибка создания платежа')
+    return data
+  },
+  async checkCryptomusPaymentStatus(paymentId){
+    const { data, error } = await sb.from('cryptomus_payments')
+      .select('id, status, amount')
+      .eq('id', paymentId)
+      .single()
+    if (error) throw new Error(error.message || 'Ошибка проверки статуса')
+    return data
+  },
 }
