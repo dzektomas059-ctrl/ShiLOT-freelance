@@ -201,7 +201,7 @@ function render(){
       case 'service':  html = viewService(param); break
       case 'messages': html = App.me() ? viewMessages(params.chat) : loginPrompt(); break
       case 'profile':  html = viewProfile(param); break
-      case 'me':       html = App.me() ? viewMe() : loginPrompt(); break
+      case 'me':       html = App.me() ? viewMe(params.tab) : loginPrompt(); break
       case 'bookmarks': html = App.me() ? viewBookmarks() : loginPrompt(); break
       case 'freelancers': html = viewFreelancers(params); break
       case 'mytasks':  html = App.me() ? viewMyTasks() : loginPrompt(); break
@@ -384,13 +384,21 @@ function showDepositModal(tab){
         <input class="input" type="number" name="amount" min="1" step="1" required placeholder="${activeTab === 'crypto' ? '10' : '1000'}" autocomplete="off">
         <div class="err" data-err="amount"></div>
       </div>
+      <div id="withdrawWalletRow" class="form-row" style="display:${activeTab === 'withdraw' ? 'block' : 'none'}">
+        <label>Кошелёк USDT (TRC-20) / реквизиты</label>
+        <input class="input" name="payment_details" placeholder="Адрес USDT-кошелька или номер карты" autocomplete="off">
+        <div class="muted small">Укажите кошелёк или реквизиты для выплаты</div>
+        <div class="err" data-err="payment_details"></div>
+      </div>
       <div id="balChips" style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px">
         ${activeTab === 'crypto'
           ? [10,25,50,100].map(v => `<button type="button" class="chip" data-quick="${v}">+${v} USD</button>`).join('')
-          : [500,1000,5000,10000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
+          : activeTab === 'withdraw'
+            ? [1000,5000,10000,50000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
+            : [500,1000,5000,10000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
       </div>
       <button class="btn-primary btn-block btn-lg" type="submit" data-mode="${activeTab === 'crypto' ? 'crypto' : (activeTab === 'withdraw' ? 'withdraw' : 'deposit')}">
-        ${activeTab === 'crypto' ? 'Пополнить через Cryptomus' : (activeTab === 'withdraw' ? 'Вывести' : 'Пополнить')}
+        ${activeTab === 'crypto' ? 'Пополнить через Cryptomus' : (activeTab === 'withdraw' ? 'Отправить запрос' : 'Пополнить')}
       </button>
     </form>
     <div id="cryptoStatus" style="display:none;text-align:center;padding:20px 0">
@@ -404,6 +412,12 @@ function showDepositModal(tab){
 
   function switchTab(key){
     form.style.display = key === 'crypto' && cryptoStatus.style.display !== 'none' ? 'none' : 'block'
+    const isWithdraw = key === 'withdraw'
+    const title = form.closest('.modal-content')?.querySelector('h2')
+    if (title) title.textContent = isWithdraw ? 'Вывести средства' : 'Пополнить баланс'
+    const walletRow = $('#withdrawWalletRow')
+    if (walletRow) walletRow.style.display = isWithdraw ? 'block' : 'none'
+    if (form.payment_details) form.payment_details.value = ''
     const label = $('#balAmountLabel')
     label.textContent = key === 'crypto' ? 'Сумма, USD' : 'Сумма, ₽'
     form.amount.placeholder = key === 'crypto' ? '10' : '1000'
@@ -411,10 +425,12 @@ function showDepositModal(tab){
     const chips = $('#balChips')
     chips.innerHTML = key === 'crypto'
       ? [10,25,50,100].map(v => `<button type="button" class="chip" data-quick="${v}">+${v} USD</button>`).join('')
-      : [500,1000,5000,10000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
+      : isWithdraw
+        ? [1000,5000,10000,50000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
+        : [500,1000,5000,10000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
     const btn = form.querySelector('button[type=submit]')
-    btn.dataset.mode = key === 'crypto' ? 'crypto' : (key === 'withdraw' ? 'withdraw' : 'deposit')
-    btn.textContent = key === 'crypto' ? 'Пополнить через Cryptomus' : (key === 'withdraw' ? 'Вывести' : 'Пополнить')
+    btn.dataset.mode = key === 'crypto' ? 'crypto' : (isWithdraw ? 'withdraw' : 'deposit')
+    btn.textContent = key === 'crypto' ? 'Пополнить через Cryptomus' : (isWithdraw ? 'Отправить запрос' : 'Пополнить')
     chips.querySelectorAll('[data-quick]').forEach(b => {
       b.onclick = () => { form.amount.value = b.dataset.quick; form.amount.focus() }
     })
@@ -471,10 +487,12 @@ function showDepositModal(tab){
         updateBalanceWidget()
         closeModal()
       } else {
-        await App.withdraw(amount)
-        toast(`Выведено ${fmtAmount(amount)} ₽`,'ok')
-        updateBalanceWidget()
+        const pd = form.payment_details ? form.payment_details.value.trim() : ''
+        if (!pd){ btn.disabled = false; btn.textContent = old; return setErr(form,'payment_details','Укажите кошелёк или реквизиты') }
+        const result = await App.requestWithdrawal(amount, pd)
         closeModal()
+        updateBalanceWidget()
+        toast(`Запрос на вывод ${fmtAmount(amount)} ₽ отправлен. Статус: ожидает подтверждения.`,'success')
       }
     } catch(err){
       if (m === 'crypto'){ form.style.display = 'block'; cryptoStatus.style.display = 'none' }

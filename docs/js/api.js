@@ -1128,6 +1128,56 @@ export const App = {
     upsertById(this.state.users, me)
     return me
   },
+  async confirmOrderPayment(orderId){
+    const me = this.me(); if (!me) return false
+    const o = this.order(orderId); if (!o) return false
+    const { data, error } = await sb.rpc('escrow_pay', { p_order_id: orderId })
+    if (error || !data) return false
+    if (me) me.balance = (me.balance || 0) - o.price
+    const { data: updated } = await sb.from('orders').select('*').eq('id', orderId).single()
+    if (updated) upsertById(this.state.orders, fromOrder(updated))
+    const freelancer = this.user(o.freelancerId)
+    this.createNotification(o.freelancerId, 'order', 'Заказ оплачен через Safe Deal',
+      `«${o.title}» — ${fmtMoney(o.price)}. Можете приступать к работе.`,
+      { orderId: o.id }, '#me?tab=orders')
+    if (freelancer?.email) this.sendEmail(freelancer.email, 'Заказ оплачен — MiniLIT',
+      `<h2>Заказ #${o.id} оплачен</h2><p>Заказ «${esc(o.title)}» оплачен через Safe Deal.</p>`)
+    return true
+  },
+  async submitWork(orderId){
+    return this.markOrderDone(orderId)
+  },
+  async acceptWork(orderId){
+    const me = this.me(); if (!me) return false
+    const o = this.order(orderId); if (!o) return false
+    if (o.clientId !== me.id && !this.isAdmin()) return false
+    if (o.status !== 'waiting_for_approval') return false
+    const { data, error } = await sb.rpc('complete_order_with_escrow', { p_order_id: orderId })
+    if (error || !data) return false
+    const { data: updated } = await sb.from('orders').select('*').eq('id', orderId).single()
+    if (updated) upsertById(this.state.orders, fromOrder(updated))
+    this.createNotification(o.freelancerId, 'order', 'Заказ принят и завершён',
+      `«${o.title}» — ${fmtMoney(o.price)}. Средства зачислены на баланс за вычетом комиссии 10%.`,
+      { orderId: o.id }, '#me?tab=orders')
+    const freelancer = this.user(o.freelancerId)
+    if (freelancer?.email) this.sendEmail(freelancer.email, 'Заказ принят — MiniLIT',
+      `<h2>Заказ #${o.id} принят</h2><p>Заказ «${esc(o.title)}» принят заказчиком. Средства зачислены на баланс.</p>`)
+    return true
+  },
+  async requestWithdrawal(amount, paymentDetails){
+    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const n = Math.round(Number(amount))
+    if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
+    if (n > Number(me.balance||0)) throw new Error('Недостаточно средств на балансе')
+    if (!paymentDetails || !paymentDetails.trim()) throw new Error('Укажите реквизиты для вывода')
+    const { data, error } = await sb.rpc('request_withdrawal', {
+      p_amount: n, p_payment_details: paymentDetails.trim(),
+    })
+    if (error) throw error
+    me.balance = (me.balance || 0) - n
+    upsertById(this.state.users, me)
+    return data
+  },
   async uploadFile(bucket, profileField, file){
     await ensureBucket(bucket)
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
@@ -1364,6 +1414,16 @@ export const App = {
     const { error } = await sb.from('complaints').update({ status }).eq('id', id)
     if (error) throw error
     return true
+  },
+  async getMyWithdrawals(){
+    const me = this.me(); if (!me) return []
+    const { data } = await sb.from('withdrawals').select('*')
+      .eq('user_id', me.id).order('created_at', { ascending: false })
+    return (data||[]).map(w => ({
+      id:w.id, userId:w.user_id, amount:w.amount,
+      paymentDetails:w.payment_details||'', status:w.status||'pending',
+      createdAt: w.created_at ? Date.parse(w.created_at) : 0,
+    }))
   },
   async getWithdrawals(){
     if (!this.isAdmin()) return []

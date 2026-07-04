@@ -786,7 +786,8 @@ export function viewProfile(id){
 export function viewMe(tabParam){
   const me = App.me();
   if (!me) return `<div class="container">${emptyState('Войдите, чтобы открыть личный кабинет','<button class="btn-primary" id="reqLogin">Войти</button>')}</div>`;
-  const tab = tabParam || (me.role === 'freelancer' ? 'services' : 'orders');
+  const urlTab = typeof parseHash === 'function' ? parseHash().params.tab : null;
+  const tab = tabParam || urlTab || (me.role === 'freelancer' ? 'services' : 'orders');
   const m = App.metrics(me.id);
   const myOrders = App.state.orders.filter(o => o.clientId === me.id || o.freelancerId === me.id);
   const myServices = App.state.services.filter(s => s.freelancerId === me.id);
@@ -827,12 +828,14 @@ export function viewMe(tabParam){
         <button class="tab ${tab==='services'?'active':''}" data-tab="services">Мои услуги</button>
         <button class="tab ${tab==='tasks'?'active':''}" data-tab="tasks">Мои задания</button>
         <button class="tab ${tab==='responses'?'active':''}" data-tab="responses">Мои отклики</button>
+        <button class="tab ${tab==='withdrawals'?'active':''}" data-tab="withdrawals">Выводы</button>
       </div>
       <div id="tabContent">
         ${tab==='orders'    ? meOrders(myOrders, me) : ''}
         ${tab==='services'  ? meServices(myServices, me) : ''}
         ${tab==='tasks'     ? meTasks(myTasks, me) : ''}
         ${tab==='responses' ? meResponses(myResponses, me) : ''}
+        ${tab==='withdrawals' ? '<div id="myWithdrawals"><div class="muted" style="text-align:center;padding:20px">Загрузка...</div></div>' : ''}
       </div>
     </div>
   </div>`;
@@ -926,7 +929,7 @@ export function meOrders(orders, me){
             ${canPay   ? `<button class="btn-primary btn-sm" data-pay="${o.id}">💳 Оплатить</button>`:''}
             ${canStart  ? `<button class="btn-primary btn-sm" data-status="${o.id}|in_progress">✅ Принять в работу</button>`:''}
             ${canDeliver ? `<button class="btn-primary btn-sm" data-deliver="${o.id}">${deliverLabel}</button>`:''}
-            ${canApprove ? `<button class="btn-primary btn-sm" data-status="${o.id}|completed">✔ Принять и завершить</button>`:''}
+            ${canApprove ? `<button class="btn-primary btn-sm" data-accept="${o.id}">✔ Принять и завершить</button>`:''}
             ${canDispute ? `<button class="btn-outline btn-sm" data-dispute="${o.id}" style="color:#b45309;border-color:#b45309">⚠ Оспорить</button>` : ''}
             ${canReviewFl ? `<button class="btn-primary btn-sm" data-review="${o.id}|freelancer">Оставить отзыв</button>`:''}
             ${canReviewClient ? `<button class="btn-outline btn-sm" data-review="${o.id}|client">Оценить заказчика</button>`:''}
@@ -2554,6 +2557,12 @@ export function bindAfterRender(route, param, params){
       var parts = b.dataset.status.split('|');
       if (await App.setOrderStatus(parts[0], parts[1])){ toast('Статус обновлён','success'); render(); }
     }; });
+    $$('[data-accept]').forEach(function(b){ b.onclick = async function(){
+      var id = b.dataset.accept; b.disabled = true;
+      try { if (await App.acceptWork(id)){ toast('Заказ принят! Средства переведены исполнителю за вычетом комиссии 10%.','success'); render(); } }
+      catch(e){ toast('Ошибка: ' + e.message, 'error'); }
+      finally { b.disabled = false; }
+    }; });
     $$('[data-deliver]').forEach(function(b){ b.onclick = async function(){
       var id = b.dataset.deliver; b.disabled = true;
       try { if (await App.markOrderDone(id)) render(); }
@@ -2604,6 +2613,25 @@ export function bindAfterRender(route, param, params){
         }
       }));
     })();
+    if (params.tab === 'withdrawals'){
+      (async function(){
+        var root = $('#myWithdrawals');
+        if (!root) return;
+        try {
+          var wds = await App.getMyWithdrawals();
+          root.innerHTML = wds.length ? wds.map(function(w){
+            var statusMap = { pending:'Ожидает', approved:'Одобрен', paid:'Выплачен', rejected:'Отклонён' };
+            var colorMap = { pending:'#fef3c7,#92400e', approved:'#dbeafe,#1d4ed8', paid:'#d1fae5,#065f46', rejected:'#fee2e2,#991b1c' };
+            var [bg, fg] = (colorMap[w.status]||'#e6e9ee,#1f2937').split(',');
+            return '<div class="list-card"><div class="body"><div class="row" style="justify-content:space-between">'+
+              '<div><strong>'+fmtMoney(w.amount)+'</strong></div>'+
+              '<span class="card-badge" style="background:'+bg+';color:'+fg+'">'+(statusMap[w.status]||w.status)+'</span></div>'+
+              '<div class="meta" style="margin-top:4px"><span>'+fmtDateTime(w.createdAt)+'</span>'+
+              '<span class="muted small">'+esc(w.paymentDetails)+'</span></div></div></div>';
+          }).join('') : emptyState('Нет запросов на вывод');
+        } catch(e){ root.innerHTML = emptyState('Ошибка загрузки: ' + esc(e.message)); }
+      })();
+    }
   }
 
   if (route === 'mytasks'){
