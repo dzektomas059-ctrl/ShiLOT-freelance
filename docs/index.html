@@ -76,7 +76,7 @@ img{max-width:100%;display:block}
 :root{
   --green:#1DBF73; --green-d:#159b5b; --green-l:#eaf8f0;
   --gray:#6B7280; --gray-l:#9aa0a6; --line:#e6e9ee;
-  --yellow:#f5b700; --bg:#f4f5f7;
+  --yellow:#f5b700; --bg:#f4f5f7; --bg2:#eef0f3; --fg:#1f2937;
   --card-bg:#fff;
   --shadow:0 1px 2px rgba(16,24,40,.06);
   --shadow-md:0 4px 16px rgba(16,24,40,.08);
@@ -956,7 +956,7 @@ html{scroll-behavior:smooth}
   --t-modal-backdrop:rgba(0,0,0,.75);
   --t-hero:linear-gradient(135deg,#0f5031,#1a8b54);
   --card-bg:#111111;
-  --line:var(--t-line); --bg:var(--t-bg);
+  --line:var(--t-line); --bg:var(--t-bg); --bg2:var(--t-surface-2); --fg:var(--t-text);
   --shadow:0 1px 2px rgba(0,0,0,.5);
   --shadow-md:0 4px 16px rgba(0,0,0,.6);
 }
@@ -1484,50 +1484,53 @@ html{scroll-behavior:smooth}
 .modal-bg.wallet-modal{animation:walletFadeIn .25s ease}
 @keyframes walletFadeIn{from{opacity:0}to{opacity:1}}
 @keyframes walletSlideUp{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-.wallet-modal .modal{background:var(--bg);border-radius:20px;padding:28px;max-width:480px;width:92vw;animation:walletSlideUp .3s cubic-bezier(.16,1,.3,1)}
-.wallet-modal .close{position:absolute;top:18px;right:18px;width:32px;height:32px;border-radius:50%;border:none;background:var(--bg2);color:var(--gray);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;z-index:2}
-.wallet-modal .close:hover{background:var(--line);color:var(--fg);transform:rotate(90deg)}
-.wallet-modal h2{font-size:20px;font-weight:700;margin:0 0 4px}
-.wallet-modal .sub{margin:0 0 20px;color:var(--gray)}
+.wallet-modal .modal{background:var(--bg2,#1a1a1a);border-radius:20px;padding:28px;max-width:480px;width:92vw;animation:walletSlideUp .3s cubic-bezier(.16,1,.3,1)}
+.wallet-modal .close{position:absolute;top:18px;right:18px;width:32px;height:32px;border-radius:50%;border:none;background:var(--t-surface-2,#eef0f3);color:var(--t-muted,#6B7280);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;z-index:2}
+.wallet-modal .close:hover{background:var(--t-line,#d1d5db);color:var(--t-text,#1f2937);transform:rotate(90deg)}
+.wallet-modal h2{font-size:20px;font-weight:700;margin:0 0 4px;color:var(--t-text,#1f2937)}
+.wallet-modal .sub{margin:0 0 20px;color:var(--t-muted,#6B7280)}
 
-/* Tab bar */
-.wallet-tabs{display:flex;gap:4px;margin:0 0 20px;background:var(--bg2);border-radius:14px;padding:4px;position:relative}
-.wallet-tab{flex:1;padding:10px 8px;border:none;border-radius:10px;background:transparent;color:var(--gray);font-size:13px;font-weight:500;cursor:pointer;transition:all .25s cubic-bezier(.16,1,.3,1);position:relative;z-index:1}
-.wallet-tab:hover{color:var(--fg)}
-.wallet-tab.active{background:var(--bg);color:var(--fg);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+/* Tab bar - segmented control */
+.wallet-tabs{display:flex;gap:0;margin:0 0 20px;background:var(--t-surface,#161618);border-radius:14px;padding:4px;position:relative}
+.wallet-tab{flex:1;padding:10px 8px;border:none;border-radius:10px;background:transparent;color:var(--t-muted,#6B7280);font-size:13px;font-weight:500;cursor:pointer;transition:all .25s cubic-bezier(.16,1,.3,1);position:relative;z-index:1}
+.wallet-tab:hover{color:var(--t-text,#1f2937)}
+.wallet-tab.active{background:var(--t-surface-2,#fff);color:var(--t-text,#1f2937);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.wallet-tab.active::after{content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:28px;height:2px;border-radius:2px;background:var(--green,#1DBF73)}
 
 /* Form sections */
 .wallet-section{animation:walletFadeIn .25s ease}
 .wallet-section .form-row{margin-bottom:16px}
-.wallet-section .form-row label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--fg)}
-.wallet-section .input{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--fg);font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
-.wallet-section .input:focus{border-color:var(--green);box-shadow:0 0 0 4px rgba(29,191,115,.12)}
+.wallet-section .form-row label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--t-text,#1f2937)}
+.wallet-section .input{width:100%;padding:12px 14px;border:2px solid var(--t-line,#d1d5db);border-radius:12px;background:var(--t-surface-2,#f3f4f6);color:var(--t-text,#1f2937);font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s;appearance:textfield;-moz-appearance:textfield}
+.wallet-section .input::-webkit-outer-spin-button,.wallet-section .input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.wallet-section .input::placeholder{color:var(--t-muted,#9ca3af)}
+.wallet-section .input:focus{border-color:var(--green,#1DBF73);box-shadow:0 0 0 4px rgba(29,191,115,.12)}
 .wallet-section .err{font-size:12px;color:#ef4444;margin-top:4px}
-.wallet-section .muted.small{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.4}
+.wallet-section .muted.small{font-size:12px;color:var(--t-muted,#6B7280);margin-top:4px;line-height:1.4}
 
 /* Quick chips */
 .wallet-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
-.wallet-chip{padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--gray);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s}
-.wallet-chip:hover{border-color:var(--green);color:var(--green);background:rgba(29,191,115,.06)}
+.wallet-chip{padding:8px 14px;border:1.5px solid var(--t-line,#d1d5db);border-radius:10px;background:transparent;color:var(--t-muted,#6B7280);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s}
+.wallet-chip:hover{border-color:var(--t-muted,#9ca3af);color:var(--t-text,#1f2937);background:rgba(0,0,0,.04)}
 .wallet-chip:active{transform:scale(.96)}
-.wallet-chip.active{border-color:var(--green);color:var(--green);background:rgba(29,191,115,.1)}
+.wallet-chip.active{border-color:var(--green,#1DBF73);color:var(--green,#1DBF73);background:rgba(29,191,115,.08)}
 
 /* Conversion hint */
-.wallet-conversion{margin:-8px 0 16px;padding:10px 14px;background:rgba(29,191,115,.06);border:1px solid rgba(29,191,115,.15);border-radius:10px;color:var(--green);font-size:13px;font-weight:500;text-align:center}
+.wallet-conversion{margin:-8px 0 16px;padding:10px 14px;background:rgba(29,191,115,.08);border:1px solid rgba(29,191,115,.2);border-radius:10px;color:var(--green,#1DBF73);font-size:13px;font-weight:500;text-align:center}
 
 /* Submit button */
 .wallet-btn{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#1DBF73,#17a864);color:#fff;font-size:15px;font-weight:700;cursor:pointer;transition:all .25s cubic-bezier(.16,1,.3,1);position:relative;overflow:hidden}
 .wallet-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(29,191,115,.3)}
-.wallet-btn:active{transform:translateY(0) scale(.98);box-shadow:0 2px 8px rgba(29,191,115,.2)}
+.wallet-btn:active{transform:scale(.98);box-shadow:0 2px 8px rgba(29,191,115,.2)}
 .wallet-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
-.wallet-btn-secondary{background:var(--bg2);color:var(--fg);border:1.5px solid var(--line)}
-.wallet-btn-secondary:hover{background:var(--line);box-shadow:0 4px 16px rgba(0,0,0,.06);transform:translateY(-1px)}
-.wallet-btn-secondary:active{transform:translateY(0) scale(.98)}
+.wallet-btn-secondary{background:var(--t-text,#1f2937);color:var(--t-bg,#fff);border:none}
+.wallet-btn-secondary:hover{background:var(--t-text,#1f2937);box-shadow:0 4px 16px rgba(0,0,0,.15);transform:translateY(-1px)}
+.wallet-btn-secondary:active{transform:scale(.98)}
 
 /* Status / waiting state */
 .wallet-status{display:none;text-align:center;padding:24px 0;animation:walletFadeIn .3s ease}
 .wallet-status .icon{font-size:44px;margin-bottom:12px}
-.wallet-status p{font-size:14px;color:var(--gray);margin:0}
+.wallet-status p{font-size:14px;color:var(--t-muted,#6B7280);margin:0}
 .wallet-status .small{font-size:12px;opacity:.6;margin-top:4px}
 
 /* Responsive */
