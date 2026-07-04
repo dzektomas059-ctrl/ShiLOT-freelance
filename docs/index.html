@@ -994,7 +994,8 @@ html{scroll-behavior:smooth}
 [data-theme="dark"] .search input{background:var(--t-search);border-color:var(--t-line);color:var(--t-text)}
 [data-theme="dark"] .search input::placeholder{color:var(--t-muted)}
 [data-theme="dark"] .icon-btn{color:var(--t-bar-text)}
-[data-theme="dark"] .user-trigger{color:var(--t-text)}
+[data-theme="dark"] .user-trigger{background:#1e1f22;color:var(--t-text)}
+[data-theme="dark"] .user-trigger:hover{background:#2b2d31;color:var(--t-text)}
 [data-theme="dark"] .dropdown{background:var(--t-surface);border-color:var(--t-line);box-shadow:var(--t-dd-shadow)}
 [data-theme="dark"] .dropdown a, [data-theme="dark"] .dropdown button{color:var(--t-text);background:transparent}
 [data-theme="dark"] .dropdown a:hover, [data-theme="dark"] .dropdown button:hover{background:var(--t-surface-hover)}
@@ -1497,6 +1498,63 @@ html{scroll-behavior:smooth}
 @media (max-width:900px){
   .tavern-layout{grid-template-columns:1fr}
   .tavern-sidebar{position:static}
+}
+
+/* ===== Wallet Modal ===== */
+.modal-bg.wallet-modal{animation:walletFadeIn .25s ease}
+@keyframes walletFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes walletSlideUp{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.wallet-modal .modal{background:var(--bg);border-radius:20px;padding:28px;max-width:480px;width:92vw;animation:walletSlideUp .3s cubic-bezier(.16,1,.3,1)}
+.wallet-modal .close{position:absolute;top:18px;right:18px;width:32px;height:32px;border-radius:50%;border:none;background:var(--bg2);color:var(--gray);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;z-index:2}
+.wallet-modal .close:hover{background:var(--line);color:var(--fg);transform:rotate(90deg)}
+.wallet-modal h2{font-size:20px;font-weight:700;margin:0 0 4px}
+.wallet-modal .sub{margin:0 0 20px;color:var(--gray)}
+
+/* Tab bar */
+.wallet-tabs{display:flex;gap:4px;margin:0 0 20px;background:var(--bg2);border-radius:14px;padding:4px;position:relative}
+.wallet-tab{flex:1;padding:10px 8px;border:none;border-radius:10px;background:transparent;color:var(--gray);font-size:13px;font-weight:500;cursor:pointer;transition:all .25s cubic-bezier(.16,1,.3,1);position:relative;z-index:1}
+.wallet-tab:hover{color:var(--fg)}
+.wallet-tab.active{background:var(--bg);color:var(--fg);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+
+/* Form sections */
+.wallet-section{animation:walletFadeIn .25s ease}
+.wallet-section .form-row{margin-bottom:16px}
+.wallet-section .form-row label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--fg)}
+.wallet-section .input{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--fg);font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+.wallet-section .input:focus{border-color:var(--green);box-shadow:0 0 0 4px rgba(29,191,115,.12)}
+.wallet-section .err{font-size:12px;color:#ef4444;margin-top:4px}
+.wallet-section .muted.small{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.4}
+
+/* Quick chips */
+.wallet-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.wallet-chip{padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--gray);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s}
+.wallet-chip:hover{border-color:var(--green);color:var(--green);background:rgba(29,191,115,.06)}
+.wallet-chip:active{transform:scale(.96)}
+.wallet-chip.active{border-color:var(--green);color:var(--green);background:rgba(29,191,115,.1)}
+
+/* Conversion hint */
+.wallet-conversion{margin:-8px 0 16px;padding:10px 14px;background:rgba(29,191,115,.06);border:1px solid rgba(29,191,115,.15);border-radius:10px;color:var(--green);font-size:13px;font-weight:500;text-align:center}
+
+/* Submit button */
+.wallet-btn{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#1DBF73,#17a864);color:#fff;font-size:15px;font-weight:700;cursor:pointer;transition:all .25s cubic-bezier(.16,1,.3,1);position:relative;overflow:hidden}
+.wallet-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(29,191,115,.3)}
+.wallet-btn:active{transform:translateY(0) scale(.98);box-shadow:0 2px 8px rgba(29,191,115,.2)}
+.wallet-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.wallet-btn-secondary{background:var(--bg2);color:var(--fg);border:1.5px solid var(--line)}
+.wallet-btn-secondary:hover{background:var(--line);box-shadow:0 4px 16px rgba(0,0,0,.06);transform:translateY(-1px)}
+.wallet-btn-secondary:active{transform:translateY(0) scale(.98)}
+
+/* Status / waiting state */
+.wallet-status{display:none;text-align:center;padding:24px 0;animation:walletFadeIn .3s ease}
+.wallet-status .icon{font-size:44px;margin-bottom:12px}
+.wallet-status p{font-size:14px;color:var(--gray);margin:0}
+.wallet-status .small{font-size:12px;opacity:.6;margin-top:4px}
+
+/* Responsive */
+@media (max-width:500px){
+  .wallet-modal .modal{padding:20px;border-radius:16px}
+  .wallet-tab{font-size:12px;padding:8px 6px}
+  .wallet-section .input{padding:10px 12px;font-size:14px}
 }
 
 </style>

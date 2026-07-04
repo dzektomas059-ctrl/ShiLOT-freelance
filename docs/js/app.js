@@ -365,105 +365,158 @@ function renderTopActions(){
 function showDepositModal(tab){
   const me = App.me(); if (!me){ toast('Войдите в аккаунт','error'); showLogin(); return }
   const activeTab = tab || 'deposit'
+  const USDC_RATE = 90
   const tabs = [
-    { key:'deposit', label:'Банковский перевод' },
-    { key:'crypto',  label:'Криптовалюта USDT' },
-    { key:'withdraw', label:'Вывести' },
+    { key:'deposit', label:'Пополнение', icon:'💳' },
+    { key:'crypto',  label:'Криптовалюта', icon:'₿' },
+    { key:'withdraw', label:'Вывести', icon:'📤' },
   ]
-  const tabHtml = '<div class="pm-tabs" style="display:flex;gap:6px;margin:0 0 18px">' +
-    tabs.map(t => `<button type="button" class="chip ${t.key === activeTab ? 'active' : ''}" data-tab="${t.key}">${t.label}</button>`).join('') +
-    '</div>'
+  const tabHtml = tabs.map(t =>
+    `<button type="button" class="wallet-tab ${t.key === activeTab ? 'active' : ''}" data-tab="${t.key}">${t.icon} ${t.label}</button>`
+  ).join('')
+  const isWithdraw = activeTab === 'withdraw'
+  const titleText = isWithdraw ? 'Вывод средств' : 'Пополнение баланса'
   openModal(`
     <button class="close" data-close>&times;</button>
-    <h2>Пополнить баланс</h2>
-    <p class="sub">Текущий баланс: <b>${fmtAmount(me.balance)} ₽</b></p>
-    ${tabHtml}
+    <h2 id="walletModalTitle">${titleText}</h2>
+    <p class="sub">Баланс: <b>${fmtAmount(me.balance)} ₽</b></p>
+    <div class="wallet-tabs">${tabHtml}</div>
     <form id="balForm">
-      <div class="form-row">
-        <label id="balAmountLabel">Сумма, ${activeTab === 'crypto' ? 'USD' : '₽'}</label>
-        <input class="input" type="number" name="amount" min="1" step="1" required placeholder="${activeTab === 'crypto' ? '10' : '1000'}" autocomplete="off">
-        <div class="err" data-err="amount"></div>
+      <div class="wallet-section" id="walletSection">
+        <div class="form-row">
+          <label id="balAmountLabel">Сумма${activeTab === 'crypto' ? ', USD' : ', ₽'}</label>
+          <input class="input" type="number" name="amount" min="1" step="1" required
+            placeholder="${activeTab === 'crypto' ? '10' : '1000'}" autocomplete="off" id="balAmount">
+          <div class="err" data-err="amount"></div>
+        </div>
+        <div class="wallet-conversion" id="conversionHint" style="display:${activeTab !== 'deposit' ? 'block' : 'none'}">
+          ${activeTab === 'crypto' ? '≈ 0.00 USDC к оплате' : '≈ 0.00 USDC (Polygon) после обработки'}
+        </div>
+        <div id="withdrawWalletRow" class="form-row" style="display:${activeTab === 'withdraw' ? 'block' : 'none'}">
+          <label>Адрес кошелька USDC (Polygon)</label>
+          <input class="input" name="wallet_address" placeholder="0x..." autocomplete="off">
+          <div class="muted small">Укажите адрес вашего USDC-кошелька в сети Polygon</div>
+          <div class="err" data-err="wallet_address"></div>
+        </div>
+        <div class="wallet-chips" id="balChips">
+          ${activeTab === 'crypto'
+            ? [10,25,50,100].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${v} USD</button>`).join('')
+            : isWithdraw
+              ? [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
+              : [500,1000,5000,10000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
+        </div>
+        <button class="wallet-btn ${activeTab === 'deposit' ? '' : 'wallet-btn-secondary'}" type="submit" data-mode="${activeTab === 'crypto' ? 'crypto' : (isWithdraw ? 'withdraw' : 'deposit')}" id="walletSubmit">
+          ${activeTab === 'crypto' ? 'Пополнить через Cryptomus' : (isWithdraw ? 'Отправить запрос' : 'Пополнить')}
+        </button>
+        ${isWithdraw ? '<p style="margin:12px 0 0;font-size:12px;color:var(--gray);text-align:center;line-height:1.5">🕐 Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.</p>' : ''}
       </div>
-      <div id="withdrawWalletRow" class="form-row" style="display:${activeTab === 'withdraw' ? 'block' : 'none'}">
-        <label>Кошелёк USDC (Polygon)</label>
-        <input class="input" name="wallet_address" placeholder="0x..." autocomplete="off">
-        <div class="muted small">Укажите адрес кошелька USDC в сети Polygon для выплаты</div>
-        <div class="err" data-err="wallet_address"></div>
-      </div>
-      <div id="balChips" style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px">
-        ${activeTab === 'crypto'
-          ? [10,25,50,100].map(v => `<button type="button" class="chip" data-quick="${v}">+${v} USD</button>`).join('')
-          : activeTab === 'withdraw'
-            ? [1000,5000,10000,50000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
-            : [500,1000,5000,10000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
-      </div>
-      <button class="btn-primary btn-block btn-lg" type="submit" data-mode="${activeTab === 'crypto' ? 'crypto' : (activeTab === 'withdraw' ? 'withdraw' : 'deposit')}">
-        ${activeTab === 'crypto' ? 'Пополнить через Cryptomus' : (activeTab === 'withdraw' ? 'Отправить запрос' : 'Пополнить')}
-      </button>
     </form>
-    <div id="cryptoStatus" style="display:none;text-align:center;padding:20px 0">
-      <div style="font-size:40px;margin-bottom:12px">⏳</div>
-      <p>Ожидание оплаты...<br><small style="opacity:.6">После оплаты страница обновится автоматически</small></p>
+    <div class="wallet-status" id="cryptoStatus">
+      <div class="icon">⏳</div>
+      <p>Ожидание оплаты…</p>
+      <div class="small">После оплаты страница обновится автоматически</div>
     </div>
-  `)
+  `, 'wallet-modal')
+  $('#modalRoot [data-close]').onclick = closeModal;
   const form = $('#balForm')
+  const section = $('#walletSection')
   const cryptoStatus = $('#cryptoStatus')
+  const balAmount = $('#balAmount')
+  const conversionHint = $('#conversionHint')
+  const chips = $('#balChips')
+  const submitBtn = $('#walletSubmit')
   let pollTimer = null
 
+  function updateConversion(val){
+    const n = Number(val) || 0
+    if (conversionHint){
+      const isCrypto = Array.from(document.querySelectorAll('.wallet-tab.active')).some(b => b.dataset.tab === 'crypto')
+      const isWd = Array.from(document.querySelectorAll('.wallet-tab.active')).some(b => b.dataset.tab === 'withdraw')
+      if (isCrypto){
+        conversionHint.textContent = `≈ ${(n / USDC_RATE).toFixed(2)} USDC к оплате`
+        conversionHint.style.display = 'block'
+      } else if (isWd){
+        conversionHint.textContent = `≈ ${(n / USDC_RATE).toFixed(2)} USDC (Polygon) после обработки`
+        conversionHint.style.display = 'block'
+      } else {
+        conversionHint.style.display = 'none'
+      }
+    }
+  }
+
   function switchTab(key){
-    form.style.display = key === 'crypto' && cryptoStatus.style.display !== 'none' ? 'none' : 'block'
-    const isWithdraw = key === 'withdraw'
-    const title = form.closest('.modal-content')?.querySelector('h2')
-    if (title) title.textContent = isWithdraw ? 'Вывести средства' : 'Пополнить баланс'
-    const walletRow = $('#withdrawWalletRow')
-    if (walletRow) walletRow.style.display = isWithdraw ? 'block' : 'none'
-    if (form.wallet_address) form.wallet_address.value = ''
-    const label = $('#balAmountLabel')
-    label.textContent = key === 'crypto' ? 'Сумма, USD' : 'Сумма, ₽'
-    form.amount.placeholder = key === 'crypto' ? '10' : '1000'
-    form.amount.value = ''
-    const chips = $('#balChips')
-    chips.innerHTML = key === 'crypto'
-      ? [10,25,50,100].map(v => `<button type="button" class="chip" data-quick="${v}">+${v} USD</button>`).join('')
-      : isWithdraw
-        ? [1000,5000,10000,50000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
-        : [500,1000,5000,10000].map(v => `<button type="button" class="chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
-    const btn = form.querySelector('button[type=submit]')
-    btn.dataset.mode = key === 'crypto' ? 'crypto' : (isWithdraw ? 'withdraw' : 'deposit')
-    btn.textContent = key === 'crypto' ? 'Пополнить через Cryptomus' : (isWithdraw ? 'Отправить запрос' : 'Пополнить')
+    section.style.opacity = '0'
+    section.style.transform = 'translateY(8px)'
+    setTimeout(() => {
+      const isWd = key === 'withdraw'
+      const title = document.getElementById('walletModalTitle')
+      if (title) title.textContent = isWd ? 'Вывод средств' : 'Пополнение баланса'
+      const walletRow = $('#withdrawWalletRow')
+      if (walletRow) walletRow.style.display = isWd ? 'block' : 'none'
+      if (form.wallet_address) form.wallet_address.value = ''
+      const label = document.getElementById('balAmountLabel')
+      label.textContent = key === 'crypto' ? 'Сумма, USD' : 'Сумма, ₽'
+      balAmount.placeholder = key === 'crypto' ? '10' : '1000'
+      balAmount.value = ''
+      chips.innerHTML = key === 'crypto'
+        ? [10,25,50,100].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${v} USD</button>`).join('')
+        : isWd
+          ? [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
+          : [500,1000,5000,10000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
+      submitBtn.dataset.mode = key === 'crypto' ? 'crypto' : (isWd ? 'withdraw' : 'deposit')
+      submitBtn.textContent = key === 'crypto' ? 'Пополнить через Cryptomus' : (isWd ? 'Отправить запрос' : 'Пополнить')
+      submitBtn.className = 'wallet-btn' + (key === 'deposit' ? '' : ' wallet-btn-secondary')
+      conversionHint.style.display = 'none'
+      chips.querySelectorAll('[data-quick]').forEach(b => {
+        b.onclick = () => { balAmount.value = b.dataset.quick; balAmount.focus(); updateConversion(b.dataset.quick) }
+      })
+      bindChipQuickClicks()
+      const footerHint = section.querySelector('p:last-child')
+      if (isWd && !footerHint){
+        const p = document.createElement('p')
+        p.style.cssText = 'margin:12px 0 0;font-size:12px;color:var(--gray);text-align:center;line-height:1.5'
+        p.textContent = '🕐 Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.'
+        submitBtn.after(p)
+      } else if (!isWd && footerHint && footerHint.matches('p:last-child')){
+        footerHint.remove()
+      }
+      section.style.opacity = '1'
+      section.style.transform = 'translateY(0)'
+    }, 150)
+  }
+
+  function bindChipQuickClicks(){
     chips.querySelectorAll('[data-quick]').forEach(b => {
-      b.onclick = () => { form.amount.value = b.dataset.quick; form.amount.focus() }
+      b.onclick = () => { balAmount.value = b.dataset.quick; balAmount.focus(); updateConversion(b.dataset.quick) }
     })
   }
 
-  $$('.pm-tabs .chip').forEach(btn => {
+  $$('.wallet-tab').forEach(btn => {
     btn.onclick = () => {
-      $$('.pm-tabs .chip').forEach(b => b.classList.remove('active'))
+      $$('.wallet-tab').forEach(b => b.classList.remove('active'))
       btn.classList.add('active')
       if (pollTimer){ clearInterval(pollTimer); pollTimer = null }
       cryptoStatus.style.display = 'none'
-      form.style.display = 'block'
+      section.style.display = 'block'
       switchTab(btn.dataset.tab)
     }
   })
 
-  form.querySelectorAll('[data-quick]').forEach(b => {
-    b.onclick = () => { form.amount.value = b.dataset.quick; form.amount.focus() }
-  })
+  balAmount.addEventListener('input', function(){ updateConversion(this.value) })
+  bindChipQuickClicks()
 
   form.addEventListener('submit', async e => {
     e.preventDefault()
     const amount = Number(new FormData(form).get('amount'))
-    const btn = form.querySelector('button[type=submit]')
-    const m = btn.dataset.mode
+    const m = submitBtn.dataset.mode
     clearErrors(form)
     if (!Number.isFinite(amount) || amount <= 0){ return setErr(form,'amount','Введите положительную сумму') }
     if (m === 'crypto' && (amount < 1 || amount > 100000)){ return setErr(form,'amount','Сумма от 1 до 100 000 USD') }
     if (m !== 'crypto' && m !== 'withdraw' && (amount > 1_000_000)){ return setErr(form,'amount','Слишком большая сумма за один раз') }
     if (m === 'withdraw' && amount > Number(me.balance||0)){ return setErr(form,'amount','Недостаточно средств') }
-    const old = btn.textContent
-    btn.disabled = true
-    if (m === 'crypto'){ form.style.display = 'none'; cryptoStatus.style.display = 'block' }
+    const old = submitBtn.textContent
+    submitBtn.disabled = true
+    if (m === 'crypto'){ section.style.display = 'none'; cryptoStatus.style.display = 'block' }
     try {
       if (m === 'crypto'){
         const result = await App.createCryptomusPayment(amount)
@@ -488,7 +541,7 @@ function showDepositModal(tab){
         closeModal()
       } else {
         const wa = form.wallet_address ? form.wallet_address.value.trim() : ''
-        if (!wa){ btn.disabled = false; btn.textContent = old; return setErr(form,'wallet_address','Укажите адрес кошелька USDC (Polygon)') }
+        if (!wa){ submitBtn.disabled = false; submitBtn.textContent = old; return setErr(form,'wallet_address','Укажите адрес кошелька USDC (Polygon)') }
         const result = await App.requestWithdrawal(amount, wa)
         closeModal()
         updateBalanceWidget()

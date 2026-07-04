@@ -21,9 +21,9 @@ export function aviHTML(user, cls){
 }
 
 /* ---------- modal ---------- */
-export function openModal(html){
+export function openModal(html, modalClass){
   const root = $('#modalRoot');
-  root.innerHTML = '<div class="modal-bg open"><div class="modal-wrap"><div class="modal">' + html + '</div></div></div>';
+  root.innerHTML = '<div class="modal-bg open' + (modalClass ? ' ' + modalClass : '') + '"><div class="modal-wrap"><div class="modal' + (modalClass ? ' ' + modalClass : '') + '">' + html + '</div></div></div>';
   const bg = root.firstElementChild;
   bg.addEventListener('click', function(e) { if (e.target === bg) closeModal(); });
   document.addEventListener('keydown', escClose);
