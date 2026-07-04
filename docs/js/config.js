@@ -1,5 +1,5 @@
 export const SUPABASE_URL = 'https://lxvukurfxnienvshqyvy.supabase.co'
-export const SUPABASE_KEY = 'sb_publishable_wXIBQHth3nBiLKmLOgzlkw_iEeBzfki'
+export const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx4dnVrdXJmeG5pZW52c2hxeXZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyODU3NTcsImV4cCI6MjA5Mzg2MTc1N30.AMKzN-9CzKe1TATXsK73NQLbIGKDUfMmcYMAX5lTuvM'
 export const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   realtime: { params: { eventsPerSecond: 10 } }
