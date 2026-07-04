@@ -2129,10 +2129,13 @@ export function openEditProfile(){
     };
     fr.readAsDataURL(file);
   });
-  $('#aviClear').addEventListener('click', function(){
-    avatar=''; pendingFile = null;
-    var p=$('#aviPreview'); p.style.backgroundImage = 'none'; p.style.backgroundColor = colorFor(me.id); p.textContent = initials(me.name);
-  });
+  var aviClearBtn = $('#aviClear');
+  if (aviClearBtn) {
+    aviClearBtn.addEventListener('click', function(){
+      avatar=''; pendingFile = null;
+      var p=$('#aviPreview'); p.style.backgroundImage = 'none'; p.style.backgroundColor = colorFor(me.id); p.textContent = initials(me.name);
+    });
+  }
   var picker = $('[data-role-picker]');
   picker.addEventListener('click', function(e){
     var c = e.target.closest('.chip'); if (!c) return;
