@@ -347,9 +347,7 @@ function timeToMidnight(){
   const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,0)-n
 }
 export function showQuestsModal(){
-  import('./ui.js').then(ui => {
-    ui.showQuestsModal_impl()
-  })
+  showQuestsModal_impl()
 }
 /* quests modal rendered inline to avoid circular dep — called from window binding */
 export function showQuestsModal_impl(){
