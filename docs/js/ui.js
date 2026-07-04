@@ -1929,7 +1929,7 @@ export function openTaskForm(){
     CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+
     '</select></div><div class="form-row"><label>Бюджет, ₽</label><input class="input" name="budget" type="number" min="100" required placeholder="например, 15000"><div class="err" data-err="budget"></div></div></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit">Опубликовать</button></form>');
-  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#modalRoot [data-close]').onclick = closeModal;
   $('#taskForm').addEventListener('submit', async function(e){
     e.preventDefault();
     var fd = new FormData(e.target);
@@ -1957,7 +1957,7 @@ export function openServiceForm(){
     CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+
     '</select></div><div class="form-row"><label>Цена, ₽</label><input class="input" name="price" type="number" min="100" required placeholder="например, 12000"><div class="err" data-err="price"></div></div></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit">Опубликовать услугу</button></form>');
-  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#modalRoot [data-close]').onclick = closeModal;
   $('#svcForm').addEventListener('submit', async function(e){
     e.preventDefault();
     var fd = new FormData(e.target);
@@ -1986,7 +1986,7 @@ export function openRespondForm(taskId){
     '<form id="respForm"><div class="form-row"><label>Сопроводительное сообщение</label>'+
     '<textarea class="textarea" name="message" required minlength="10" placeholder="Расскажите о себе и опыте, предложите цену и срок..."></textarea><div class="err" data-err="message"></div></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit">Отправить отклик</button></form>');
-  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#modalRoot [data-close]').onclick = closeModal;
   $('#respForm').addEventListener('submit', async function(e){
     e.preventDefault();
     var data = { message: e.target.message.value.trim() };
@@ -2018,7 +2018,7 @@ export function openOrderForm(serviceId){
     '<form id="ordForm"><div class="form-row"><label>Комментарий к заказу (необязательно)</label><textarea class="textarea" name="message" placeholder="Что важно учесть исполнителю..."></textarea></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit" '+(enough?'':'disabled')+'>'+(enough?'Оплатить через Safe Deal':'Недостаточно средств')+'</button>'+
     (!enough ? '<button type="button" class="btn-outline btn-block" id="ordDepositBtn" style="margin-top:8px">Пополнить баланс</button>' : '')+'</form>');
-  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#modalRoot [data-close]').onclick = closeModal;
   var depositBtn = $('#ordDepositBtn');
   if (depositBtn) depositBtn.onclick = function(){ closeModal(); showDepositModal('deposit'); };
   $('#ordForm').addEventListener('submit', async function(e){
@@ -2049,11 +2049,11 @@ export function openReviewForm(orderId, targetRole){
     '</div><input type="hidden" name="rating" value="5"></div>'+
     '<div class="form-row"><label>Комментарий</label><textarea class="textarea" name="text" required minlength="10" placeholder="Поделитесь впечатлениями..."></textarea><div class="err" data-err="text"></div></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit">Опубликовать отзыв</button></form>');
-  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#modalRoot [data-close]').onclick = closeModal;
   var pick = $('#starPick');
-  var update = function(n){ ('span', pick).forEach(function(s){ s.style.color = Number(s.dataset.n) <= n ? 'var(--yellow)' : '#e6e9ee'; }); };
+  var update = function(n){ $$('span', pick).forEach(function(s){ s.style.color = Number(s.dataset.n) <= n ? 'var(--yellow)' : '#e6e9ee'; }); };
   update(5);
-  pick.onclick = function(e){ var s = e.target.closest('span'); if(!s) return; chosen = Number(s.dataset.n); input[name=rating].value = chosen; update(chosen); };
+  pick.onclick = function(e){ var s = e.target.closest('span'); if(!s) return; chosen = Number(s.dataset.n); $('input[name=rating]').value = chosen; update(chosen); };
   $('#revForm').addEventListener('submit', async function(e){
     e.preventDefault();
     var text = e.target.text.value.trim();
@@ -2080,7 +2080,7 @@ export function openDisputeModal(orderId){
     '<strong>Что происходит при открытии спора:</strong><br>• Средства замораживаются в эскроу до разрешения<br>• Заказ переходит в статус «Спор»<br>• Администрация рассмотрит ситуацию и примет решение<br>• Работа приостанавливается до завершения спора</div>'+
     '<div class="form-row"><label>Опишите причину спора</label><textarea class="textarea" id="disputeReason" required minlength="20" placeholder="Подробно опишите, в чём проблема. Минимум 20 символов."></textarea><div class="err" id="disputeErr"></div></div>'+
     '<button class="btn-primary btn-block btn-lg" id="submitDispute" style="background:#b45309">Открыть спор</button>');
-  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#modalRoot [data-close]').onclick = closeModal;
   $('#submitDispute').onclick = async function(){
     var reason = $('#disputeReason').value.trim();
     var errEl = $('#disputeErr');
@@ -2112,7 +2112,7 @@ export function openEditProfile(){
     '<span class="chip '+(me.role==='client'?'active':'')+'" data-role="client">Заказчик</span></div>'+
     '<input type="hidden" name="role" value="'+esc(me.role)+'"></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit">Сохранить</button></form>');
-  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#modalRoot [data-close]').onclick = closeModal;
   var avatar = me.avatar || '';
   var pendingFile = null;
   $('#aviFile').addEventListener('change', function(e){
@@ -2133,12 +2133,12 @@ export function openEditProfile(){
     avatar=''; pendingFile = null;
     var p=$('#aviPreview'); p.style.backgroundImage = 'none'; p.style.backgroundColor = colorFor(me.id); p.textContent = initials(me.name);
   });
-  var picker = [data-role-picker];
+  var picker = $('[data-role-picker]');
   picker.addEventListener('click', function(e){
     var c = e.target.closest('.chip'); if (!c) return;
-    ('.chip', picker).forEach(function(x){ x.classList.remove('active'); });
+    $$('.chip', picker).forEach(function(x){ x.classList.remove('active'); });
     c.classList.add('active');
-    input[name=role].value = c.dataset.role;
+    $('input[name=role]').value = c.dataset.role;
   });
   $('#profForm').addEventListener('submit', async function(e){
     e.preventDefault();
@@ -2183,7 +2183,7 @@ export async function openPaymentModal(orderId){
     (!enough ? '<div class="form-row"><label>Пополнить баланс</label><input class="input" id="depositAmount" type="number" min="'+(o.price-balance)+'" placeholder="'+(o.price-balance)+'" value="'+(o.price-balance)+'"><div class="muted small">Минимум '+fmtMoney(o.price-balance)+' для оплаты заказа</div></div>' : '')+
     '<button class="btn-primary btn-block btn-lg" id="confirmPayBtn" '+(enough?'':'disabled')+'>'+(enough?'Оплатить из баланса':'Недостаточно средств')+'</button>'+
     (!enough ? '<button class="btn-outline btn-block" id="depositPayBtn" style="margin-top:8px">Пополнить и оплатить</button>' : '')+'');
-  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#modalRoot [data-close]').onclick = closeModal;
   var confirmBtn = $('#confirmPayBtn');
   var depositInput = $('#depositAmount');
   var depositBtnEl = $('#depositPayBtn');
@@ -2225,7 +2225,7 @@ export function openPortfolioModal(){
     '<label class="btn-outline" style="display:inline-block;cursor:pointer">＋ Выбрать изображения<input type="file" accept="image/*" multiple id="portfolioImgFile" style="display:none"></label>'+
     '<div class="muted small" style="margin-top:6px">Можно выбрать несколько файлов сразу. Первое станет обложкой.</div></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit">Добавить</button></form>');
-  $('#modalRoot') [data-close].onclick = closeModal;
+  $('#modalRoot [data-close]').onclick = closeModal;
   var pendingFiles = [];
   var MAX_FILES = 8, MAX_SIZE = 5 * 1024 * 1024;
   function renderPreviews(){
@@ -2359,7 +2359,7 @@ export function bindAfterRender(route, param, params){
       location.hash = '#exchange' + (u.toString() ? '?' + u.toString() : '');
     });
     $('#resetFilters')?.addEventListener('click', function(){ location.hash = '#exchange'; });
-    ('[data-respond]').forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); if (!requireAuth()) return; openRespondForm(b.dataset.respond); }; });
+    $$('[data-respond]').forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); if (!requireAuth()) return; openRespondForm(b.dataset.respond); }; });
   }
   if (route === 'task'){
     $('#respondCta')?.addEventListener('click', function(){ requireAuth() && openRespondForm(param); });
@@ -2368,7 +2368,7 @@ export function bindAfterRender(route, param, params){
       if (await App.deleteTask(param)){ toast('Задание удалено','success'); navigate('#exchange'); render(); }
       else toast('Не удалось удалить','error');
     });
-    ('[data-msg-user]').forEach(function(b){ b.onclick = function(){ openChatWith(b.dataset.msgUser); }; });
+    $$('[data-msg-user]').forEach(function(b){ b.onclick = function(){ openChatWith(b.dataset.msgUser); }; });
   }
   if (route === 'services'){
     $('#btnNewService')?.addEventListener('click', function(){
@@ -2397,7 +2397,7 @@ export function bindAfterRender(route, param, params){
 
   if (route === 'messages'){
     $('#reqLogin')?.addEventListener('click', function(){ showLogin(); });
-    ('.chat-item').forEach(function(el){ el.onclick = function(){ navigate('#messages?chat=' + el.dataset.chat); }; });
+    $$('.chat-item').forEach(function(el){ el.onclick = function(){ navigate('#messages?chat=' + el.dataset.chat); }; });
     if (params.chat) App.markMessagesRead(params.chat);
     var form = $('#chatForm');
     if (form){
@@ -2525,13 +2525,13 @@ export function bindAfterRender(route, param, params){
       input.click();
     });
     $('#addPortfolio')?.addEventListener('click', function(){ openPortfolioModal(); });
-    ('[data-portfolio]').forEach(function(el){ el.onclick = function(e){
+    $$('[data-portfolio]').forEach(function(el){ el.onclick = function(e){
       if (e.target.closest('[data-delete-portfolio]')) return;
       var pid = el.dataset.portfolio;
       var uid = el.dataset.portfolioUid;
       if (uid && pid) openPortfolioLightbox(uid, pid, 0);
     }; });
-    ('[data-delete-portfolio]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-delete-portfolio]').forEach(function(b){ b.onclick = async function(){
       var id = b.dataset.deletePortfolio;
       if (!confirm('Удалить работу из портфолио?')) return;
       try { await App.deletePortfolio(id); toast('Работа удалена', 'success'); render(); }
@@ -2540,26 +2540,26 @@ export function bindAfterRender(route, param, params){
   }
   if (route === 'me'){
     $('#editProfile')?.addEventListener('click', function(){ openEditProfile(); });
-    ('[data-tab]').forEach(function(b){ b.onclick = function(){ navigate('#me?tab=' + b.dataset.tab); }; });
+    $$('[data-tab]').forEach(function(b){ b.onclick = function(){ navigate('#me?tab=' + b.dataset.tab); }; });
     $('#btnNewService')?.addEventListener('click', function(){
       if (App.me().role !== 'freelancer'){ toast('Услуги добавляют фрилансеры. Переключите роль в профиле.','error'); return; }
       openServiceForm();
     });
     $('#btnNewTask')?.addEventListener('click', function(){ openTaskForm(); });
-    ('[data-status]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-status]').forEach(function(b){ b.onclick = async function(){
       var parts = b.dataset.status.split('|');
       if (await App.setOrderStatus(parts[0], parts[1])){ toast('Статус обновлён','success'); render(); }
     }; });
-    ('[data-deliver]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-deliver]').forEach(function(b){ b.onclick = async function(){
       var id = b.dataset.deliver; b.disabled = true;
       try { if (await App.markOrderDone(id)) render(); }
       finally { b.disabled = false; }
     }; });
-    ('[data-review]').forEach(function(b){ b.onclick = function(){ var parts = b.dataset.review.split('|'); openReviewForm(parts[0], parts[1] || 'freelancer'); }; });
-    ('[data-msg-user]').forEach(function(b){ b.onclick = function(){ openChatWith(b.dataset.msgUser); }; });
-    ('[data-pay]').forEach(function(b){ b.onclick = function(){ openPaymentModal(b.dataset.pay); }; });
-    ('[data-dispute]').forEach(function(b){ b.onclick = function(){ openDisputeModal(b.dataset.dispute); }; });
-    ('[data-timer]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-review]').forEach(function(b){ b.onclick = function(){ var parts = b.dataset.review.split('|'); openReviewForm(parts[0], parts[1] || 'freelancer'); }; });
+    $$('[data-msg-user]').forEach(function(b){ b.onclick = function(){ openChatWith(b.dataset.msgUser); }; });
+    $$('[data-pay]').forEach(function(b){ b.onclick = function(){ openPaymentModal(b.dataset.pay); }; });
+    $$('[data-dispute]').forEach(function(b){ b.onclick = function(){ openDisputeModal(b.dataset.dispute); }; });
+    $$('[data-timer]').forEach(function(b){ b.onclick = async function(){
       var orderId = b.dataset.timer;
       var key = 'timer_' + orderId;
       var activeEntryId = localStorage.getItem(key);
@@ -2569,7 +2569,7 @@ export function bindAfterRender(route, param, params){
         render();
       } catch(e){ toast('Ошибка таймера','error'); }
     }; });
-    ('.notif-settings-block input[type=checkbox]').forEach(function(cb){ cb.onchange = async function(){
+    $$('.notif-settings-block input[type=checkbox]').forEach(function(cb){ cb.onchange = async function(){
       if (cb.dataset.notif === 'push'){
         if (cb.checked){
           var ok = await subscribePush();
@@ -2588,7 +2588,7 @@ export function bindAfterRender(route, param, params){
       toast('Настройка сохранена','success');
     }; });
     (async function(){
-      var els = ('.time-tracking[data-order]');
+      var els = $$('.time-tracking[data-order]');
       var orderIds = [...new Set(els.map(function(el){ return el.dataset.order; }))];
       await Promise.all(orderIds.map(async function(id){
         var total = await App.getTotalTime(id);
@@ -2606,7 +2606,7 @@ export function bindAfterRender(route, param, params){
     $('#ctaLoginMy')?.addEventListener('click', function(){ showLogin(); });
     $('#btnNewTask')?.addEventListener('click', function(){ requireAuth() && openTaskForm(); });
     $('#btnNewTaskEmpty')?.addEventListener('click', function(){ requireAuth() && openTaskForm(); });
-    ('[data-delete-task]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-delete-task]').forEach(function(b){ b.onclick = async function(){
       var id = b.dataset.deleteTask;
       if (!confirm('Удалить задание?')) return;
       if (await App.deleteTask(id)){ toast('Задание удалено','success'); render(); }
@@ -2631,38 +2631,38 @@ export function bindAfterRender(route, param, params){
     if (sbtn) sbtn.onclick = function(e){ e.preventDefault(); submitSearch(); };
   }
   if (route === 'admin' || route === 'admin-jobs' || route === 'admin-services' || route === 'admin-users'){
-    ('[data-moderate-job]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-moderate-job]').forEach(function(b){ b.onclick = async function(){
       var parts = b.dataset.moderateJob.split('|');
       try { await App.moderateJob(parts[0], parts[1]); toast('Статус задания обновлён','success'); render(); }
       catch(e){ toast(e.message,'error'); }
     }; });
-    ('[data-moderate-service]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-moderate-service]').forEach(function(b){ b.onclick = async function(){
       var parts = b.dataset.moderateService.split('|');
       try { await App.moderateService(parts[0], parts[1]); toast('Статус услуги обновлён','success'); render(); }
       catch(e){ toast(e.message,'error'); }
     }; });
-    ('[data-ban]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-ban]').forEach(function(b){ b.onclick = async function(){
       if (!confirm('Заблокировать пользователя?')) return;
       try { await App.banUser(b.dataset.ban); toast('Пользователь заблокирован','success'); render(); }
       catch(e){ toast(e.message,'error'); }
     }; });
-    ('[data-unban]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-unban]').forEach(function(b){ b.onclick = async function(){
       if (!confirm('Разблокировать пользователя?')) return;
       try { await App.unbanUser(b.dataset.unban); toast('Пользователь разблокирован','success'); render(); }
       catch(e){ toast(e.message,'error'); }
     }; });
-    ('[data-setrole]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-setrole]').forEach(function(b){ b.onclick = async function(){
       var parts = b.dataset.setrole.split('|');
       if (!confirm('Сменить роль пользователю на «'+(parts[1]==='freelancer'?'Фрилансер':'Заказчик')+'»?')) return;
       try { await App.setUserRole(parts[0], parts[1]); toast('Роль изменена','success'); render(); }
       catch(e){ toast(e.message,'error'); }
     }; });
-    ('[data-makeadmin]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-makeadmin]').forEach(function(b){ b.onclick = async function(){
       if (!confirm('Назначить пользователя администратором?')) return;
       try { await App.setUserAdmin(b.dataset.makeadmin, true); toast('Администратор назначен','success'); render(); }
       catch(e){ toast(e.message,'error'); }
     }; });
-    ('[data-removeadmin]').forEach(function(b){ b.onclick = async function(){
+    $$('[data-removeadmin]').forEach(function(b){ b.onclick = async function(){
       if (!confirm('Снять права администратора?')) return;
       try { await App.setUserAdmin(b.dataset.removeadmin, false); toast('Администратор снят','success'); render(); }
       catch(e){ toast(e.message,'error'); }
@@ -2688,12 +2688,12 @@ export function bindAfterRender(route, param, params){
             (c.status === 'pending' ? '<button class="btn-primary btn-sm" data-resolve-complaint="'+c.id+'|resolved">Решить</button><button class="btn-outline btn-sm" data-resolve-complaint="'+c.id+'|dismissed">Отклонить</button>' : '')+
             '<a class="btn-ghost btn-sm" href="'+targetLink+'" data-link>Перейти</a></div></div></div>';
         }).join('') : emptyState('Жалоб нет');
-        ('[data-resolve-complaint]').forEach(function(b){ b.onclick = async function(){
+        $$('[data-resolve-complaint]').forEach(function(b){ b.onclick = async function(){
           var parts = b.dataset.resolveComplaint.split('|');
           try { await App.resolveComplaint(parts[0], parts[1]); toast('Статус обновлён','success'); render(); }
           catch(e){ toast(e.message,'error'); }
         }; });
-        ('[data-resolve-dispute]').forEach(function(b){ b.onclick = async function(){
+        $$('[data-resolve-dispute]').forEach(function(b){ b.onclick = async function(){
           var parts = b.dataset.resolveDispute.split('|');
           var label = parts[1] === 'completed' ? 'завершить в пользу фрилансера (деньги перейдут исполнителю)' : 'отменить заказ (деньги вернутся заказчику)';
           if (!confirm('Вы уверены, что хотите '+label+'?')) return;
@@ -2721,12 +2721,12 @@ export function bindAfterRender(route, param, params){
             (w.status === 'pending' ? '<button class="btn-primary btn-sm" data-approve-wd="'+w.id+'">Подтвердить выплату</button><button class="btn-outline btn-sm" data-reject-wd="'+w.id+'">Отклонить</button>' : '')+
             '</div></div></div>';
         }).join('') : emptyState('Нет запросов на вывод');
-        ('[data-approve-wd]').forEach(function(b){ b.onclick = async function(){
+        $$('[data-approve-wd]').forEach(function(b){ b.onclick = async function(){
           if (!confirm('Подтвердить выплату?')) return;
           try { await App.approveWithdrawal(b.dataset.approveWd); toast('Выплата подтверждена','success'); render(); }
           catch(e){ toast(e.message,'error'); }
         }; });
-        ('[data-reject-wd]').forEach(function(b){ b.onclick = async function(){
+        $$('[data-reject-wd]').forEach(function(b){ b.onclick = async function(){
           if (!confirm('Отклонить запрос? Средства вернутся на баланс.')) return;
           try { await App.rejectWithdrawal(b.dataset.rejectWd); toast('Запрос отклонён','success'); render(); }
           catch(e){ toast(e.message,'error'); }
@@ -2745,12 +2745,12 @@ export function bindAfterRender(route, param, params){
     });
     $('#tavernResetFilter')?.addEventListener('click', function(){ location.hash = '#tavern'; });
     $('#tavernCreateBtn')?.addEventListener('click', function(){ openTavernCreateModal(); });
-    ('[data-respond]').forEach(function(b){ b.onclick = function(e){
+    $$('[data-respond]').forEach(function(b){ b.onclick = function(e){
       e.stopPropagation();
       if (!requireAuth()) return;
       openTavernRespondModal(b.dataset.respond);
     }; });
-    ('[data-close]').forEach(function(b){ b.onclick = async function(e){
+    $$('[data-close]').forEach(function(b){ b.onclick = async function(e){
       e.stopPropagation();
       var id = b.dataset.close;
       if (!confirm('Закрыть проект? Отклики больше не принимаются.')) return;

@@ -126,9 +126,17 @@ export function upsertById(arr, item){
 export const removeById = (arr, id) => arr.filter(x => x.id !== id)
 
 export async function ensureBucket(name){
-  const { data: buckets } = await sb.storage.listBuckets()
-  if (buckets && buckets.some(b => b.id === name)) return
-  await sb.storage.createBucket(name, { public: true }).catch(()=>{})
+  // Бакеты (avatars/covers/portfolio/portfolio_videos) создаются один раз через
+  // docs/sql/setup_supabase.sql. У anon/authenticated ключа нет прав на создание
+  // бакетов (createBucket всегда возвращает 400) — раньше код всё равно пытался
+  // его вызвать при каждой загрузке файла, что и давало лишнюю 400-ошибку в консоли.
+  // Теперь только мягкая проверка, без попытки создать бакет.
+  try {
+    const { data: buckets } = await sb.storage.listBuckets()
+    if (buckets && !buckets.some(b => b.id === name)){
+      console.warn(`Бакет "${name}" не найден в Supabase Storage. Выполните docs/sql/setup_supabase.sql, чтобы его создать.`)
+    }
+  } catch(_){ /* listBuckets может быть недоступен для текущей роли — не критично */ }
 }
 export function compressAndConvertImage(file, maxWidth, maxHeight, quality){
   maxWidth = maxWidth || 1000; maxHeight = maxHeight || 1000; quality = quality || 0.7
