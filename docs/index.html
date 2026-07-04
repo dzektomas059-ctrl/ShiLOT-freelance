@@ -705,7 +705,6 @@ body.is-offer .category-bar-scroll{width:auto;max-width:1100px;padding:0 20px;fl
 [data-theme="dark"] .nav-chat:hover{background:var(--t-surface-hover);color:var(--green)}
 [data-theme="dark"] .chat-pill[data-zero="true"]{background:var(--t-surface-hover);color:var(--t-muted)}
 /* ---------- balance widget (navbar) ---------- */
-.balance-menu{position:relative;flex-shrink:0}
 .balance-widget{
   display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);
   background:#fff;color:#1f2937;font-weight:600;font-size:14px;cursor:pointer;transition:.15s;
@@ -741,26 +740,8 @@ body.is-offer .category-bar-scroll{width:auto;max-width:1100px;padding:0 20px;fl
 .q-badge.q-done{background:rgba(29,191,115,.1);color:var(--green)}
 .q-claim-btn{font-size:12px!important;padding:6px 12px!important}
 .quests-footer{text-align:center;font-size:13px;color:#888;padding-top:12px;border-top:1px solid var(--t-line,#333);margin-top:8px}
-.balance-dropdown{
-  position:absolute;top:46px;right:0;min-width:230px;background:#fff;border:1px solid var(--line);
-  border-radius:10px;box-shadow:var(--shadow-md);padding:14px;display:none;z-index:60;
-}
-.balance-dropdown.open{display:block}
-.balance-dropdown .row-balance{font-size:22px;font-weight:800;color:var(--green-d);margin-bottom:2px}
-.balance-dropdown .row-balance small{display:block;font-size:11px;font-weight:500;color:#6B7280;margin-top:2px}
-.balance-dropdown .bd-actions{display:flex;gap:8px;margin-top:12px}
-.balance-dropdown .bd-actions button{
-  flex:1;height:34px;border:1px solid var(--green);border-radius:8px;background:var(--green);color:#fff;
-  font-weight:600;font-size:13px;cursor:pointer;transition:.15s;
-}
-.balance-dropdown .bd-actions .withdraw{background:transparent;color:var(--green-d)}
-.balance-dropdown .bd-actions button:hover{background:var(--green-d);color:#fff}
-.balance-dropdown .bd-actions .withdraw:hover{background:var(--green-l)}
 [data-theme="dark"] .balance-widget{background:var(--t-surface-2);border-color:var(--t-line);color:var(--t-text)}
 [data-theme="dark"] .balance-widget:hover{border-color:var(--green);color:var(--green)}
-[data-theme="dark"] .balance-dropdown{background:var(--t-surface);border-color:var(--t-line);box-shadow:var(--t-dd-shadow)}
-[data-theme="dark"] .balance-dropdown .row-balance small{color:var(--t-muted)}
-[data-theme="dark"] .balance-dropdown .row-balance{color:var(--green)}
 /* ---------- notification bell + dropdown ---------- */
 .notif-wrap{position:relative;flex-shrink:0}
 .notif-toggle{
