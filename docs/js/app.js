@@ -378,7 +378,7 @@ function showDepositModal(tab){
             ? [10,25,50,100].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${v} USD</button>`).join('')
             : [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
         </div>
-        <button class="wallet-btn${activeTab !== 'crypto' ? ' wallet-btn-secondary' : ''}" type="submit" data-mode="${activeTab === 'crypto' ? 'crypto' : 'withdraw'}" id="walletSubmit">
+        <button class="wallet-btn wallet-btn-secondary" type="submit" data-mode="${activeTab === 'crypto' ? 'crypto' : 'withdraw'}" id="walletSubmit">
           ${activeTab === 'crypto' ? 'Пополнить через Cryptomus' : 'Отправить запрос'}
         </button>
         ${activeTab === 'withdraw' ? '<p style="margin:12px 0 0;font-size:12px;color:var(--gray);text-align:center;line-height:1.5">🕐 Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.</p>' : ''}
@@ -436,7 +436,7 @@ function showDepositModal(tab){
         : [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
       submitBtn.dataset.mode = key === 'crypto' ? 'crypto' : 'withdraw'
       submitBtn.textContent = key === 'crypto' ? 'Пополнить через Cryptomus' : 'Отправить запрос'
-      submitBtn.className = 'wallet-btn' + (key === 'crypto' ? '' : ' wallet-btn-secondary')
+      submitBtn.className = 'wallet-btn wallet-btn-secondary'
       conversionHint.style.display = 'none'
       chips.querySelectorAll('[data-quick]').forEach(b => {
         b.onclick = () => { balAmount.value = b.dataset.quick; balAmount.focus(); updateConversion(b.dataset.quick) }

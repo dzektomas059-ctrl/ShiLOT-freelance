@@ -1492,7 +1492,7 @@ html{scroll-behavior:smooth}
 
 /* Tab bar - segmented control */
 .wallet-tabs{display:flex;gap:0;margin:0 0 20px;background:var(--t-surface,#161618);border-radius:14px;padding:4px;position:relative}
-.wallet-tab{flex:1;padding:10px 8px;border:none;border-radius:10px;background:transparent;color:var(--t-muted,#6B7280);font-size:13px;font-weight:500;cursor:pointer;transition:all .25s cubic-bezier(.16,1,.3,1);position:relative;z-index:1}
+.wallet-tab{flex:1 1 0%;padding:10px 8px;border:none;border-radius:10px;background:transparent;color:var(--t-muted,#6B7280);font-size:13px;font-weight:500;cursor:pointer;transition:all .25s cubic-bezier(.16,1,.3,1);position:relative;z-index:1}
 .wallet-tab:hover{color:var(--t-text,#1f2937)}
 .wallet-tab.active{background:var(--t-surface-2,#fff);color:var(--t-text,#1f2937);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .wallet-tab.active::after{content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:28px;height:2px;border-radius:2px;background:var(--green,#1DBF73)}
@@ -1523,8 +1523,8 @@ html{scroll-behavior:smooth}
 .wallet-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(29,191,115,.3)}
 .wallet-btn:active{transform:scale(.98);box-shadow:0 2px 8px rgba(29,191,115,.2)}
 .wallet-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
-.wallet-btn-secondary{background:var(--t-text,#1f2937);color:var(--t-bg,#fff);border:none}
-.wallet-btn-secondary:hover{background:var(--t-text,#1f2937);box-shadow:0 4px 16px rgba(0,0,0,.15);transform:translateY(-1px)}
+.wallet-btn-secondary{background:#fff;color:#1f2937;border:none}
+.wallet-btn-secondary:hover{background:#f3f4f6;box-shadow:0 4px 16px rgba(0,0,0,.1);transform:translateY(-1px)}
 .wallet-btn-secondary:active{transform:scale(.98)}
 
 /* Status / waiting state */
