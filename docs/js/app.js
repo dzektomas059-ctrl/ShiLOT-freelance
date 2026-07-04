@@ -379,15 +379,21 @@ function showDepositModal(tab){
             : [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
         </div>
         <button class="wallet-btn wallet-btn-secondary" type="submit" data-mode="${activeTab === 'crypto' ? 'crypto' : 'withdraw'}" id="walletSubmit">
-          ${activeTab === 'crypto' ? 'Пополнить через Cryptomus' : 'Отправить запрос'}
+          ${activeTab === 'crypto' ? 'Пополнить' : 'Отправить запрос'}
         </button>
         ${activeTab === 'withdraw' ? '<p style="margin:12px 0 0;font-size:12px;color:var(--gray);text-align:center;line-height:1.5">🕐 Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.</p>' : ''}
       </div>
     </form>
-    <div class="wallet-status" id="cryptoStatus">
-      <div class="icon">⏳</div>
-      <p>Ожидание оплаты…</p>
-      <div class="small">После оплаты страница обновится автоматически</div>
+    <div class="wallet-status" id="cryptoStatus" style="display:none">
+      <div id="pgQrWrap" style="text-align:center;margin:16px 0">
+        <img id="pgQr" src="" alt="QR" style="width:180px;height:180px;border-radius:12px;display:none">
+      </div>
+      <p id="pgAddressLabel" style="font-size:13px;color:var(--gray);margin-bottom:4px">Отправьте USDC на этот адрес (Polygon):</p>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+        <input class="input" id="pgAddress" readonly style="flex:1;font-family:monospace;font-size:13px;background:var(--bg2);cursor:text;user-select:all">
+        <button class="wallet-chip" id="pgCopyBtn" type="button" title="Копировать">📋</button>
+      </div>
+      <p style="font-size:12px;color:var(--gray);text-align:center;line-height:1.5">💡 После отправки средства поступят на баланс автоматически в течение нескольких минут.</p>
     </div>
   `, 'wallet-modal')
   $('#modalRoot [data-close]').onclick = closeModal;
@@ -398,7 +404,6 @@ function showDepositModal(tab){
   const conversionHint = $('#conversionHint')
   const chips = $('#balChips')
   const submitBtn = $('#walletSubmit')
-  let pollTimer = null
 
   function updateConversion(val){
     const n = Number(val) || 0
@@ -435,7 +440,7 @@ function showDepositModal(tab){
         ? [10,25,50,100].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${v} USD</button>`).join('')
         : [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
       submitBtn.dataset.mode = key === 'crypto' ? 'crypto' : 'withdraw'
-      submitBtn.textContent = key === 'crypto' ? 'Пополнить через Cryptomus' : 'Отправить запрос'
+      submitBtn.textContent = key === 'crypto' ? 'Пополнить' : 'Отправить запрос'
       submitBtn.className = 'wallet-btn wallet-btn-secondary'
       conversionHint.style.display = 'none'
       chips.querySelectorAll('[data-quick]').forEach(b => {
@@ -466,7 +471,6 @@ function showDepositModal(tab){
     btn.onclick = () => {
       $$('.wallet-tab').forEach(b => b.classList.remove('active'))
       btn.classList.add('active')
-      if (pollTimer){ clearInterval(pollTimer); pollTimer = null }
       cryptoStatus.style.display = 'none'
       section.style.display = 'block'
       switchTab(btn.dataset.tab)
@@ -486,24 +490,24 @@ function showDepositModal(tab){
     if (m === 'withdraw' && amount > Number(me.balance||0)){ return setErr(form,'amount','Недостаточно средств') }
     const old = submitBtn.textContent
     submitBtn.disabled = true
-    if (m === 'crypto'){ section.style.display = 'none'; cryptoStatus.style.display = 'block' }
+      if (m === 'crypto'){ section.style.display = 'none'; cryptoStatus.style.display = 'block' }
     try {
       if (m === 'crypto'){
-        const result = await App.createCryptomusPayment(amount)
-        window.open(result.payment_url, '_blank')
-        pollTimer = setInterval(async () => {
-          try {
-            const pm = await App.checkCryptomusPaymentStatus(result.id)
-            if (pm.status === 'paid'){
-              clearInterval(pollTimer); pollTimer = null
-              me.balance = (me.balance||0) + pm.amount
-              upsertById(App.state.users, {...me})
-              closeModal()
-              updateBalanceWidget()
-              toast('Баланс пополнен через Cryptomus!','success')
-            }
-          } catch(_){}
-        }, 5000)
+        const { data, error } = await sb.functions.invoke('paygate-create-payment', { body: { amount } })
+        if (error || !data) throw new Error((error && error.message) || 'Ошибка создания платежа')
+        const pgQr = document.getElementById('pgQr')
+        const pgAddress = document.getElementById('pgAddress')
+        const pgCopyBtn = document.getElementById('pgCopyBtn')
+        if (data.qr_code || data.qr_image){
+          pgQr.src = data.qr_image || data.qr_code; pgQr.style.display = 'inline'
+        }
+        pgAddress.value = data.payin_address || '—'
+        pgCopyBtn.onclick = () => {
+          navigator.clipboard.writeText(pgAddress.value).then(() => {
+            pgCopyBtn.textContent = '✅'
+            setTimeout(() => { pgCopyBtn.textContent = '📋' }, 2000)
+          }).catch(() => {})
+        }
       } else {
         const wa = form.wallet_address ? form.wallet_address.value.trim() : ''
         if (!wa){ submitBtn.disabled = false; submitBtn.textContent = old; return setErr(form,'wallet_address','Укажите адрес кошелька USDC (Polygon)') }
@@ -513,7 +517,7 @@ function showDepositModal(tab){
         toast(`Запрос на вывод ${fmtAmount(amount)} ₽ отправлен. Статус: ожидает подтверждения.`,'success')
       }
     } catch(err){
-      if (m === 'crypto'){ form.style.display = 'block'; cryptoStatus.style.display = 'none' }
+      section.style.display = 'block'; cryptoStatus.style.display = 'none'
       setErr(form,'amount', (err && err.message) || 'Ошибка операции')
       submitBtn.disabled = false; submitBtn.textContent = old
     }

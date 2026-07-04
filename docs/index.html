@@ -1533,6 +1533,14 @@ html{scroll-behavior:smooth}
 .wallet-status p{font-size:14px;color:var(--t-muted,#6B7280);margin:0}
 .wallet-status .small{font-size:12px;opacity:.6;margin-top:4px}
 
+/* PayGate payment display */
+.wallet-status #pgQrWrap{text-align:center;margin:0 0 16px}
+.wallet-status #pgQr{border-radius:12px;background:var(--t-surface-2,#fff);padding:8px;max-width:180px}
+.wallet-status #pgAddressLabel{font-size:12px;color:var(--t-muted,#6B7280);margin:0 0 6px}
+.wallet-status #pgAddress{flex:1;font-family:monospace;font-size:12px;background:var(--t-surface-2,#f3f4f6);color:var(--t-text,#1f2937);border:1px solid var(--t-line,#d1d5db);border-radius:8px;padding:8px 10px;cursor:text;user-select:all}
+.wallet-status #pgCopyBtn{padding:8px 12px;border:1.5px solid var(--t-line,#d1d5db);border-radius:8px;background:transparent;color:var(--t-muted,#6B7280);font-size:16px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.wallet-status #pgCopyBtn:hover{border-color:var(--green,#1DBF73);color:var(--green,#1DBF73);background:rgba(29,191,115,.08)}
+
 /* Responsive */
 @media (max-width:500px){
   .wallet-modal .modal{padding:20px;border-radius:16px}

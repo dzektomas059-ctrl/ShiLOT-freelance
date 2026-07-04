@@ -36,10 +36,9 @@ serve(async (req) => {
       })
     }
 
-    // Find our payment record by payin_address
     const { data: payment, error: lookupError } = await supabase
       .from("paygate_payments")
-      .select("id, order_id, user_id, amount, status, payin_address")
+      .select("id, order_id, user_id, amount, status, payin_address, type")
       .eq("payin_address", address_in)
       .maybeSingle()
 
@@ -55,7 +54,6 @@ serve(async (req) => {
       })
     }
 
-    // Verify sufficient confirmations
     const minConfirmations = 1
     const confCount = Number(confirmations || 0)
     if (confCount < minConfirmations) {
@@ -64,7 +62,6 @@ serve(async (req) => {
       })
     }
 
-    // Update payment as paid
     const now = new Date().toISOString()
     await supabase
       .from("paygate_payments")
@@ -75,7 +72,29 @@ serve(async (req) => {
       })
       .eq("id", payment.id)
 
-    // Update order status to paid_escrow
+    const paidAmount = Number(payment.amount)
+
+    if (payment.type === "deposit") {
+      // Credit user's balance
+      await supabase
+        .from("profiles")
+        .update({ balance: supabase.rpc("increment_balance", { p_amount: paidAmount }) })
+        .eq("id", payment.user_id)
+
+      await supabase.from("notifications").insert({
+        user_id: payment.user_id,
+        type: "system",
+        title: "Баланс пополнен",
+        body: `Ваш баланс пополнен на $${paidAmount} USDC через PayGate.`,
+        link: "#me",
+      })
+
+      return new Response(JSON.stringify({ received: true }), {
+        status: 200, headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    // Order payment
     const { data: order } = await supabase
       .from("orders")
       .select("id, price, client_id, freelancer_id, title")
@@ -83,7 +102,6 @@ serve(async (req) => {
       .single()
 
     if (order) {
-      // Update order: mark as paid_escrow and set escrow_amount
       await supabase
         .from("orders")
         .update({
@@ -94,7 +112,6 @@ serve(async (req) => {
         })
         .eq("id", order.id)
 
-      // Notify freelancer
       await supabase.from("notifications").insert({
         user_id: order.freelancer_id,
         type: "order",
@@ -104,7 +121,6 @@ serve(async (req) => {
         link: "#me?tab=orders",
       })
 
-      // Notify client
       await supabase.from("notifications").insert({
         user_id: order.client_id,
         type: "order",
