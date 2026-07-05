@@ -433,7 +433,12 @@ function showDepositModal(tab){
       if (title) title.textContent = isWd ? 'Вывод средств' : 'Пополнение баланса'
       const walletRow = $('#withdrawWalletRow')
       if (walletRow) walletRow.style.display = isWd ? 'block' : 'none'
-      if (form.wallet_address) form.wallet_address.value = ''
+      if (form.wallet_address){
+        form.wallet_address.value = ''
+        const errDiv = form.querySelector('[data-err="wallet_address"]')
+        if (errDiv) errDiv.textContent = ''
+        submitBtn.disabled = false
+      }
       const label = document.getElementById('balAmountLabel')
       label.textContent = key === 'crypto' ? 'Сумма, USD' : 'Сумма, ₽'
       balAmount.placeholder = key === 'crypto' ? '10' : '1000'
@@ -481,6 +486,24 @@ function showDepositModal(tab){
   })
 
   balAmount.addEventListener('input', function(){ updateConversion(this.value) })
+
+  const WALLET_RE = /^0x[a-fA-F0-9]{40}$/
+  function validateWalletAddress(){
+    const errDiv = form.querySelector('[data-err="wallet_address"]')
+    const wa = form.wallet_address ? form.wallet_address.value.trim() : ''
+    if (!wa || !submitBtn.dataset.mode || submitBtn.dataset.mode !== 'withdraw'){ return }
+    if (!WALLET_RE.test(wa)){
+      errDiv.textContent = 'Введите корректный адрес кошелька Polygon (начинается с 0x и содержит 42 символа)'
+      submitBtn.disabled = true
+    } else {
+      errDiv.textContent = ''
+      submitBtn.disabled = false
+    }
+  }
+  if (form.wallet_address){
+    form.wallet_address.addEventListener('input', validateWalletAddress)
+  }
+
   bindChipQuickClicks()
 
   async function loadRecentOps(){
@@ -543,6 +566,7 @@ function showDepositModal(tab){
       } else {
         const wa = form.wallet_address ? form.wallet_address.value.trim() : ''
         if (!wa){ submitBtn.disabled = false; submitBtn.textContent = old; return setErr(form,'wallet_address','Укажите адрес кошелька USDC (Polygon)') }
+        if (!WALLET_RE.test(wa)){ submitBtn.disabled = false; submitBtn.textContent = old; return setErr(form,'wallet_address','Введите корректный адрес кошелька Polygon (начинается с 0x и содержит 42 символа)') }
         const result = await App.requestWithdrawal(amount, wa)
         closeModal()
         updateBalanceWidget()

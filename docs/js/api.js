@@ -1160,6 +1160,7 @@ export const App = {
     if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
     if (n > Number(me.balance||0)) throw new Error('Недостаточно средств на балансе')
     if (!walletAddress || !walletAddress.trim()) throw new Error('Укажите адрес кошелька USDC (Polygon)')
+    if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress.trim())) throw new Error('Введите корректный адрес кошелька Polygon (начинается с 0x и содержит 42 символа)')
     const { data, error } = await sb.rpc('request_withdrawal', {
       p_amount: n, p_wallet_address: walletAddress.trim(),
     })

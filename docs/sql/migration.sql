@@ -198,6 +198,7 @@ BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'Not authenticated'; END IF;
   IF p_amount <= 0 THEN RAISE EXCEPTION 'Amount must be positive'; END IF;
   IF p_wallet_address IS NULL OR p_wallet_address = '' THEN RAISE EXCEPTION 'Wallet address is required'; END IF;
+  IF p_wallet_address !~ '^0x[a-fA-F0-9]{40}$' THEN RAISE EXCEPTION 'Invalid Polygon wallet address format (must start with 0x and be 42 characters)'; END IF;
   SELECT balance INTO v_balance FROM profiles WHERE id = v_user_id;
   IF v_balance < p_amount THEN RAISE EXCEPTION 'Insufficient balance'; END IF;
   UPDATE profiles SET balance = balance - p_amount WHERE id = v_user_id AND balance >= p_amount;
