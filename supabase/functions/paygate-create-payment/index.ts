@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { corsHeaders, handleCors } from "../_shared/cors.ts"
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
@@ -12,9 +13,12 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
 }
 
 serve(async (req) => {
+  const corsRes = handleCors(req)
+  if (corsRes) return corsRes
+
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { "Content-Type": "application/json" },
+      status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
     })
   }
 
@@ -29,7 +33,7 @@ serve(async (req) => {
     )
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { "Content-Type": "application/json" },
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
     }
 
@@ -45,19 +49,19 @@ serve(async (req) => {
 
       if (orderError || !order) {
         return new Response(JSON.stringify({ error: "Order not found" }), {
-          status: 404, headers: { "Content-Type": "application/json" },
+          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
       }
 
       if (order.client_id !== user.id) {
         return new Response(JSON.stringify({ error: "Only the client can pay" }), {
-          status: 403, headers: { "Content-Type": "application/json" },
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
       }
 
       if (order.status !== "created" && order.status !== "pending_payment") {
         return new Response(JSON.stringify({ error: "Order already paid" }), {
-          status: 400, headers: { "Content-Type": "application/json" },
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
       }
 
@@ -68,14 +72,14 @@ serve(async (req) => {
         return new Response(JSON.stringify({
           error: `Minimum amount is ${minimum} USDC`,
           minimum,
-        }), { status: 400, headers: { "Content-Type": "application/json" } })
+        }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } })
       }
 
       const convRes = await fetch(`${PAYGATE_API}/convert.php?value=${order.price}&from=usd`)
       const convData = await convRes.json()
       if (!convData?.value_coin) {
         return new Response(JSON.stringify({ error: "Currency conversion failed" }), {
-          status: 502, headers: { "Content-Type": "application/json" },
+          status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
       }
       const refTotal = Number(convData.value_coin)
@@ -87,7 +91,7 @@ serve(async (req) => {
 
       if (insertError || !payment) {
         return new Response(JSON.stringify({ error: "Failed to create payment record" }), {
-          status: 500, headers: { "Content-Type": "application/json" },
+          status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
       }
 
@@ -100,7 +104,7 @@ serve(async (req) => {
       if (!walletData?.address_in) {
         await supabase.from("paygate_payments").update({ status: "failed" }).eq("id", payment.id)
         return new Response(JSON.stringify({ error: walletData?.error || "PayGate wallet generation failed" }), {
-          status: 502, headers: { "Content-Type": "application/json" },
+          status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
       }
 
@@ -120,20 +124,20 @@ serve(async (req) => {
         id: payment.id, payin_address: walletData.address_in,
         qr_code: qrData?.qr_code || "", amount_usd: order.price,
         amount_coin: refTotal, coin: "USDC", network: "Polygon", expires_in: 360,
-      }), { status: 200, headers: { "Content-Type": "application/json" } })
+      }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } })
     }
 
     // ---------- Balance deposit ----------
     const depositAmount = Number(amount)
     if (!Number.isFinite(depositAmount) || depositAmount <= 0) {
       return new Response(JSON.stringify({ error: "Invalid amount" }), {
-        status: 400, headers: { "Content-Type": "application/json" },
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
     }
 
     if (depositAmount < 1 || depositAmount > 100000) {
       return new Response(JSON.stringify({ error: "Amount must be between 1 and 100000 USD" }), {
-        status: 400, headers: { "Content-Type": "application/json" },
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
     }
 
@@ -141,7 +145,7 @@ serve(async (req) => {
     const convData = await convRes.json()
     if (!convData?.value_coin) {
       return new Response(JSON.stringify({ error: "Currency conversion failed" }), {
-        status: 502, headers: { "Content-Type": "application/json" },
+        status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
     }
     const refTotal = Number(convData.value_coin)
@@ -153,7 +157,7 @@ serve(async (req) => {
 
     if (insertError || !payment) {
       return new Response(JSON.stringify({ error: "Failed to create payment record" }), {
-        status: 500, headers: { "Content-Type": "application/json" },
+        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
     }
 
@@ -166,7 +170,7 @@ serve(async (req) => {
     if (!walletData?.address_in) {
       await supabase.from("paygate_payments").update({ status: "failed" }).eq("id", payment.id)
       return new Response(JSON.stringify({ error: walletData?.error || "PayGate wallet generation failed" }), {
-        status: 502, headers: { "Content-Type": "application/json" },
+        status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
     }
 
@@ -182,11 +186,11 @@ serve(async (req) => {
       id: payment.id, payin_address: walletData.address_in,
       qr_code: qrData?.qr_code || "", amount_usd: depositAmount,
       amount_coin: refTotal, coin: "USDC", network: "Polygon", expires_in: 360,
-    }), { status: 200, headers: { "Content-Type": "application/json" } })
+    }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } })
 
   } catch (err) {
     return new Response(JSON.stringify({ error: err.message }), {
-      status: 500, headers: { "Content-Type": "application/json" },
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     })
   }
 })

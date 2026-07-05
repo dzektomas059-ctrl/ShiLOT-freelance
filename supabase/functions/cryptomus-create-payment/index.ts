@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { corsHeaders, handleCors } from "../_shared/cors.ts"
 
 const CRYPTOMUS_API_URL = "https://api.cryptomus.com/v1/payment"
 const CRYPTOMUS_MERCHANT_ID = Deno.env.get("CRYPTOMUS_MERCHANT_ID")
@@ -25,9 +26,12 @@ function createSignature(body: Record<string, unknown>): string {
 }
 
 serve(async (req) => {
+  const corsRes = handleCors(req)
+  if (corsRes) return corsRes
+
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { "Content-Type": "application/json" },
+      status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
     })
   }
 
@@ -43,7 +47,7 @@ serve(async (req) => {
 
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { "Content-Type": "application/json" },
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
     }
 
@@ -52,7 +56,7 @@ serve(async (req) => {
     if (!amount || amount < 1 || amount > 100000) {
       return new Response(
         JSON.stringify({ error: "Amount must be between 1 and 100000 USD" }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       )
     }
 
@@ -70,7 +74,7 @@ serve(async (req) => {
     if (insertError || !payment) {
       return new Response(
         JSON.stringify({ error: "Failed to create payment record" }),
-        { status: 500, headers: { "Content-Type": "application/json" } }
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       )
     }
 
@@ -106,7 +110,7 @@ serve(async (req) => {
 
       return new Response(
         JSON.stringify({ error: cryptomusData.message || "Cryptomus API error" }),
-        { status: 502, headers: { "Content-Type": "application/json" } }
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       )
     }
 
@@ -128,12 +132,12 @@ serve(async (req) => {
         cryptomus_uuid: result.uuid,
         amount: amount,
       }),
-      { status: 200, headers: { "Content-Type": "application/json" } }
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     )
   } catch (err) {
     return new Response(
       JSON.stringify({ error: err.message }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     )
   }
 })

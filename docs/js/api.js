@@ -1415,6 +1415,17 @@ export const App = {
       createdAt: w.created_at ? Date.parse(w.created_at) : 0,
     }))
   },
+  async getMyDeposits(){
+    const me = this.me(); if (!me) return []
+    const { data } = await sb.from('paygate_payments').select('*')
+      .eq('user_id', me.id).eq('type', 'deposit').order('created_at', { ascending: false })
+    return (data||[]).map(d => ({
+      id:d.id, userId:d.user_id, amount:d.amount,
+      status:d.status||'pending',
+      createdAt: d.created_at ? Date.parse(d.created_at) : 0,
+      paidAt: d.paid_at ? Date.parse(d.paid_at) : 0,
+    }))
+  },
   async getWithdrawals(){
     if (!this.isAdmin()) return []
     const { data } = await sb.from('withdrawals').select('*').order('created_at', { ascending: false })

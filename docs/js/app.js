@@ -384,6 +384,7 @@ function showDepositModal(tab){
         ${activeTab === 'withdraw' ? '<p style="margin:12px 0 0;font-size:12px;color:var(--gray);text-align:center;line-height:1.5">🕐 Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.</p>' : ''}
       </div>
     </form>
+    <div class="wallet-recent" id="walletRecent" style="margin-top:16px"></div>
     <div class="wallet-status" id="cryptoStatus" style="display:none">
       <div id="pgQrWrap" style="text-align:center;margin:16px 0">
         <img id="pgQr" src="" alt="QR" style="width:180px;height:180px;border-radius:12px;display:none">
@@ -458,6 +459,7 @@ function showDepositModal(tab){
       }
       section.style.opacity = '1'
       section.style.transform = 'translateY(0)'
+      loadRecentOps()
     }, 150)
   }
 
@@ -479,6 +481,35 @@ function showDepositModal(tab){
 
   balAmount.addEventListener('input', function(){ updateConversion(this.value) })
   bindChipQuickClicks()
+
+  async function loadRecentOps(){
+    const recentDiv = $('#walletRecent')
+    if (!recentDiv) return
+    try {
+      const [wds, dps] = await Promise.all([
+        App.getMyWithdrawals(),
+        App.getMyDeposits(),
+      ])
+      const isCrypto = Array.from(document.querySelectorAll('.wallet-tab.active')).some(b => b.dataset.tab === 'crypto')
+      const items = isCrypto ? dps.slice(0, 5) : wds.slice(0, 5)
+      if (!items.length){ recentDiv.innerHTML = ''; return }
+      const title = isCrypto ? 'Пополнения' : 'Выводы'
+      recentDiv.innerHTML = `<div class="wallet-recent-header" style="font-size:12px;font-weight:600;color:var(--t-muted,#6B7280);margin-bottom:8px">📋 Недавние ${title.toLowerCase()}</div>` +
+        items.map(t => {
+          const icon = isCrypto ? '↓' : '↑'
+          const color = isCrypto ? 'var(--green,#1DBF73)' : 'var(--gray,#6B7280)'
+          const sign = fmtMoney(t.amount)
+          const statusMap = { pending:'⏳', paid:'✅', completed:'✅', rejected:'❌', failed:'❌', expired:'⌛' }
+          return `<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--t-line,rgba(0,0,0,.06));font-size:12px">
+            <span style="color:${color}">${icon} ${sign}</span>
+            <span style="color:var(--t-muted,#6B7280);font-size:11px">${fmtDateTime(t.createdAt)}</span>
+            <span>${statusMap[t.status]||'—'}</span>
+          </div>`
+        }).join('') +
+        `<div style="text-align:center;margin-top:6px"><a href="#me?tab=transactions" data-link style="font-size:11px;color:var(--green,#1DBF73)">Смотреть всё →</a></div>`
+    } catch(_){ recentDiv.innerHTML = '' }
+  }
+  loadRecentOps()
 
   form.addEventListener('submit', async e => {
     e.preventDefault()
@@ -587,6 +618,47 @@ function applyBottomNav(){
 
 const debouncedRender = debounce(render, 300)
 
+function handleBookmarkClick(el){
+  const val = el.dataset.bookmark
+  if (!val) return
+  const idx = val.indexOf('|')
+  if (idx < 0) return
+  const type = val.slice(0, idx)
+  const id = val.slice(idx + 1)
+  if (!requireAuth()) return
+  ;(async () => {
+    const wasOn = el.classList.contains('on')
+    el.classList.toggle('on')
+    el.textContent = wasOn ? '☆' : '★'
+    el.title = wasOn ? 'В избранное' : 'В избранном'
+    try {
+      const nowOn = await App.toggleBookmark(type, id)
+      if (nowOn === wasOn){
+        el.classList.toggle('on')
+        el.textContent = nowOn ? '☆' : '★'
+        el.title = nowOn ? 'В избранное' : 'В избранном'
+      }
+      toast(nowOn ? 'Добавлено в избранное' : 'Удалено из избранного', 'success')
+      if ($('#app')?.querySelector('.page-title h1')?.textContent === 'Избранное' && !nowOn){
+        const listCard = el.closest('[data-task], [data-service], .card.flat')
+        if (listCard) listCard.remove()
+        const remaining = $('#app')?.querySelectorAll('[data-task], [data-service], .card.flat')?.length
+        if (!remaining && $('#app')){
+          const cont = $('#app')?.querySelector('.container')
+          if (cont) cont.innerHTML = `<div class="page-title"><h1>Избранное</h1></div>${emptyState('У вас пока нет избранных записей. Нажимайте ☆ на заданиях, услугах и профилях, чтобы добавить их сюда.')}`
+        }
+      }
+    } catch(err){
+      el.classList.toggle('on')
+      el.textContent = wasOn ? '★' : '☆'
+      el.title = wasOn ? 'В избранном' : 'В избранное'
+      toast(err.message || 'Ошибка', 'error')
+    }
+  })()
+}
+
+window.handleBookmarkClick = handleBookmarkClick
+
 window.App = App; window.sb = sb
 window.playNotificationSound = playNotificationSound
 window.claimQuestReward = claimQuestReward
@@ -661,6 +733,8 @@ document.addEventListener('click', e => {
   if (go){ e.preventDefault(); navigate(go.dataset.go); return }
   const respond = e.target.closest('[data-respond]')
   if (respond && !respond.disabled){ e.preventDefault(); e.stopPropagation(); if (!requireAuth()) return; openRespondForm(respond.dataset.respond); return }
+  const bookmark = e.target.closest('[data-bookmark]')
+  if (bookmark){ e.preventDefault(); e.stopPropagation(); handleBookmarkClick(bookmark); return }
 })
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(function(registrations) { for(let registration of registrations) registration.unregister() })

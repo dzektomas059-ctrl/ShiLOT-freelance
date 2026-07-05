@@ -787,7 +787,7 @@ export function viewMe(tabParam){
   const me = App.me();
   if (!me) return `<div class="container">${emptyState('Войдите, чтобы открыть личный кабинет','<button class="btn-primary" id="reqLogin">Войти</button>')}</div>`;
   const urlTab = typeof parseHash === 'function' ? parseHash().params.tab : null;
-  const tab = tabParam || urlTab || (me.role === 'freelancer' ? 'services' : 'orders');
+  const tab = (tabParam || urlTab || (me.role === 'freelancer' ? 'services' : 'orders')).replace('withdrawals', 'transactions');
   const m = App.metrics(me.id);
   const myOrders = App.state.orders.filter(o => o.clientId === me.id || o.freelancerId === me.id);
   const myServices = App.state.services.filter(s => s.freelancerId === me.id);
@@ -828,14 +828,14 @@ export function viewMe(tabParam){
         <button class="tab ${tab==='services'?'active':''}" data-tab="services">Мои услуги</button>
         <button class="tab ${tab==='tasks'?'active':''}" data-tab="tasks">Мои задания</button>
         <button class="tab ${tab==='responses'?'active':''}" data-tab="responses">Мои отклики</button>
-        <button class="tab ${tab==='withdrawals'?'active':''}" data-tab="withdrawals">Выводы</button>
+        <button class="tab ${tab==='transactions'?'active':''}" data-tab="transactions">Транзакции</button>
       </div>
       <div id="tabContent">
         ${tab==='orders'    ? meOrders(myOrders, me) : ''}
         ${tab==='services'  ? meServices(myServices, me) : ''}
         ${tab==='tasks'     ? meTasks(myTasks, me) : ''}
         ${tab==='responses' ? meResponses(myResponses, me) : ''}
-        ${tab==='withdrawals' ? '<div id="myWithdrawals"><div class="muted" style="text-align:center;padding:20px">Загрузка...</div></div>' : ''}
+        ${tab==='transactions' ? '<div id="myTransactions"><div class="muted" style="text-align:center;padding:20px">Загрузка...</div></div>' : ''}
       </div>
     </div>
   </div>`;
@@ -2672,22 +2672,83 @@ export function bindAfterRender(route, param, params){
         }
       }));
     })();
-    if (params.tab === 'withdrawals'){
+    if (params.tab === 'withdrawals' || params.tab === 'transactions'){
       (async function(){
-        var root = $('#myWithdrawals');
+        var root = $('#myTransactions');
         if (!root) return;
         try {
           var wds = await App.getMyWithdrawals();
-          root.innerHTML = wds.length ? wds.map(function(w){
-            var statusMap = { pending:'Ожидает', completed:'Выплачен', rejected:'Отклонён' };
-            var colorMap = { pending:'#fef3c7,#92400e', completed:'#d1fae5,#065f46', rejected:'#fee2e2,#991b1c' };
-            var [bg, fg] = (colorMap[w.status]||'#e6e9ee,#1f2937').split(',');
-            return '<div class="list-card"><div class="body"><div class="row" style="justify-content:space-between">'+
-              '<div><strong>'+fmtMoney(w.amount)+'</strong></div>'+
-              '<span class="card-badge" style="background:'+bg+';color:'+fg+'">'+(statusMap[w.status]||w.status)+'</span></div>'+
-              '<div class="meta" style="margin-top:4px"><span>'+fmtDateTime(w.createdAt)+'</span>'+
-              '<span class="muted small">'+esc(w.walletAddress)+'</span></div></div></div>';
-          }).join('') : emptyState('Нет запросов на вывод');
+          var dps = await App.getMyDeposits();
+
+          function txStatusBadge(status, type){
+            var map = {
+              pending:   { bg:'#fef3c7', fg:'#92400e', label:'Ожидает' },
+              paid:      { bg:'#d1fae5', fg:'#065f46', label:'Зачислено' },
+              completed: { bg:'#d1fae5', fg:'#065f46', label:'Выплачен' },
+              rejected:  { bg:'#fee2e2', fg:'#991b1c', label:'Отклонён' },
+              failed:    { bg:'#fee2e2', fg:'#991b1c', label:'Ошибка' },
+              expired:   { bg:'#e5e7eb', fg:'#374151', label:'Истёк' },
+            };
+            var m = map[status||'pending']||{ bg:'#e6e9ee', fg:'#1f2937', label:status };
+            return '<span class="status-badge" style="background:'+m.bg+';color:'+m.fg+';padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap">'+m.label+'</span>';
+          }
+
+          var allTx = [];
+          wds.forEach(function(w){ allTx.push({ type:'withdraw', amount:-w.amount, status:w.status, createdAt:w.createdAt, walletAddress:w.walletAddress, id:w.id }); });
+          dps.forEach(function(d){ allTx.push({ type:'deposit', amount:d.amount, status:d.status, createdAt:d.createdAt, id:d.id }); });
+          allTx.sort(function(a,b){ return b.createdAt - a.createdAt; });
+
+          var pendingTx = allTx.filter(function(t){ return t.status === 'pending'; });
+          var html = '';
+
+          if (pendingTx.length){
+            html += '<div class="card" style="border-left:3px solid #f5b700;background:rgba(245,183,0,.04);margin-bottom:16px">'+
+              '<h3 style="margin:0 0 10px;font-size:14px;font-weight:600;color:#92400e">📌 Активные заявки ('+pendingTx.length+')</h3>';
+            pendingTx.forEach(function(t){
+              var icon = t.type === 'deposit' ? '↓' : '↑';
+              var sign = t.amount > 0 ? '+'+fmtMoney(t.amount) : fmtMoney(Math.abs(t.amount));
+              html += '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--t-line,rgba(0,0,0,.06));font-size:13px">'+
+                '<span>'+icon+' '+sign+'</span><span>'+fmtDateTime(t.createdAt)+'</span><span>'+txStatusBadge(t.status)+'</span></div>';
+            });
+            html += '</div>';
+          }
+
+          html += '<div class="row" style="margin-bottom:12px;gap:6px" id="txFilters">'+
+            '<button type="button" class="chip active" data-tx-filter="all">Все</button>'+
+            '<button type="button" class="chip" data-tx-filter="deposit">Пополнения</button>'+
+            '<button type="button" class="chip" data-tx-filter="withdraw">Выводы</button>'+
+          '</div>';
+
+          if (!allTx.length){
+            html += emptyState('Здесь появится история пополнений и выводов');
+          } else {
+            html += '<div id="txList">'+allTx.map(function(t){
+              var icon = t.type === 'deposit' ? '↓' : '↑';
+              var color = t.type === 'deposit' ? 'var(--green,#1DBF73)' : 'var(--gray,#6B7280)';
+              var sign = t.amount > 0 ? '+'+fmtMoney(t.amount) : fmtMoney(Math.abs(t.amount));
+              var extra = t.walletAddress ? '<span class="muted small" style="margin-left:8px">'+esc(t.walletAddress.slice(0,10))+'…</span>' : '';
+              return '<div class="list-card tx-item" data-tx-type="'+t.type+'">'+
+                '<div class="body"><div class="row" style="justify-content:space-between">'+
+                '<div><strong style="color:'+color+'">'+icon+' '+sign+'</strong>'+extra+'</div>'+
+                txStatusBadge(t.status)+'</div>'+
+                '<div class="meta" style="margin-top:4px"><span>'+fmtDateTime(t.createdAt)+'</span></div></div></div>';
+            }).join('')+'</div>';
+          }
+
+          root.innerHTML = html;
+
+          // Filter chips
+          $$('#txFilters [data-tx-filter]').forEach(function(btn){
+            btn.onclick = function(){
+              $$('#txFilters [data-tx-filter]').forEach(function(b){ b.classList.remove('active'); });
+              btn.classList.add('active');
+              var filter = btn.dataset.txFilter;
+              $$('#txList .tx-item').forEach(function(el){
+                if (filter === 'all'){ el.style.display = ''; return; }
+                el.style.display = el.dataset.txType === filter ? '' : 'none';
+              });
+            };
+          });
         } catch(e){ root.innerHTML = emptyState('Ошибка загрузки: ' + esc(e.message)); }
       })();
     }
