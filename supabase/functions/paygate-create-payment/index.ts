@@ -32,6 +32,7 @@ serve(async (req) => {
       authHeader.replace("Bearer ", "")
     )
     if (authError || !user) {
+      console.error("paygate-create-payment: auth failed", authError)
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
@@ -48,6 +49,7 @@ serve(async (req) => {
         .single()
 
       if (orderError || !order) {
+        console.error("paygate-create-payment: order not found", orderError)
         return new Response(JSON.stringify({ error: "Order not found" }), {
           status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
@@ -59,7 +61,7 @@ serve(async (req) => {
         })
       }
 
-      if (order.status !== "created" && order.status !== "pending_payment") {
+      if (order.status !== "created") {
         return new Response(JSON.stringify({ error: "Order already paid" }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
@@ -78,6 +80,7 @@ serve(async (req) => {
       const convRes = await fetch(`${PAYGATE_API}/convert.php?value=${order.price}&from=usd`)
       const convData = await convRes.json()
       if (!convData?.value_coin) {
+        console.error("paygate-create-payment: conversion failed", convData)
         return new Response(JSON.stringify({ error: "Currency conversion failed" }), {
           status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
@@ -86,10 +89,11 @@ serve(async (req) => {
 
       const { data: payment, error: insertError } = await supabase
         .from("paygate_payments")
-        .insert({ order_id: order.id, user_id: user.id, amount: order.price, status: "pending" })
+        .insert({ order_id: order.id, user_id: user.id, amount: order.price, status: "pending", type: "order" })
         .select().single()
 
       if (insertError || !payment) {
+        console.error("paygate-create-payment: insert payment failed", insertError)
         return new Response(JSON.stringify({ error: "Failed to create payment record" }), {
           status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
@@ -103,6 +107,7 @@ serve(async (req) => {
 
       if (!walletData?.address_in) {
         await supabase.from("paygate_payments").update({ status: "failed" }).eq("id", payment.id)
+        console.error("paygate-create-payment: wallet generation failed", walletData)
         return new Response(JSON.stringify({ error: walletData?.error || "PayGate wallet generation failed" }), {
           status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
@@ -144,6 +149,7 @@ serve(async (req) => {
     const convRes = await fetch(`${PAYGATE_API}/convert.php?value=${depositAmount}&from=usd`)
     const convData = await convRes.json()
     if (!convData?.value_coin) {
+      console.error("paygate-create-payment: conversion failed", convData)
       return new Response(JSON.stringify({ error: "Currency conversion failed" }), {
         status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
@@ -156,6 +162,7 @@ serve(async (req) => {
       .select().single()
 
     if (insertError || !payment) {
+      console.error("paygate-create-payment: insert deposit failed", insertError)
       return new Response(JSON.stringify({ error: "Failed to create payment record" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
@@ -169,6 +176,7 @@ serve(async (req) => {
 
     if (!walletData?.address_in) {
       await supabase.from("paygate_payments").update({ status: "failed" }).eq("id", payment.id)
+      console.error("paygate-create-payment: wallet generation failed", walletData)
       return new Response(JSON.stringify({ error: walletData?.error || "PayGate wallet generation failed" }), {
         status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
@@ -189,7 +197,8 @@ serve(async (req) => {
     }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } })
 
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
+    console.error("paygate-create-payment: unhandled error", err instanceof Error ? err.stack : String(err))
+    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     })
   }
