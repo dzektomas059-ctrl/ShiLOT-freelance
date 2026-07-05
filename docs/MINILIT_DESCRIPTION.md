@@ -36,9 +36,9 @@ learn/
 │           └── deno.json
 ├── supabase/
 │   └── functions/
-│       ├── stripe-webhook/index.ts       # Stripe вебхук
-│       ├── confirm-payment/index.ts      # Подтверждение платежа
-│       └── create-payment-intent/index.ts # Создание платежа
+│       ├── paygate-create-payment/index.ts # PayGate: создание платежа
+│       ├── paygate-webhook/index.ts        # PayGate: вебхук
+│       └── _shared/cors.ts                # CORS helpers
 └── MINILIT_DESCRIPTION.md (this file)
 ```
 
@@ -396,7 +396,7 @@ tavern_proposals: id, project_id, freelancer_id, cover_letter, price, status
 1. **Service Worker удалён** (commit 14f681e) — были проблемы с кэшированием. PWA работает без SW.
 2. **Кодировка:** двойная перекодировка (UTF-8 → CP-1251 → UTF-8) исправлена в 6a7d7f9. BOM обязателен для GitHub Pages (2dba8f5).
 3. **Realtime + Polling:** сообщения получаются и через postgres_changes, и через polling каждые 3 секунды для надёжности.
-4. **Баланс:** в коммитах — Stripe интеграция (create-payment-intent, confirm-payment), на фронтенде — заглушка `showDepositModal`.
+4. **Баланс:** PayGate.to — единственный платёжный провайдер (USDC Polygon). Пополнение через крипто-таб в модалке `showDepositModal`.
 5. **Google OAuth:** после входа через Google пользователь должен выбрать роль (фрилансер/заказчик).
 6. **Rich-text описание:** для offer page — XSS-safe санитайзер (разрешены только div, p, br, b, strong, i, em, u, ul, ol, li, span).
 

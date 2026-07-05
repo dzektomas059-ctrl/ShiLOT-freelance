@@ -2252,10 +2252,11 @@ export async function openPaymentModal(orderId){
     paygateStartBtn.onclick = async function(){
       paygateStartBtn.disabled = true; paygateStartBtn.textContent = 'Создаём платёж…';
       try {
-        var pg = await App.initiatePayGatePayment(orderId);
-        paygatePaymentId = pg.id;
-        paygateWallet.textContent = pg.wallet_address;
-        if (pg.wallet_qr) paygateQr.innerHTML = '<img src="'+esc(pg.wallet_qr)+'" style="width:160px;height:160px;border-radius:8px" alt="QR">';
+        var { data, error } = await sb.functions.invoke('paygate-create-payment', { body: { order_id: orderId } });
+        if (error || !data) throw new Error((error && error.message) || 'Ошибка создания платежа');
+        paygatePaymentId = data.id;
+        paygateWallet.textContent = data.payin_address || '—';
+        if (data.qr_code) paygateQr.innerHTML = '<img src="'+esc(data.qr_code)+'" style="width:160px;height:160px;border-radius:8px" alt="QR">';
         paygateInfo.style.display = 'block';
         paygateStartBtn.textContent = '✅ Платёж создан';
         paygateCheckBtn.style.display = 'block';
@@ -2267,8 +2268,8 @@ export async function openPaymentModal(orderId){
       if (!paygatePaymentId){ toast('Сначала создайте платёж','error'); return; }
       paygateCheckBtn.disabled = true; paygateCheckBtn.textContent = 'Проверяем…';
       try {
-        var pm = await App.checkPayGatePaymentStatus(paygatePaymentId);
-        if (pm.status === 'paid'){
+        var { data: pm } = await sb.from('paygate_payments').select('id, status, amount').eq('id', paygatePaymentId).single();
+        if (pm && pm.status === 'paid'){
           closeModal(); toast('Оплата получена! Заказ в работе.','success'); render();
         } else {
           toast('Оплата ещё не получена. Отправьте USDC на указанный адрес.','info');

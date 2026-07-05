@@ -1880,35 +1880,4 @@ export const App = {
     const entries = await this.getTimeEntries(orderId)
     return entries.reduce((sum, e) => sum + (e.duration || 0), 0)
   },
-  async initiatePayGatePayment(orderId){
-    const o = this.order(orderId); if (!o) throw new Error('Заказ не найден')
-    const { data, error } = await sb.functions.invoke('paygate-create-payment', {
-      body: { orderId },
-    })
-    if (error) throw new Error(error.message || 'Ошибка создания платежа PayGate')
-    return data
-  },
-  async checkPayGatePaymentStatus(paymentId){
-    const { data, error } = await sb.from('paygate_payments')
-      .select('id, status, amount, wallet_address, wallet_qr')
-      .eq('id', paymentId)
-      .single()
-    if (error) throw new Error(error.message || 'Ошибка проверки статуса PayGate')
-    return data
-  },
-  async createCryptomusPayment(amount){
-    const { data, error } = await sb.functions.invoke('cryptomus-create-payment', {
-      body: { amount: Math.round(Number(amount)) },
-    })
-    if (error) throw new Error(error.message || 'Ошибка создания платежа')
-    return data
-  },
-  async checkCryptomusPaymentStatus(paymentId){
-    const { data, error } = await sb.from('cryptomus_payments')
-      .select('id, status, amount')
-      .eq('id', paymentId)
-      .single()
-    if (error) throw new Error(error.message || 'Ошибка проверки статуса')
-    return data
-  },
 }
