@@ -245,7 +245,7 @@ export function viewHome(){
     + '<div class="tavern-demo-inner"><div>'
     + '<h2 style="font-size:24px;margin:0 0 12px">⚡ Таверна проектов</h2>'
     + '<p style="opacity:.7;line-height:1.6">Продвинутая биржа с коннектами. Каждый фрилансер получает <strong>50 коннектов</strong> в месяц на отклики. Трать их с умом!</p>'
-    + (me && me.role==='freelancer' ? '<a class="btn-primary" href="#tavern" data-link style="margin-top:8px">Перейти в Таверну</a>' : '<a class="btn-outline" href="#register" data-link style="margin-top:8px">Присоединиться</a>')
+    + (me && me.role==='freelancer' ? '<a class="btn-primary" href="#tavern" data-link style="margin-top:8px">Перейти в Таверну</a>' : '<button class="btn-outline" onclick="showRegister()" style="margin-top:8px">Присоединиться</button>')
     + '</div><div class="connects-scale reveal fade-right">'
     + '<span class="cs-label">Твои коннекты</span>'
     + '<div class="cs-bar"><div class="cs-fill" style="width:'+connectsPct+'%"></div></div>'
@@ -2373,7 +2373,7 @@ export async function openChatWith(userId){
 
 /* ---------- bindAfterRender ---------- */
 export function bindAfterRender(route, param, params){
-  if (route === 'home'){
+  if (route === 'home' || route === 'register' || !document.querySelector('.landing-hero')){
     updateCategoryCounters();
     var join = $('#ctaJoin'); if (join) join.onclick = function(){ showRegister(); };
     if (!window._landingObs){

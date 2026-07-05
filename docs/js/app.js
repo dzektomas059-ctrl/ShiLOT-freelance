@@ -205,6 +205,7 @@ function render(){
       case 'mytasks':  html = App.me() ? viewMyTasks() : loginPrompt(); break
       case 'offer':    html = viewOffer(param); break
       case 'recovery': html = '<div class="container"><div class="card" style="text-align:center;padding:40px">Обработка ссылки восстановления…</div></div>'; break
+      case 'register': html = viewHome(); break
       case 'admin':    html = App.me() ? viewAdmin() : loginPrompt(); break
       case 'admin-jobs': html = App.me() ? viewAdminJobs() : loginPrompt(); break
       case 'admin-services': html = App.me() ? viewAdminServices() : loginPrompt(); break
@@ -214,7 +215,7 @@ function render(){
       case 'admin-withdrawals': html = App.me() ? viewAdminWithdrawals() : loginPrompt(); break
       default:
         if (INFO_PAGES[route]){ html = viewInfo(route) }
-        else { html = viewHome() }
+        else { navigate('home'); html = viewHome() }
     }
   } catch(e){
     html = `<div class="container"><div class="card">Ошибка: ${esc(e.message)}</div></div>`
