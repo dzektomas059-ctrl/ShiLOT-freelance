@@ -554,7 +554,9 @@ function showDepositModal(tab){
         const pgAddress = document.getElementById('pgAddress')
         const pgCopyBtn = document.getElementById('pgCopyBtn')
         if (data.qr_code || data.qr_image){
-          pgQr.src = data.qr_image || data.qr_code; pgQr.style.display = 'inline'
+          var raw = data.qr_image || data.qr_code;
+          pgQr.src = raw.indexOf('data:image') === 0 ? raw : 'data:image/png;base64,' + raw;
+          pgQr.style.display = 'inline'
         }
         pgAddress.value = data.payin_address || '—'
         pgCopyBtn.onclick = () => {

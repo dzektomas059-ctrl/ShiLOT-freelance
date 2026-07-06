@@ -2256,7 +2256,10 @@ export async function openPaymentModal(orderId){
         if (error || !data) throw new Error((error && error.message) || 'Ошибка создания платежа');
         paygatePaymentId = data.id;
         paygateWallet.textContent = data.payin_address || '—';
-        if (data.qr_code) paygateQr.innerHTML = '<img src="'+esc(data.qr_code)+'" style="width:160px;height:160px;border-radius:8px" alt="QR">';
+        if (data.qr_code) {
+          var qrSrc = data.qr_code.indexOf('data:image') === 0 ? data.qr_code : 'data:image/png;base64,' + data.qr_code;
+          paygateQr.innerHTML = '<img src="'+esc(qrSrc)+'" style="width:160px;height:160px;border-radius:8px" alt="QR">';
+        }
         paygateInfo.style.display = 'block';
         paygateStartBtn.textContent = '✅ Платёж создан';
         paygateCheckBtn.style.display = 'block';
