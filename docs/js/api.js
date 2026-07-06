@@ -521,6 +521,10 @@ export const App = {
     return null
   },
   async fetchAll(){
+    const me = this.me()
+    const notifPromise = me
+      ? sb.from('notifications').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(50)
+      : sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)
     const [p, j, s, a, o, c, m, r, pr, pf, nn, bk, tp] = await Promise.all([
       sb.from('public_profiles').select('*').range(0, 49),
       sb.from('jobs').select('*').order('created_at', { ascending: false }).range(0, 49),
@@ -532,7 +536,7 @@ export const App = {
       sb.from('reviews').select('*').order('created_at', { ascending: false }).limit(100),
       sb.from('proposals').select('*').order('created_at', { ascending: false }).range(0, 49),
       sb.from('portfolio').select('*').order('created_at', { ascending: false }).limit(100),
-      sb.from('notifications').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(50),
+      notifPromise,
       sb.from('bookmarks').select('*').limit(100),
       sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false }).limit(100),
     ])
