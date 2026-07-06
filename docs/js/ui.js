@@ -1674,7 +1674,8 @@ export function viewAdmin(){
 }
 export function viewAdminJobs(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
-  var items = [...App.state.tasks].sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+  var items = App.state.tasks.filter(function(t){ var s = t.moderationStatus || t.moderation_status; return s === 'pending'; }).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+  console.log('[viewAdminJobs] filtered items:', items.length, items);
   return '<div class="container"><div class="page-title"><h1>Модерация заданий</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
     (items.length ? items.map(function(t){
       var u = App.user(t.clientId);
@@ -1693,10 +1694,11 @@ export function viewAdminJobs(){
 
 export function viewAdminServices(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
-  var items = [...App.state.services].sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+  var items = App.state.services.filter(function(s){ var m = s.moderationStatus || s.moderation_status; return m === 'pending'; }).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+  console.log('[viewAdminServices] filtered items:', items.length, items);
   return '<div class="container"><div class="page-title"><h1>Модерация услуг</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
     (items.length ? items.map(function(s){
-      var f = App.user(s.userId);
+      var f = App.user(s.freelancerId);
       return '<div class="card flat" style="margin-bottom:10px;padding:14px"><div class="between" style="gap:12px;flex-wrap:wrap">'+
         '<div style="flex:1"><div style="font-weight:600">'+esc(s.title)+'</div>'+
         '<div class="small muted">'+esc(f?f.name:'—')+' · '+fmtDateTime(s.createdAt)+'</div>'+
