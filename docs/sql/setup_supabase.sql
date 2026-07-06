@@ -1001,3 +1001,235 @@ BEGIN
   RETURN jsonb_build_object('id', v_withdrawal_id, 'amount', p_amount, 'status', 'pending');
 END;
 $$;
+
+-- ============================================================
+-- 26. Security Hardening (Zero Trust) — полная защита RLS
+-- ============================================================
+
+-- 26a. Add username column to profiles
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'profiles' AND column_name = 'username'
+  ) THEN
+    ALTER TABLE profiles ADD COLUMN username text;
+  END IF;
+END $$;
+
+-- 26b. RLS for avatars bucket (was completely missing)
+DROP POLICY IF EXISTS "avatars: public read" ON storage.objects;
+CREATE POLICY "avatars: public read" ON storage.objects
+  FOR SELECT USING (bucket_id = 'avatars');
+
+DROP POLICY IF EXISTS "avatars: auth insert own" ON storage.objects;
+CREATE POLICY "avatars: auth insert own" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'avatars' AND auth.uid() = owner);
+
+DROP POLICY IF EXISTS "avatars: auth update own" ON storage.objects;
+CREATE POLICY "avatars: auth update own" ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (bucket_id = 'avatars' AND auth.uid() = owner)
+  WITH CHECK (bucket_id = 'avatars' AND auth.uid() = owner);
+
+DROP POLICY IF EXISTS "avatars: auth delete own" ON storage.objects;
+CREATE POLICY "avatars: auth delete own" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (bucket_id = 'avatars' AND auth.uid() = owner);
+
+DROP POLICY IF EXISTS "avatars: admin delete" ON storage.objects;
+CREATE POLICY "avatars: admin delete" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (bucket_id = 'avatars' AND public.is_admin());
+
+-- 26c. Admin override for covers storage
+DROP POLICY IF EXISTS "covers: delete for owner" ON storage.objects;
+CREATE POLICY "covers: delete for owner" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (bucket_id = 'covers' AND (auth.uid() = owner OR public.is_admin()));
+
+DROP POLICY IF EXISTS "covers: update for owner" ON storage.objects;
+CREATE POLICY "covers: update for owner" ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (bucket_id = 'covers' AND (auth.uid() = owner OR public.is_admin()));
+
+-- 26d. Admin override for portfolio storage
+DROP POLICY IF EXISTS "portfolio images: update for owner" ON storage.objects;
+CREATE POLICY "portfolio images: update for owner" ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (bucket_id = 'portfolio' AND (auth.uid() = owner OR public.is_admin()));
+
+DROP POLICY IF EXISTS "portfolio images: delete for owner" ON storage.objects;
+CREATE POLICY "portfolio images: delete for owner" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (bucket_id = 'portfolio' AND (auth.uid() = owner OR public.is_admin()));
+
+-- 26e. Admin override for portfolio_videos storage
+DROP POLICY IF EXISTS "portfolio_videos: auth update own" ON storage.objects;
+CREATE POLICY "portfolio_videos: auth update own" ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (bucket_id = 'portfolio_videos' AND (auth.uid() = owner OR public.is_admin()));
+
+DROP POLICY IF EXISTS "portfolio_videos: auth delete own" ON storage.objects;
+CREATE POLICY "portfolio_videos: auth delete own" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (bucket_id = 'portfolio_videos' AND (auth.uid() = owner OR public.is_admin()));
+
+-- 26f. Fix paygate_payments update policy (was USING(true) WITH CHECK(true))
+DROP POLICY IF EXISTS "paygate_payments: update webhook" ON paygate_payments;
+CREATE POLICY "paygate_payments: update webhook" ON paygate_payments
+  FOR UPDATE TO authenticated
+  USING (
+    auth.uid() = user_id
+    OR auth.uid() IN (SELECT client_id FROM orders WHERE id = order_id)
+    OR auth.uid() IN (SELECT freelancer_id FROM orders WHERE id = order_id)
+    OR public.is_admin()
+  );
+
+-- 26g. Admin override for tables that were missing it
+DROP POLICY IF EXISTS "tavern_projects: admin update" ON tavern_projects;
+CREATE POLICY "tavern_projects: admin update" ON tavern_projects
+  FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "tavern_projects: admin delete" ON tavern_projects;
+CREATE POLICY "tavern_projects: admin delete" ON tavern_projects
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "tavern_proposals: admin read" ON tavern_proposals;
+CREATE POLICY "tavern_proposals: admin read" ON tavern_proposals
+  FOR SELECT TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "tavern_proposals: admin update" ON tavern_proposals;
+CREATE POLICY "tavern_proposals: admin update" ON tavern_proposals
+  FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "tavern_proposals: admin delete" ON tavern_proposals;
+CREATE POLICY "tavern_proposals: admin delete" ON tavern_proposals
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "notifications: admin read" ON notifications;
+CREATE POLICY "notifications: admin read" ON notifications
+  FOR SELECT TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "notifications: admin delete" ON notifications;
+CREATE POLICY "notifications: admin delete" ON notifications
+  FOR DELETE TO authenticated USING (auth.uid() = user_id OR public.is_admin());
+
+DROP POLICY IF EXISTS "portfolio: admin update" ON portfolio;
+CREATE POLICY "portfolio: admin update" ON portfolio
+  FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "portfolio: admin delete" ON portfolio;
+CREATE POLICY "portfolio: admin delete" ON portfolio
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "reviews: admin update" ON reviews;
+CREATE POLICY "reviews: admin update" ON reviews
+  FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "reviews: admin delete" ON reviews;
+CREATE POLICY "reviews: admin delete" ON reviews
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "bookmarks: admin read" ON bookmarks;
+CREATE POLICY "bookmarks: admin read" ON bookmarks
+  FOR SELECT TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "bookmarks: admin delete" ON bookmarks;
+CREATE POLICY "bookmarks: admin delete" ON bookmarks
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+-- 26h. Add missing DELETE policies
+DROP POLICY IF EXISTS "orders: admin delete" ON orders;
+CREATE POLICY "orders: admin delete" ON orders
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "messages: delete own" ON messages;
+CREATE POLICY "messages: delete own" ON messages
+  FOR DELETE TO authenticated USING (auth.uid() = sender_id OR public.is_admin());
+
+DROP POLICY IF EXISTS "applications: delete owner" ON applications;
+CREATE POLICY "applications: delete owner" ON applications
+  FOR DELETE TO authenticated USING (
+    auth.uid() = freelancer_id
+    OR auth.uid() IN (SELECT client_id FROM jobs WHERE id = job_id)
+    OR public.is_admin()
+  );
+
+DROP POLICY IF EXISTS "chats: admin delete" ON chats;
+CREATE POLICY "chats: admin delete" ON chats
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "proposals: admin delete" ON proposals;
+CREATE POLICY "proposals: admin delete" ON proposals
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "complaints: admin delete" ON complaints;
+CREATE POLICY "complaints: admin delete" ON complaints
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "withdrawals: admin delete" ON withdrawals;
+CREATE POLICY "withdrawals: admin delete" ON withdrawals
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+DROP POLICY IF EXISTS "profiles: admin delete" ON profiles;
+CREATE POLICY "profiles: admin delete" ON profiles
+  FOR DELETE TO authenticated USING (public.is_admin());
+
+-- 26i. Re-create own update profile with protection for all sensitive fields
+DROP POLICY IF EXISTS "own update profile" ON profiles;
+CREATE POLICY "own update profile" ON profiles
+  FOR UPDATE TO authenticated
+  USING (auth.uid() = id)
+  WITH CHECK (
+    auth.uid() = id
+    AND (is_admin is not distinct from (select is_admin from profiles where id = id))
+    AND (banned is not distinct from (select banned from profiles where id = id))
+    AND (balance is not distinct from (select balance from profiles where id = id))
+    AND (connects_remaining is not distinct from (select connects_remaining from profiles where id = id))
+  );
+
+-- 26j. Protect moderation_status in jobs/services from non-admin changes
+DROP POLICY IF EXISTS "own update job" ON jobs;
+CREATE POLICY "own update job" ON jobs
+  FOR UPDATE TO authenticated
+  USING (auth.uid() = client_id OR public.is_admin())
+  WITH CHECK (
+    CASE WHEN public.is_admin() THEN true
+    ELSE (
+      auth.uid() = client_id
+      AND (moderation_status is not distinct from (select moderation_status from jobs where id = id))
+    ) END
+  );
+
+DROP POLICY IF EXISTS "own update service" ON services;
+CREATE POLICY "own update service" ON services
+  FOR UPDATE TO authenticated
+  USING (auth.uid() = freelancer_id OR public.is_admin())
+  WITH CHECK (
+    CASE WHEN public.is_admin() THEN true
+    ELSE (
+      auth.uid() = freelancer_id
+      AND (moderation_status is not distinct from (select moderation_status from services where id = id))
+    ) END
+  );
+
+-- 26k. Strengthen INSERT policies — enforce auth.uid() match
+DROP POLICY IF EXISTS "own insert job" ON jobs;
+CREATE POLICY "own insert job" ON jobs
+  FOR INSERT TO authenticated
+  WITH CHECK (auth.uid() = client_id AND (moderation_status IS NULL OR moderation_status = 'approved'));
+
+DROP POLICY IF EXISTS "own insert service" ON services;
+CREATE POLICY "own insert service" ON services
+  FOR INSERT TO authenticated
+  WITH CHECK (auth.uid() = freelancer_id AND (moderation_status IS NULL OR moderation_status = 'approved'));
+
+DROP POLICY IF EXISTS "own insert order" ON orders;
+CREATE POLICY "own insert order" ON orders
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = client_id);
+
+DROP POLICY IF EXISTS "notifications: insert service" ON notifications;
+CREATE POLICY "notifications: insert service" ON notifications
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
