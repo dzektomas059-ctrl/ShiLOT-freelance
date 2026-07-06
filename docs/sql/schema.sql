@@ -15,6 +15,7 @@ create table profiles (
   id uuid references auth.users on delete cascade primary key,
   email text,
   name text,
+  username text,
   role text check (role in ('freelancer', 'client')),
   bio text,
   avatar_url text,
