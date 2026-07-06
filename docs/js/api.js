@@ -450,6 +450,7 @@ export const App = {
         try { if (sess?.access_token) sb.realtime.setAuth(sess.access_token) } catch(_){}
         if (newId !== this.state.session){
           this.state.session = newId
+          if (!newId){ try { localStorage.removeItem('minilit_profile_cache') } catch(_){} }
           await this.fetchAll()
           if (newId){
             await this.ensureProfile()
@@ -684,6 +685,7 @@ export const App = {
       for (const k of Object.keys(localStorage)){
         if (/^sb-.*-auth-token/.test(k) || k.startsWith('supabase.auth.')) localStorage.removeItem(k)
       }
+      localStorage.removeItem('minilit_profile_cache')
     } catch(_){}
     this.state.session = null
     this.state.proposals = []
