@@ -119,6 +119,11 @@ export const fromTavernProposal = p => p && ({
   status:p.status||'pending',
   createdAt: p.created_at ? Date.parse(p.created_at) : 0,
 })
+export const fromComplaint = c => c && ({
+  id:c.id, complainantId:c.complainant_id, targetType:c.target_type,
+  targetId:c.target_id, reason:c.reason, status:c.status||'pending',
+  createdAt: c.created_at ? Date.parse(c.created_at) : 0,
+})
 export function upsertById(arr, item){
   const i = arr.findIndex(x => x.id === item.id)
   if (i >= 0) arr[i] = item; else arr.unshift(item)
@@ -525,7 +530,11 @@ export const App = {
     const notifPromise = me
       ? sb.from('notifications').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(50)
       : sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)
-    const [p, j, s, a, o, c, m, r, pr, pf, nn, bk, tp] = await Promise.all([
+    const isAdmin = me && me.isAdmin
+    const complaintsPromise = isAdmin
+      ? sb.from('complaints').select('*')
+      : Promise.resolve({ data: [] })
+    const [p, j, s, a, o, cc, m, r, pr, pf, nn, bk, tp, complaints] = await Promise.all([
       sb.from('public_profiles').select('*').range(0, 49),
       sb.from('jobs').select('*').order('created_at', { ascending: false }).range(0, 49),
       sb.from('services').select('*').order('created_at', { ascending: false }).limit(100),
@@ -539,13 +548,14 @@ export const App = {
       notifPromise,
       sb.from('bookmarks').select('*').limit(100),
       sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false }).limit(100),
+      complaintsPromise,
     ])
     this.state.users    = (p.data||[]).map(fromProfile)
     this.state.tasks    = (j.data||[]).map(fromJob)
     this.state.services = (s.data||[]).map(fromService)
     this.state.responses= (a.data||[]).map(fromApplication)
     this.state.orders   = (o.data||[]).map(fromOrder)
-    this.state.chats    = (c.data||[]).map(fromChat)
+    this.state.chats    = (cc.data||[]).map(fromChat)
     this.state.messages = (m.data||[]).map(fromMessage)
     this.state.reviews  = (r.data||[]).map(fromReview)
     this.state.proposals= (pr.data||[]).map(fromProposal)
@@ -554,6 +564,7 @@ export const App = {
     this.state.notifUnread = this.state.notifications.filter(nt => !nt.read).length
     this.state.bookmarks = (bk?.data||[]).map(fromBookmark)
     this._tavernProjects = (tp?.data||[]).map(fromTavernProject)
+    this.state.complaints = (complaints?.data||[]).map(fromComplaint)
     if (pf.error) console.warn('portfolio table error:', pf.error.message)
   },
   async loadMore(table){
