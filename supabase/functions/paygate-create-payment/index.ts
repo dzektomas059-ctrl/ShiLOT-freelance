@@ -12,6 +12,37 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   throw new Error("Missing required environment variables")
 }
 
+async function generatePayGateWallet(amountUsd: number): Promise<{
+  refTotal: number
+  payinAddress: string
+  ipnToken: string
+  callbackUrl: string
+}> {
+  const convRes = await fetch(`${PAYGATE_API}/convert.php?value=${amountUsd}&from=usd`)
+  const convData = await convRes.json()
+  if (!convData?.value_coin) {
+    throw new Error("PAYGATE_CONVERSION_FAILED")
+  }
+  const refTotal = Number(convData.value_coin)
+
+  const callbackUrl = `${SITE_URL}/api/paygate-webhook`
+  const walletRes = await fetch(
+    `${PAYGATE_API}/wallet.php?address=${encodeURIComponent(PAYGATE_WALLET)}&callback=${encodeURIComponent(callbackUrl)}&value=${refTotal}`
+  )
+  const walletData = await walletRes.json()
+
+  if (!walletData?.address_in) {
+    throw new Error(walletData?.error || "PAYGATE_WALLET_FAILED")
+  }
+
+  return {
+    refTotal,
+    payinAddress: walletData.address_in,
+    ipnToken: walletData.ipn_token || "",
+    callbackUrl: walletData.callback_url || "",
+  }
+}
+
 serve(async (req) => {
   const corsRes = handleCors(req)
   if (corsRes) return corsRes
@@ -77,19 +108,36 @@ serve(async (req) => {
         }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } })
       }
 
-      const convRes = await fetch(`${PAYGATE_API}/convert.php?value=${order.price}&from=usd`)
-      const convData = await convRes.json()
-      if (!convData?.value_coin) {
-        console.error("paygate-create-payment: conversion failed", convData)
-        return new Response(JSON.stringify({ error: "Currency conversion failed" }), {
+      // Generate wallet BEFORE DB insert — fail early if PayGate is down
+      let wallet: { refTotal: number; payinAddress: string; ipnToken: string; callbackUrl: string }
+      try {
+        wallet = await generatePayGateWallet(order.price)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        if (message === "PAYGATE_CONVERSION_FAILED") {
+          return new Response(JSON.stringify({ error: "Currency conversion failed" }), {
+            status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          })
+        }
+        return new Response(JSON.stringify({ error: "PayGate wallet generation failed" }), {
           status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
         })
       }
-      const refTotal = Number(convData.value_coin)
 
       const { data: payment, error: insertError } = await supabase
         .from("paygate_payments")
-        .insert({ order_id: order.id, user_id: user.id, amount: order.price, status: "pending", type: "order" })
+        .insert({
+          order_id: order.id,
+          user_id: user.id,
+          amount: order.price,
+          status: "pending",
+          type: "order",
+          payin_address: wallet.payinAddress,
+          ipn_token: wallet.ipnToken,
+          callback_url: wallet.callbackUrl,
+          coin: "usdc",
+          network: "polygon",
+        })
         .select().single()
 
       if (insertError || !payment) {
@@ -99,36 +147,17 @@ serve(async (req) => {
         })
       }
 
-      const callbackUrl = `${SITE_URL}/api/paygate-webhook`
-      const walletRes = await fetch(
-        `${PAYGATE_API}/wallet.php?address=${encodeURIComponent(PAYGATE_WALLET)}&callback=${encodeURIComponent(callbackUrl)}&value=${refTotal}`
-      )
-      const walletData = await walletRes.json()
-
-      if (!walletData?.address_in) {
-        await supabase.from("paygate_payments").update({ status: "failed" }).eq("id", payment.id)
-        console.error("paygate-create-payment: wallet generation failed", walletData)
-        return new Response(JSON.stringify({ error: walletData?.error || "PayGate wallet generation failed" }), {
-          status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        })
-      }
-
-      const qrRes = await fetch(`${PAYGATE_API}/qrcode.php?address=${encodeURIComponent(walletData.address_in)}`)
+      const qrRes = await fetch(`${PAYGATE_API}/qrcode.php?address=${encodeURIComponent(wallet.payinAddress)}`)
       const qrData = await qrRes.json()
-
-      await supabase.from("paygate_payments").update({
-        payin_address: walletData.address_in, ipn_token: walletData.ipn_token || "",
-        callback_url: walletData.callback_url || "", coin: "usdc", network: "polygon",
-      }).eq("id", payment.id)
 
       await supabase.from("orders").update({
         payment_proof: `paygate:${payment.id}`, updated_at: new Date().toISOString(),
       }).eq("id", order.id)
 
       return new Response(JSON.stringify({
-        id: payment.id, payin_address: walletData.address_in,
+        id: payment.id, payin_address: wallet.payinAddress,
         qr_code: qrData?.qr_code || "", amount_usd: order.price,
-        amount_coin: refTotal, coin: "USDC", network: "Polygon", expires_in: 360,
+        amount_coin: wallet.refTotal, coin: "USDC", network: "Polygon", expires_in: 360,
       }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } })
     }
 
@@ -146,19 +175,35 @@ serve(async (req) => {
       })
     }
 
-    const convRes = await fetch(`${PAYGATE_API}/convert.php?value=${depositAmount}&from=usd`)
-    const convData = await convRes.json()
-    if (!convData?.value_coin) {
-      console.error("paygate-create-payment: conversion failed", convData)
-      return new Response(JSON.stringify({ error: "Currency conversion failed" }), {
+    // Generate wallet BEFORE DB insert — fail early if PayGate is down
+    let wallet: { refTotal: number; payinAddress: string; ipnToken: string; callbackUrl: string }
+    try {
+      wallet = await generatePayGateWallet(depositAmount)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      if (message === "PAYGATE_CONVERSION_FAILED") {
+        return new Response(JSON.stringify({ error: "Currency conversion failed" }), {
+          status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        })
+      }
+      return new Response(JSON.stringify({ error: "PayGate wallet generation failed" }), {
         status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
     }
-    const refTotal = Number(convData.value_coin)
 
     const { data: payment, error: insertError } = await supabase
       .from("paygate_payments")
-      .insert({ user_id: user.id, amount: depositAmount, status: "pending", type: "deposit" })
+      .insert({
+        user_id: user.id,
+        amount: depositAmount,
+        status: "pending",
+        type: "deposit",
+        payin_address: wallet.payinAddress,
+        ipn_token: wallet.ipnToken,
+        callback_url: wallet.callbackUrl,
+        coin: "usdc",
+        network: "polygon",
+      })
       .select().single()
 
     if (insertError || !payment) {
@@ -168,32 +213,13 @@ serve(async (req) => {
       })
     }
 
-    const callbackUrl = `${SITE_URL}/api/paygate-webhook`
-    const walletRes = await fetch(
-      `${PAYGATE_API}/wallet.php?address=${encodeURIComponent(PAYGATE_WALLET)}&callback=${encodeURIComponent(callbackUrl)}&value=${refTotal}`
-    )
-    const walletData = await walletRes.json()
-
-    if (!walletData?.address_in) {
-      await supabase.from("paygate_payments").update({ status: "failed" }).eq("id", payment.id)
-      console.error("paygate-create-payment: wallet generation failed", walletData)
-      return new Response(JSON.stringify({ error: walletData?.error || "PayGate wallet generation failed" }), {
-        status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      })
-    }
-
-    const qrRes = await fetch(`${PAYGATE_API}/qrcode.php?address=${encodeURIComponent(walletData.address_in)}`)
+    const qrRes = await fetch(`${PAYGATE_API}/qrcode.php?address=${encodeURIComponent(wallet.payinAddress)}`)
     const qrData = await qrRes.json()
 
-    await supabase.from("paygate_payments").update({
-      payin_address: walletData.address_in, ipn_token: walletData.ipn_token || "",
-      callback_url: walletData.callback_url || "", coin: "usdc", network: "polygon",
-    }).eq("id", payment.id)
-
     return new Response(JSON.stringify({
-      id: payment.id, payin_address: walletData.address_in,
+      id: payment.id, payin_address: wallet.payinAddress,
       qr_code: qrData?.qr_code || "", amount_usd: depositAmount,
-      amount_coin: refTotal, coin: "USDC", network: "Polygon", expires_in: 360,
+      amount_coin: wallet.refTotal, coin: "USDC", network: "Polygon", expires_in: 360,
     }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } })
 
   } catch (err) {
