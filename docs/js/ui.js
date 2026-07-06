@@ -688,8 +688,17 @@ export function viewOrders(query){
     (orders.length ? orders.map(function(o){ return orderCard(o); }).join('') : emptyState('Заказов пока нет'))+
     '</div></div></div>';
 }
+function _profileImgSrc(url){
+  if (!url) return ''
+  return 'src="'+esc(url)+'" onload="this.classList.add(\'loaded\')" onerror="this.classList.add(\'loaded\')"'
+}
 export function viewProfile(id){
-  const u = App.user(id); if (!u) return notFound('Пользователь не найден');
+  var cached = null; try { cached = App._restoreProfile ? App._restoreProfile() : null } catch(_){}
+  var u = App.user(id);
+  if (!u && cached && id === App.state.session) {
+    u = { id: App.state.session, name: cached.name, avatar: cached.avatar, cover_url: cached.cover_url, role: 'freelancer', bio: '', specialization: '', rating: 0, reviews_count: 0, orders_done: 0, orders_total: 0, lastSeen: 0, activity_status: 'free' };
+  }
+  if (!u) return notFound('Пользователь не найден');
   const me = App.me();
   if (me && me.id !== id && u.role === 'freelancer') incrementQuestProgress('viewProfiles');
   const own = me && me.id === id;
@@ -697,15 +706,17 @@ export function viewProfile(id){
   const services = App.state.services.filter(s => s.freelancerId === id);
   const reviews = App.reviewsFor(id);
   const portfolio = App.portfolioFor(id);
+  var avatarImg = u.avatar ? '<img '+_profileImgSrc(u.avatar)+' alt="'+esc(u.name)+'">' : '<span class="avi-initial">'+esc(initials(u.name))+'</span>';
+  var coverImg = u.cover_url ? '<img '+_profileImgSrc(u.cover_url)+' alt="Обложка">' : '';
   return `
   <div class="container">
     <div class="card" style="padding:0;overflow:hidden">
       <div class="profile-cover">
-        ${u.cover_url ? `<img src="${esc(u.cover_url)}" alt="Обложка">` : ''}
+        ${coverImg}
         ${own ? `<button class="cover-edit" id="uploadCover"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Изменить обложку</button>` : ''}
       </div>
       <div class="profile-header">
-        <div class="avatar-xl">${u.avatar ? `<img src="${esc(u.avatar)}" alt="${esc(u.name)}">` : `<span class="avi-initial">${esc(initials(u.name))}</span>`}</div>
+        <div class="avatar-xl">${avatarImg}</div>
         <div class="profile-info-block">
           <h1 class="profile-name">${esc(u.name)} <span class="profile-status-badge"><span class="status-indicator-dot ${u.activity_status === 'busy' ? 'status-busy' : u.activity_status === 'dota' ? 'status-dota' : 'status-free'}"></span><span class="status-text-label">${u.activity_status === 'busy' ? 'Занят работой' : u.activity_status === 'dota' ? 'В игре (Dota 2)' : 'Свободен для заказов'}</span></span></h1>
           <div class="profile-meta-main">
@@ -756,7 +767,7 @@ export function viewProfile(id){
         return `
         <div class="portfolio-item" data-portfolio="${p.id}" data-portfolio-uid="${id}">
           <div class="p-cover">
-            ${cover ? `<img src="${esc(cover)}" alt="${esc(p.title)}" loading="lazy">` : '<div style="height:180px;background:#e6e9ee;display:flex;align-items:center;justify-content:center;color:#9aa0a6">Нет изображения</div>'}
+            ${cover ? `<img src="${esc(cover)}" alt="${esc(p.title)}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">` : '<div style="height:180px;background:#181818;display:flex;align-items:center;justify-content:center;color:#666;border-radius:8px">Нет изображения</div>'}
             ${imgs.length > 1 ? `<span class="p-count">📷 ${imgs.length}</span>` : ''}
             ${more > 0 ? `<span class="p-add-more">+${more} ещё</span>` : ''}
           </div>
@@ -793,6 +804,7 @@ export function viewMe(tabParam){
   const myServices = App.state.services.filter(s => s.freelancerId === me.id);
   const myTasks = App.state.tasks.filter(t => t.clientId === me.id);
   const myResponses = App.state.responses.filter(r => r.freelancerId === me.id);
+  var pushSub = false; try { pushSub = !!localStorage.getItem('push_sub') } catch(_){}
   return `
   <div class="container">
     <div class="page-title">
@@ -809,18 +821,46 @@ export function viewMe(tabParam){
       <div class="tile"><div class="label">Средний рейтинг</div><div class="value">${m.ratingAvg||'—'} ★</div></div>
     </div>
     <div class="notif-settings-block">
-      <div class="notif-settings-title">⚠️ Настройки уведомлений</div>
-      <div class="notif-checkboxes">
-        <label><input type="checkbox" data-notif="orders" checked> Заказы</label>
-        <label><input type="checkbox" data-notif="responses" checked> Отклики</label>
-        <label><input type="checkbox" data-notif="messages" checked> Сообщения</label>
-        <label><input type="checkbox" data-notif="reviews" checked> Отзывы</label>
-        <label><input type="checkbox" data-notif="system" checked> Системные</label>
+      <div class="notif-settings-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-settings-title">Настройки уведомлений</span>
       </div>
-      <div class="notif-push-row">
-        <input type="checkbox" data-notif="push">
-        <span>Push-уведомления</span>
+      <div class="notif-settings-sub">Управляйте уведомлениями по каждому типу событий</div>
+      <div class="notif-grid">
+        <label class="notif-card${(me.notifPrefs&&me.notifPrefs.order)!==false?' active':''}">
+          <input type="checkbox" data-notif="orders"${(me.notifPrefs&&me.notifPrefs.order)!==false?' checked':''}>
+          <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
+          <span class="notif-card-body"><span class="notif-card-title">📋 Заказы</span><span class="notif-card-desc">Новые заказы, изменения статусов</span></span>
+        </label>
+        <label class="notif-card${(me.notifPrefs&&me.notifPrefs.proposal)!==false?' active':''}">
+          <input type="checkbox" data-notif="responses"${(me.notifPrefs&&me.notifPrefs.proposal)!==false?' checked':''}>
+          <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
+          <span class="notif-card-body"><span class="notif-card-title">📝 Отклики</span><span class="notif-card-desc">Новые отклики на ваши заказы</span></span>
+        </label>
+        <label class="notif-card${(me.notifPrefs&&me.notifPrefs.message)!==false?' active':''}">
+          <input type="checkbox" data-notif="messages"${(me.notifPrefs&&me.notifPrefs.message)!==false?' checked':''}>
+          <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
+          <span class="notif-card-body"><span class="notif-card-title">💬 Сообщения</span><span class="notif-card-desc">Новые сообщения в чатах</span></span>
+        </label>
+        <label class="notif-card${(me.notifPrefs&&me.notifPrefs.review)!==false?' active':''}">
+          <input type="checkbox" data-notif="reviews"${(me.notifPrefs&&me.notifPrefs.review)!==false?' checked':''}>
+          <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
+          <span class="notif-card-body"><span class="notif-card-title">⭐ Отзывы</span><span class="notif-card-desc">Новые отзывы о вашей работе</span></span>
+        </label>
+        <label class="notif-card${(me.notifPrefs&&me.notifPrefs.system)!==false?' active':''}">
+          <input type="checkbox" data-notif="system"${(me.notifPrefs&&me.notifPrefs.system)!==false?' checked':''}>
+          <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
+          <span class="notif-card-body"><span class="notif-card-title">🔔 Системные</span><span class="notif-card-desc">Платёжные и системные уведомления</span></span>
+        </label>
       </div>
+      <label class="notif-push-card${pushSub?' active':''}">
+        <input type="checkbox" data-notif="push"${pushSub?' checked':''}>
+        <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
+        <span class="notif-card-body">
+          <span class="notif-card-title">📲 Push-уведомления</span>
+          <span class="notif-card-desc">Мгновенные уведомления на устройство через браузер</span>
+        </span>
+      </label>
     </div>
     <div class="card">
       <div class="tabs">
@@ -2646,10 +2686,12 @@ export function bindAfterRender(route, param, params){
       } catch(e){ toast('Ошибка таймера','error'); }
     }; });
     $$('.notif-settings-block input[type=checkbox]').forEach(function(cb){ cb.onchange = async function(){
+      var card = cb.closest('.notif-card,.notif-push-card');
+      if (card){ card.classList.toggle('active', cb.checked); }
       if (cb.dataset.notif === 'push'){
         if (cb.checked){
           var ok = await subscribePush();
-          if (!ok){ cb.checked = false; toast('Push-уведомления недоступны (нужен VAPID ключ)','error'); }
+          if (!ok){ cb.checked = false; if (card) card.classList.remove('active'); toast('Push-уведомления недоступны (нужен VAPID ключ)','error'); }
           else toast('Push-уведомления включены','success');
         } else { await unsubscribePush(); toast('Push-уведомления выключены','success'); }
         return;

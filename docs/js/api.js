@@ -436,6 +436,7 @@ export const App = {
       await this.fetchAll()
       if (this.state.session){
         await this.ensureProfile()
+        this._cacheProfile()
       }
       this.subscribeRealtime()
       sb.auth.onAuthStateChange(async (event, sess) => {
@@ -452,6 +453,7 @@ export const App = {
           await this.fetchAll()
           if (newId){
             await this.ensureProfile()
+            this._cacheProfile()
           }
           await this.subscribeRealtime()
           window.renderTopActions()
@@ -575,9 +577,33 @@ export const App = {
   /* ----- auth ----- */
   me(){
     if (!this.state.session) return null
-    const u = this.state.users.find(u => u.id === this.state.session) || null
+    var u = this.state.users.find(u => u.id === this.state.session) || null
+    if (!u){
+      var cached = this._restoreProfile()
+      if (cached){
+        u = { id: this.state.session, name: cached.name, avatar: cached.avatar, cover_url: cached.cover_url, role: 'freelancer', bio: '', specialization: '', rating: 0, reviews_count: 0, orders_done: 0, orders_total: 0, balance: 0, lastSeen: 0, activity_status: 'free', isAdmin: false, notifPrefs: {} }
+        this.state.users.push(u)
+      }
+    }
     if (u && u.banned) return null
     return u
+  },
+  _cacheProfile(){
+    try {
+      var u = this.me()
+      if (!u) return
+      var cache = { name: u.name, avatar: u.avatar, cover_url: u.cover_url, _ts: Date.now() }
+      localStorage.setItem('minilit_profile_cache', JSON.stringify(cache))
+    } catch(_){}
+  },
+  _restoreProfile(){
+    try {
+      var raw = localStorage.getItem('minilit_profile_cache')
+      if (!raw) return null
+      var cache = JSON.parse(raw)
+      if (!cache || !cache._ts) return null
+      return cache
+    } catch(_){ return null }
   },
   async login(email, password){
     email = email.toLowerCase().trim()
@@ -599,6 +625,7 @@ export const App = {
     this.state.session = data.user.id
     try { await this.fetchAll() } catch(_){}
     try { await this.touchOnline() } catch(_){}
+    this._cacheProfile()
     const user = this.me()
     return { ok:true, user }
   },
