@@ -407,8 +407,8 @@ CREATE POLICY "withdrawals: update admin" ON withdrawals
 -- 16. RLS: admin override для profiles/jobs/services
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.is_admin() RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER AS
-$$ SELECT EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND is_admin = true); $$;
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS
+$$ BEGIN RETURN EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND is_admin = true); END; $$;
 
 DROP POLICY IF EXISTS "admin update profiles" ON profiles;
 CREATE POLICY "admin update profiles" ON profiles
@@ -910,21 +910,8 @@ END $$;
 -- 25. Исправления безопасности (v2)
 -- ============================================================
 
--- Защищаем connects_remaining в own update profile (если политика существует)
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'own update profile' AND tablename = 'profiles') THEN
-    DROP POLICY IF EXISTS "own update profile" ON profiles;
-    CREATE POLICY "own update profile" ON profiles FOR UPDATE USING (auth.uid() = id)
-      WITH CHECK (
-        auth.uid() = id
-        AND (is_admin is not distinct from (select is_admin from profiles where id = id))
-        AND (banned is not distinct from (select banned from profiles where id = id))
-        AND (balance is not distinct from (select balance from profiles where id = id))
-        AND (connects_remaining is not distinct from (select connects_remaining from profiles where id = id))
-      );
-  END IF;
-END $$;
+-- Устаревшая секция — защита sensitive-полей теперь в триггере prevent_profile_sensitive_changes
+-- Политика own update profile переопределяется ниже в секции 26i
 
 -- Исправляем политику messages insert — проверяем членство в чате
 DROP POLICY IF EXISTS "sender insert message" ON messages;
@@ -1177,18 +1164,34 @@ DROP POLICY IF EXISTS "profiles: admin delete" ON profiles;
 CREATE POLICY "profiles: admin delete" ON profiles
   FOR DELETE TO authenticated USING (public.is_admin());
 
--- 26i. Re-create own update profile with protection for all sensitive fields
+-- 26i. Re-create own update profile (без рекурсивных подзапросов)
 DROP POLICY IF EXISTS "own update profile" ON profiles;
 CREATE POLICY "own update profile" ON profiles
   FOR UPDATE TO authenticated
   USING (auth.uid() = id)
-  WITH CHECK (
-    auth.uid() = id
-    AND (is_admin is not distinct from (select is_admin from profiles where id = id))
-    AND (banned is not distinct from (select banned from profiles where id = id))
-    AND (balance is not distinct from (select balance from profiles where id = id))
-    AND (connects_remaining is not distinct from (select connects_remaining from profiles where id = id))
-  );
+  WITH CHECK (auth.uid() = id);
+
+-- Триггер: защита sensitive-полей от не-админов
+CREATE OR REPLACE FUNCTION public.prevent_profile_sensitive_changes() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    IF new.is_admin IS DISTINCT FROM old.is_admin
+       OR new.banned IS DISTINCT FROM old.banned
+       OR new.balance IS DISTINCT FROM old.balance
+       OR new.connects_remaining IS DISTINCT FROM old.connects_remaining
+    THEN
+      RAISE EXCEPTION 'Only administrators can change is_admin, banned, balance, or connects_remaining';
+    END IF;
+  END IF;
+  RETURN new;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_prevent_profile_sensitive_changes ON profiles;
+CREATE TRIGGER trg_prevent_profile_sensitive_changes
+  BEFORE UPDATE ON profiles
+  FOR EACH ROW
+  EXECUTE FUNCTION public.prevent_profile_sensitive_changes();
 
 -- 26j. Protect moderation_status in jobs/services from non-admin changes
 DROP POLICY IF EXISTS "own update job" ON jobs;

@@ -517,8 +517,10 @@ create trigger trg_escrow_release
 create unique index if not exists orders_active_unique on orders (service_id, client_id)
   where status in ('pending_payment', 'paid', 'in_progress');
 
--- admin helper function
+-- admin helper function (plpgsql — предотвращает inlining, исключает рекурсию)
 create or replace function public.is_admin() returns boolean
-language sql stable security definer as $$
-  select exists (select 1 from profiles where id = auth.uid() and is_admin = true);
+language plpgsql stable security definer set search_path = public as $$
+begin
+  return exists (select 1 from profiles where id = auth.uid() and is_admin = true);
+end;
 $$;

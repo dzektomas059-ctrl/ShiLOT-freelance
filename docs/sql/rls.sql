@@ -35,11 +35,13 @@ begin
 end $$;
 
 -- ============================================================
--- ADMIN HELPER
+-- ADMIN HELPER (plpgsql — предотвращает inlining, сохраняет SECURITY DEFINER)
 -- ============================================================
 create or replace function public.is_admin() returns boolean
-language sql stable security definer as $$
-  select exists (select 1 from profiles where id = auth.uid() and is_admin = true);
+language plpgsql stable security definer set search_path = public as $$
+begin
+  return exists (select 1 from profiles where id = auth.uid() and is_admin = true);
+end;
 $$;
 
 -- ============================================================
@@ -72,18 +74,37 @@ create table if not exists profiles (
 
 create policy "public read profiles" on profiles for select using (true);
 create policy "own insert profile" on profiles for insert with check (auth.uid() = id);
+-- Обычный пользователь может обновлять ТОЛЬКО свою запись.
+-- Защита sensitive-полей (is_admin, banned, balance, connects_remaining) — через триггер ниже.
 create policy "own update profile" on profiles for update using (auth.uid() = id)
-  with check (
-    auth.uid() = id
-    and (is_admin is not distinct from (select is_admin from profiles where id = id))
-    and (banned is not distinct from (select banned from profiles where id = id))
-    and (balance is not distinct from (select balance from profiles where id = id))
-    and (connects_remaining is not distinct from (select connects_remaining from profiles where id = id))
-  );
+  with check (auth.uid() = id);
+-- Администратор может обновлять любую запись (без проверки sensitive-полей).
 create policy "admin update profiles" on profiles
   for update using (public.is_admin()) with check (public.is_admin());
 create policy "profiles: admin delete" on profiles
   for delete using (public.is_admin());
+
+-- Триггер: запрещает не-админу менять is_admin, banned, balance, connects_remaining
+create or replace function public.prevent_profile_sensitive_changes() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    if new.is_admin is distinct from old.is_admin
+       or new.banned is distinct from old.banned
+       or new.balance is distinct from old.balance
+       or new.connects_remaining is distinct from old.connects_remaining
+    then
+      raise exception 'Only administrators can change is_admin, banned, balance, or connects_remaining';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists trg_prevent_profile_sensitive_changes on profiles;
+create trigger trg_prevent_profile_sensitive_changes
+  before update on profiles
+  for each row
+  execute function public.prevent_profile_sensitive_changes();
 
 -- ============================================================
 -- JOBS
