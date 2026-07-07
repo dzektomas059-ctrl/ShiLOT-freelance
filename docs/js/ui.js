@@ -210,8 +210,8 @@ export function enableSheetDragDismiss(el){
 /* ---------- view functions ---------- */
 export function viewHome(){
   var me = App.me();
-  var tasks = App.state.tasks.slice(0,4);
-  var services = App.state.services.slice(0,3);
+  var tasks = App.state.tasks.filter(function(t){ return t.moderationStatus === 'approved'; }).slice(0,4);
+  var services = App.state.services.filter(function(s){ return s.moderationStatus === 'approved'; }).slice(0,3);
   var stats = {
     users: App.state.users.length,
     tasks: App.state.tasks.length,
@@ -245,7 +245,7 @@ export function viewHome(){
     + '<div class="tavern-demo-inner"><div>'
     + '<h2 style="font-size:24px;margin:0 0 12px">⚡ Таверна проектов</h2>'
     + '<p style="opacity:.7;line-height:1.6">Продвинутая биржа с коннектами. Каждый фрилансер получает <strong>50 коннектов</strong> в месяц на отклики. Трать их с умом!</p>'
-    + (me && me.role==='freelancer' ? '<a class="btn-primary" href="#tavern" data-link style="margin-top:8px">Перейти в Таверну</a>' : '<button class="btn-outline" onclick="showRegister()" style="margin-top:8px">Присоединиться</button>')
+    + (me ? '<a class="btn-primary" href="#tavern" data-link style="margin-top:8px">Перейти в Таверну</a>' : '<button class="btn-outline" onclick="showRegister()" style="margin-top:8px">Присоединиться</button>')
     + '</div><div class="connects-scale reveal fade-right">'
     + '<span class="cs-label">Твои коннекты</span>'
     + '<div class="cs-bar"><div class="cs-fill" style="width:'+connectsPct+'%"></div></div>'
@@ -830,36 +830,36 @@ export function viewMe(tabParam){
         <label class="notif-card${(me.notifPrefs&&me.notifPrefs.order)!==false?' active':''}">
           <input type="checkbox" data-notif="orders"${(me.notifPrefs&&me.notifPrefs.order)!==false?' checked':''}>
           <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
-          <span class="notif-card-body"><span class="notif-card-title">📋 Заказы</span><span class="notif-card-desc">Новые заказы, изменения статусов</span></span>
+          <div class="notif-card-content"><strong class="notif-card-title">📋 Заказы</strong><span class="notif-card-body">Новые заказы, изменения статусов</span></div>
         </label>
         <label class="notif-card${(me.notifPrefs&&me.notifPrefs.proposal)!==false?' active':''}">
           <input type="checkbox" data-notif="responses"${(me.notifPrefs&&me.notifPrefs.proposal)!==false?' checked':''}>
           <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
-          <span class="notif-card-body"><span class="notif-card-title">📝 Отклики</span><span class="notif-card-desc">Новые отклики на ваши заказы</span></span>
+          <div class="notif-card-content"><strong class="notif-card-title">📝 Отклики</strong><span class="notif-card-body">Новые отклики на ваши заказы</span></div>
         </label>
         <label class="notif-card${(me.notifPrefs&&me.notifPrefs.message)!==false?' active':''}">
           <input type="checkbox" data-notif="messages"${(me.notifPrefs&&me.notifPrefs.message)!==false?' checked':''}>
           <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
-          <span class="notif-card-body"><span class="notif-card-title">💬 Сообщения</span><span class="notif-card-desc">Новые сообщения в чатах</span></span>
+          <div class="notif-card-content"><strong class="notif-card-title">💬 Сообщения</strong><span class="notif-card-body">Новые сообщения в чатах</span></div>
         </label>
         <label class="notif-card${(me.notifPrefs&&me.notifPrefs.review)!==false?' active':''}">
           <input type="checkbox" data-notif="reviews"${(me.notifPrefs&&me.notifPrefs.review)!==false?' checked':''}>
           <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
-          <span class="notif-card-body"><span class="notif-card-title">⭐ Отзывы</span><span class="notif-card-desc">Новые отзывы о вашей работе</span></span>
+          <div class="notif-card-content"><strong class="notif-card-title">⭐ Отзывы</strong><span class="notif-card-body">Новые отзывы о вашей работе</span></div>
         </label>
         <label class="notif-card${(me.notifPrefs&&me.notifPrefs.system)!==false?' active':''}">
           <input type="checkbox" data-notif="system"${(me.notifPrefs&&me.notifPrefs.system)!==false?' checked':''}>
           <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
-          <span class="notif-card-body"><span class="notif-card-title">🔔 Системные</span><span class="notif-card-desc">Платёжные и системные уведомления</span></span>
+          <div class="notif-card-content"><strong class="notif-card-title">🔔 Системные</strong><span class="notif-card-body">Платёжные и системные уведомления</span></div>
         </label>
       </div>
       <label class="notif-push-card${pushSub?' active':''}">
         <input type="checkbox" data-notif="push"${pushSub?' checked':''}>
         <span class="notif-card-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
-        <span class="notif-card-body">
-          <span class="notif-card-title">📲 Push-уведомления</span>
-          <span class="notif-card-desc">Мгновенные уведомления на устройство через браузер</span>
-        </span>
+        <div class="notif-card-content">
+          <strong class="notif-card-title">📲 Push-уведомления</strong>
+          <span class="notif-card-body">Мгновенные уведомления на устройство через браузер</span>
+        </div>
       </label>
     </div>
     <div class="card">
