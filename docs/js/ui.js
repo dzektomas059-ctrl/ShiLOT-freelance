@@ -1733,21 +1733,30 @@ export function viewAdminServices(){
 export function viewAdminUsers(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
   var users = [...App.state.users].sort(function(a,b){ return (a.name||'').localeCompare(b.name||'') || 0; });
+  var me = App.me();
   return '<div class="container"><div class="page-title"><h1>Пользователи</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
-    '<div class="card" style="padding:0;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:13px">'+
-    '<thead><tr style="background:#f4f6f9;text-align:left"><th style="padding:10px 12px">Имя</th><th style="padding:10px 12px">Email</th>'+
-    '<th style="padding:10px 12px">Роль</th><th style="padding:10px 12px">Статус</th><th style="padding:10px 12px">Действия</th></tr></thead>'+
+    '<div class="admin-table-wrapper"><table class="admin-table">'+
+    '<thead><tr><th>Имя</th><th>Email</th><th>Роль</th><th>Статус</th><th>Действия</th></tr></thead>'+
     '<tbody>'+users.map(function(u){
-      return '<tr style="border-top:1px solid #e6e9ee"><td style="padding:10px 12px"><a href="#profile/'+u.id+'" data-link>'+esc(u.name)+'</a></td>'+
-        '<td style="padding:10px 12px;color:#6B7280">'+esc(u.email)+'</td>'+
-        '<td style="padding:10px 12px">'+(u.role==='freelancer'?'Фрилансер':'Заказчик')+(u.isAdmin?' (админ)':'')+'</td>'+
-        '<td style="padding:10px 12px">'+(u.banned?'<span style="color:#ef4444">Заблокирован</span>':'<span style="color:#1DBF73">Активен</span>')+'</td>'+
-        '<td style="padding:10px 12px">'+
-        (u.id !== App.me()?.id ? (
-          (u.banned ? '<button class="btn-sm btn-ghost" data-unban="'+u.id+'">Разблокировать</button>' : '<button class="btn-sm btn-outline" data-ban="'+u.id+'">Заблокировать</button>')+
-          '<button class="btn-sm btn-outline" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'">→ '+(u.role==='freelancer'?'Заказчик':'Фрилансер')+'</button>'+
-          (u.isAdmin ? '<button class="btn-sm btn-outline" data-removeadmin="'+u.id+'">Снять админа</button>' : '<button class="btn-sm btn-primary" data-makeadmin="'+u.id+'">Назначить админом</button>')
-        ) : '')+
+      var roleLabel = u.role === 'freelancer' ? 'Фрилансер' : u.role === 'client' ? 'Заказчик' : u.role || '—';
+      if (u.isAdmin) roleLabel += ' (админ)';
+      var roleClass = u.isAdmin ? 'admin' : u.role;
+      var isBlocked = !!u.banned;
+      return '<tr>'+
+        '<td class="user-name-cell"><a href="#profile/'+u.id+'" data-link>'+esc(u.name||'Без имени')+'</a></td>'+
+        '<td class="user-email-cell">'+esc(u.email)+'</td>'+
+        '<td class="user-role-cell"><span class="role-badge role-'+roleClass+'">'+roleLabel+'</span></td>'+
+        '<td class="user-status-cell"><span class="status-badge status-'+(isBlocked?'blocked':'active')+'">'+(isBlocked?'Заблокирован':'Активен')+'</span></td>'+
+        '<td>'+
+        (u.id !== me?.id ? '<div class="action-buttons-group">'+
+          (isBlocked
+            ? '<button class="btn-admin-action btn-block" data-unban="'+u.id+'">Разблокировать</button>'
+            : '<button class="btn-admin-action btn-block" data-ban="'+u.id+'">Заблокировать</button>')+
+          '<button class="btn-admin-action btn-role" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'">→ '+(u.role==='freelancer'?'Заказчик':'Фрилансер')+'</button>'+
+          (u.isAdmin
+            ? '<button class="btn-admin-action btn-make-admin" data-removeadmin="'+u.id+'">Снять админа</button>'
+            : '<button class="btn-admin-action btn-make-admin" data-makeadmin="'+u.id+'">Назначить админом</button>')+
+        '</div>' : '')+
         '</td></tr>';
     }).join('')+
     '</tbody></table></div></div>';
