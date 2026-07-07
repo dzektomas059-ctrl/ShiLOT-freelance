@@ -318,7 +318,7 @@ function tavernProjectCard(p, me){
         <span>📋 Предложений: ${p.proposalCount||0}</span>
         ${responded ? `<span>✅ Вы откликнулись</span>` : ''}
         ${!responded && canRespond ? `<button class="btn-tavern-apply" data-respond="${p.id}">Откликнуться</button>` : ''}
-        ${!p.isJob && me && me.id === p.clientId && p.status === 'open' ? `<button class="btn-outline btn-sm" style="margin-left:auto" data-close="${p.id}">Закрыть</button>` : ''}
+        ${!p.isJob && me && me.id === p.clientId && p.status === 'open' ? `<button class="btn-outline btn-sm" style="margin-left:auto" data-close-project="${p.id}">Закрыть</button>` : ''}
       </div>
     </div>`;
 }
@@ -2989,9 +2989,9 @@ export function bindAfterRender(route, param, params){
       if (!requireAuth()) return;
       openTavernRespondModal(b.dataset.respond);
     }; });
-    $$('[data-close]').forEach(function(b){ b.onclick = async function(e){
+    $$('[data-close-project]').forEach(function(b){ b.onclick = async function(e){
       e.stopPropagation();
-      var id = b.dataset.close;
+      var id = b.dataset.closeProject;
       if (!confirm('Закрыть проект? Отклики больше не принимаются.')) return;
       if (await App.closeTavernProject(id)){ toast('Проект закрыт','success'); render(); }
     }; });

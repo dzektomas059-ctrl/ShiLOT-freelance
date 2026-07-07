@@ -407,6 +407,30 @@ img{max-width:100%;display:block}
 .modal .close{position:absolute;top:14px;right:14px;border:none;background:transparent;color:var(--gray);font-size:22px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .modal .close:hover{background:#f4f5f7}
 .modal-wrap{position:relative}
+.tavern-respond-modal textarea,
+.tavern-respond-modal input[type="text"],
+.tavern-respond-modal input[type="number"],
+.tavern-respond-modal input[type="email"],
+.modal textarea,
+.modal input{
+  background-color:#18181b!important;color:#f4f4f5!important;
+  border:1px solid #3f3f46!important;border-radius:8px!important;
+  padding:12px!important;font-size:14px!important;
+  font-family:inherit!important;outline:none!important;
+  box-sizing:border-box!important;
+  transition:border-color .2s ease,box-shadow .2s ease
+}
+.tavern-respond-modal textarea::placeholder,
+.tavern-respond-modal input::placeholder,
+.modal textarea::placeholder,
+.modal input::placeholder{color:#71717a!important;font-family:inherit!important}
+.tavern-respond-modal textarea:focus,
+.tavern-respond-modal input:focus,
+.modal textarea:focus,
+.modal input:focus{
+  border-color:#10b981!important;
+  box-shadow:0 0 0 2px rgba(16,185,129,.2)!important
+}
 .modal .switch-link{margin-top:14px;text-align:center;font-size:13px;color:var(--gray)}
 .modal .switch-link a{cursor:pointer}
 /* toast */
