@@ -1184,13 +1184,13 @@ export const App = {
     const n = Math.round(Number(amount))
     if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
     if (n > 1_000_000) throw new Error('Слишком большая сумма за один раз')
-    const newBal = Number((me.balance||0)) + n
-    const { data, error } = await sb.from('profiles')
-      .update({ balance: newBal }).eq('id', me.id).select().single()
+    const { data, error } = await sb.rpc('increment_user_balance', {
+      user_id_arg: me.id, amount_arg: n,
+    })
     if (error) throw error
-    const updated = fromProfile(data)
-    upsertById(this.state.users, updated)
-    return updated
+    me.balance = (me.balance || 0) + n
+    upsertById(this.state.users, me)
+    return me
   },
   async initiateDeposit(amount){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
@@ -1228,7 +1228,6 @@ export const App = {
     if (o.status !== 'created') return false
     const { data, error } = await sb.rpc('escrow_pay', { p_order_id: orderId })
     if (error || !data) return false
-    if (me) me.balance = (me.balance || 0) - o.price
     const { data: updated } = await sb.from('orders').select('*').eq('id', orderId).single()
     if (updated) upsertById(this.state.orders, fromOrder(updated))
     const freelancer = this.user(o.freelancerId)

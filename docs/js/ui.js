@@ -2319,7 +2319,6 @@ export async function openPaymentModal(orderId){
       try {
         var escrowRes = await sb.rpc('escrow_pay', { p_order_id: orderId });
         if (escrowRes.error || !escrowRes.data){ toast('Ошибка оплаты: ' + (escrowRes.error?.message || 'Недостаточно средств'), 'error'); confirmBtn.disabled = false; confirmBtn.textContent = 'Оплатить из баланса'; return; }
-        if (me) me.balance = (me.balance || 0) - o.price;
         var updatedOrder = await sb.from('orders').select('*').eq('id', orderId).single();
         if (updatedOrder.data) upsertById(App.state.orders, fromOrder(updatedOrder.data));
         closeModal(); toast('Оплата прошла! Средства в эскроу. Ожидайте начала работы.','success'); render();

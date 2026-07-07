@@ -184,3 +184,163 @@ WITH CHECK (
     bucket_id = 'chat_attachments'
     AND public.can_access_chat_file(name)
 );
+
+-- ============================================================
+-- 4. Автоматическое движение средств Safe Deal (Escrow)
+--    ВСЕ операции с балансом — только через этот AFTER UPDATE trigger
+--    Фронтенд делает ТОЛЬКО обновление статуса заказа
+-- ============================================================
+
+-- 4a. Удаляем старый триггер auto_escrow_release, он заменяется новым
+DROP TRIGGER IF EXISTS trg_escrow_release ON public.orders;
+DROP FUNCTION IF EXISTS public.auto_escrow_release();
+
+-- 4b. Триггерная функция атомарного движения средств
+CREATE OR REPLACE FUNCTION public.handle_order_escrow_balances()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    -- 1. Сделка оплачена заказчиком (pending_payment -> paid)
+    --    Списываем price у заказчика (замораживаем в Escrow)
+    IF NEW.status = 'paid' AND OLD.status = 'pending_payment' THEN
+        PERFORM set_config('app.current_balance_reason', 'escrow_lock', true);
+
+        UPDATE public.profiles
+        SET balance = balance - NEW.price
+        WHERE id = NEW.client_id;
+
+        IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = NEW.client_id AND balance >= 0) THEN
+            RAISE EXCEPTION 'Недостаточно средств на балансе заказчика для резервирования по сделке.';
+        END IF;
+    END IF;
+
+    -- 2. Сделка успешно завершена (waiting_for_approval -> completed)
+    --    Переводим price исполнителю (фрилансеру)
+    --    Не срабатывает при disputed -> completed, т.к. resolve_dispute сам распределяет средства
+    IF NEW.status = 'completed' AND OLD.status = 'waiting_for_approval' THEN
+        PERFORM set_config('app.current_balance_reason', 'escrow_payout', true);
+
+        UPDATE public.profiles
+        SET balance = balance + NEW.price
+        WHERE id = NEW.freelancer_id;
+    END IF;
+
+    -- 3. Сделка отменена (paid/in_progress/waiting_for_approval -> cancelled)
+    --    Возвращаем price на баланс заказчика (refund)
+    --    Не срабатывает при disputed -> cancelled, т.к. resolve_dispute сам распределяет средства
+    IF NEW.status = 'cancelled' AND OLD.status IN ('paid', 'in_progress', 'waiting_for_approval') THEN
+        PERFORM set_config('app.current_balance_reason', 'escrow_refund', true);
+
+        UPDATE public.profiles
+        SET balance = balance + NEW.price
+        WHERE id = NEW.client_id;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+-- 4c. Навешиваем триггер (AFTER UPDATE — после проверки check_order_transition)
+DROP TRIGGER IF EXISTS trigger_handle_order_escrow_balances ON public.orders;
+CREATE TRIGGER trigger_handle_order_escrow_balances
+    AFTER UPDATE ON public.orders
+    FOR EACH ROW
+    EXECUTE FUNCTION public.handle_order_escrow_balances();
+
+-- 4d. Обновляем escrow_pay: убираем ручной дебет баланса (теперь это делает триггер)
+--     Оставляем только проверку прав, установку статуса и escrow_amount
+CREATE OR REPLACE FUNCTION public.escrow_pay(p_order_id UUID)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_order RECORD;
+BEGIN
+    SELECT * INTO v_order FROM public.orders WHERE id = p_order_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Order not found'; END IF;
+    IF v_order.status != 'pending_payment' THEN RAISE EXCEPTION 'Order is not pending_payment'; END IF;
+    IF auth.uid() != v_order.client_id AND NOT public.is_admin() THEN
+        RAISE EXCEPTION 'Only the client or admin can pay';
+    END IF;
+
+    -- Триггер handle_order_escrow_balances автоматически спишет balance
+    UPDATE public.orders SET
+        status = 'paid',
+        escrow_amount = v_order.price,
+        payment_proof = 'escrow',
+        updated_at = now()
+    WHERE id = p_order_id AND status = 'pending_payment';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Race condition: order status changed';
+    END IF;
+
+    RETURN true;
+END;
+$$;
+
+-- 4e. Обновляем complete_order_with_escrow: убираем ручной кредит баланса (делает триггер)
+CREATE OR REPLACE FUNCTION public.complete_order_with_escrow(p_order_id UUID)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_order RECORD;
+BEGIN
+    SELECT * INTO v_order FROM public.orders WHERE id = p_order_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Order not found'; END IF;
+    IF v_order.status != 'waiting_for_approval' THEN RAISE EXCEPTION 'Order must be waiting_for_approval'; END IF;
+    IF auth.uid() != v_order.client_id AND NOT public.is_admin() THEN
+        RAISE EXCEPTION 'Only the client or admin can complete the order';
+    END IF;
+
+    -- Триггер handle_order_escrow_balances автоматически начислит balance
+    UPDATE public.orders SET
+        status = 'completed',
+        escrow_amount = 0,
+        closed_at = now(),
+        updated_at = now()
+    WHERE id = p_order_id AND status = 'waiting_for_approval';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Race condition: status changed';
+    END IF;
+
+    RETURN true;
+END;
+$$;
+
+-- 4f. Обновляем escrow_refund: убираем ручной возврат баланса (делает триггер)
+--     Теперь это просто обёртка для установки cancelled с проверкой прав
+CREATE OR REPLACE FUNCTION public.escrow_refund(p_order_id UUID)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_order RECORD;
+BEGIN
+    SELECT * INTO v_order FROM public.orders WHERE id = p_order_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Order not found'; END IF;
+    IF v_order.escrow_amount IS NULL OR v_order.escrow_amount = 0 THEN
+        RAISE EXCEPTION 'No escrow to refund';
+    END IF;
+    IF auth.uid() != v_order.client_id AND NOT public.is_admin() THEN
+        RAISE EXCEPTION 'Only the client or admin can refund';
+    END IF;
+
+    -- Триггер handle_order_escrow_balances автоматически вернёт balance
+    UPDATE public.orders SET
+        status = 'cancelled',
+        escrow_amount = 0,
+        updated_at = now()
+    WHERE id = p_order_id;
+
+    RETURN true;
+END;
+$$;
