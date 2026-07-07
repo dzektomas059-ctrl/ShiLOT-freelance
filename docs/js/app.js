@@ -491,12 +491,17 @@ function showDepositModal(tab){
   function validateWalletAddress(){
     const errDiv = form.querySelector('[data-err="wallet_address"]')
     const wa = form.wallet_address ? form.wallet_address.value.trim() : ''
-    if (!wa || !submitBtn.dataset.mode || submitBtn.dataset.mode !== 'withdraw'){ return }
+    if (!wa || !submitBtn.dataset.mode || submitBtn.dataset.mode !== 'withdraw'){
+      form.wallet_address?.classList.remove('error')
+      return
+    }
     if (!WALLET_RE.test(wa)){
-      errDiv.textContent = 'Введите корректный адрес кошелька Polygon (начинается с 0x и содержит 42 символа)'
+      errDiv.textContent = 'Пожалуйста, введите корректный адрес кошелька в сети Polygon (формат: 0x...)'
+      form.wallet_address?.classList.add('error')
       submitBtn.disabled = true
     } else {
       errDiv.textContent = ''
+      form.wallet_address?.classList.remove('error')
       submitBtn.disabled = false
     }
   }

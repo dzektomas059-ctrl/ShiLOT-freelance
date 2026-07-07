@@ -25,6 +25,7 @@ alter table paygate_payments enable row level security;
 alter table public.time_entries enable row level security;
 alter table public.deposits enable row level security;
 alter table public.disputes enable row level security;
+alter table public.balance_logs enable row level security;
 
 -- drop all existing policies (clean slate)
 do $$ declare r record;
@@ -342,7 +343,7 @@ create policy "portfolio_videos: auth delete own" on storage.objects for delete 
 do $$
 declare
   tbl text;
-  tables text[] := array['notifications','complaints','withdrawals','messages','reviews','orders','chats','jobs','services','applications','profiles','proposals','bookmarks','portfolio','tavern_projects','tavern_proposals','time_entries','paygate_payments','deposits','disputes'];
+  tables text[] := array['notifications','complaints','withdrawals','messages','reviews','orders','chats','jobs','services','applications','profiles','proposals','bookmarks','portfolio','tavern_projects','tavern_proposals','time_entries','paygate_payments','deposits','disputes','balance_logs'];
 begin
   foreach tbl in array tables
   loop
@@ -390,6 +391,16 @@ create policy "disputes: participants insert" on public.disputes
       and (orders.client_id = auth.uid() or orders.freelancer_id = auth.uid())
     )
   );
+-- ============================================================
+-- BALANCE LOGS
+-- ============================================================
+create policy "balance_logs: admin select" on public.balance_logs
+  for select to authenticated
+  using (public.is_admin());
+create policy "balance_logs: self select" on public.balance_logs
+  for select to authenticated
+  using (auth.uid() = user_id);
+
 create policy "disputes: admin update" on public.disputes
   for update to authenticated
   using (public.is_admin())
