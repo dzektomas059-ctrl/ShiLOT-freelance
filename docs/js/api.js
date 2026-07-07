@@ -1025,7 +1025,7 @@ export const App = {
     const m = fromMessage(data)
     upsertById(this.state.messages, m)
     const c = this.chat(chatId)
-    const displayText = t || (imageUrl&&(!fileType||fileType.startsWith('image/'))?'[Фото]':(fileName?'[Файл: '+fileName+']':'[Файл]'))
+    const displayText = t && t.startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : t && t.startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : t || (imageUrl&&(!fileType||fileType.startsWith('image/'))?'[Фото]':(fileName?'[Файл: '+fileName+']':'[Файл]'))
     if (c){ c.lastText = displayText; c.lastAt = m.createdAt }
     const me = this.me()
     if (me){

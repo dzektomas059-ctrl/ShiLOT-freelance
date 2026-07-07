@@ -1207,7 +1207,9 @@ export function viewMessages(activeChatId){
         <div class="chat-items">
           ${chats.map(c => {
             const o = App.otherInChat(c, me.id);
-            const last = (c.lastText || '—');
+            var last = (c.lastText || '—');
+            if (last.startsWith('[VOICE_MSG]:')) last = '🎤 Голосовое сообщение';
+            else if (last.startsWith('[IMAGE_MSG]:')) last = '📷 Фотография';
             return `<div class="chat-item ${c.id===active.id?'active':''}" data-chat="${c.id}">
               ${aviHTML(o)}
               <div class="ci-body">
@@ -1243,8 +1245,18 @@ export function viewMessages(activeChatId){
             }
             const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? `<img class="chat-img" src="${esc(safeUrl(m.imageUrl))}" alt="">` : '';
             const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? `<div class="chat-file"><a href="${esc(m.imageUrl)}" download="${esc(m.fileName)}" class="chat-file-link">📎 ${esc(m.fileName)}</a></div>` : '';
+            var textHtml = '';
+            if (m.text){
+              if (m.text.startsWith('[VOICE_MSG]:')){
+                textHtml = '<audio src="'+esc(m.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
+              } else if (m.text.startsWith('[IMAGE_MSG]:')){
+                textHtml = '<img src="'+esc(m.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)">';
+              } else {
+                textHtml = esc(m.text);
+              }
+            }
             return `<div class="bubble ${isMine?'out':'in'}">
-              ${imgHtml}${fileHtml}${m.text && m.text.startsWith('[VOICE_MSG]:') ? `<div class="voice-message-player"><audio src="${esc(m.text.replace('[VOICE_MSG]:',''))}" controls></audio></div>` : (m.text ? esc(m.text) : '')}<span class="time">${fmtDate(m.createdAt)}${statusHtml}</span>
+              ${imgHtml}${fileHtml}${textHtml}<span class="time">${fmtDate(m.createdAt)}${statusHtml}</span>
             </div>`;
           }).join('')}
         </div>
@@ -1266,7 +1278,7 @@ export function viewMessages(activeChatId){
               <button class="btn-primary" type="submit" name="sendBtn">Отправить</button>
             </div>
           </div>
-          <input type="file" id="chatFileInput" accept="*/*" style="display:none">
+          <input type="file" id="chatFileInput" accept="image/*" style="display:none">
         </form>
       </div>
     </div>
@@ -2529,7 +2541,9 @@ export function bindAfterRender(route, param, params){
         if (!chatId) return;
         form.text.disabled = true;
         form.sendBtn.disabled = true;
-        var msg = await App.sendMessage(chatId, me.id, text, imageData || null, fileName || null, fileType || null);
+        if (imageData && !text) text = '[IMAGE_MSG]:' + imageData;
+        else if (imageData && text) text = text + ' [IMAGE_MSG]:' + imageData;
+        var msg = await App.sendMessage(chatId, me.id, text, null, null, null);
         form.text.disabled = false;
         form.sendBtn.disabled = false;
         if (!msg){ toast('Слишком часто. Подожди секунду.','error'); return; }
@@ -2552,12 +2566,25 @@ export function bindAfterRender(route, param, params){
             var isImage = msg.imageUrl && (!msg.fileType || msg.fileType.startsWith('image/'));
             var imgHtml = msg.imageUrl && isImage ? '<img class="chat-img" src="' + esc(safeUrl(msg.imageUrl)) + '" alt="">' : '';
             var fileHtml = msg.fileName && (!msg.imageUrl || (msg.fileType && !isImage)) ? '<div class="chat-file"><a href="' + esc(msg.imageUrl) + '" download="' + esc(msg.fileName) + '" class="chat-file-link">📎 ' + esc(msg.fileName) + '</a></div>' : '';
-            bubble.innerHTML = imgHtml + fileHtml + (msg.text && msg.text.startsWith('[VOICE_MSG]:') ? '<div class="voice-message-player"><audio src="' + esc(msg.text.replace('[VOICE_MSG]:','')) + '" controls></audio></div>' : (msg.text ? esc(msg.text) : '')) + '<span class="time">' + fmtDate(msg.createdAt) + statusHtml + '</span>';
+            var textHtml2 = '';
+            if (msg.text){
+              if (msg.text.startsWith('[VOICE_MSG]:')){
+                textHtml2 = '<audio src="'+esc(msg.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
+              } else if (msg.text.startsWith('[IMAGE_MSG]:')){
+                textHtml2 = '<img src="'+esc(msg.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)">';
+              } else {
+                textHtml2 = esc(msg.text);
+              }
+            }
+            bubble.innerHTML = imgHtml + fileHtml + textHtml2 + '<span class="time">' + fmtDate(msg.createdAt) + statusHtml + '</span>';
             body.appendChild(bubble);
             body.scrollTop = body.scrollHeight;
           }
           var ciPrev = document.querySelector('.chat-item.active .ci-prev');
-          if (ciPrev) ciPrev.textContent = text.length > 50 ? text.slice(0,50) + '…' : text;
+          var prevText = text;
+          if (prevText.startsWith('[VOICE_MSG]:')) prevText = '🎤 Голосовое сообщение';
+          else if (prevText.startsWith('[IMAGE_MSG]:')) prevText = '📷 Фотография';
+          if (ciPrev) ciPrev.textContent = prevText.length > 50 ? prevText.slice(0,50) + '…' : prevText;
         }
       });
       document.getElementById('chatAttachBtn')?.addEventListener('click', function(){ document.getElementById('chatFileInput')?.click(); });
