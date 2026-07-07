@@ -25,7 +25,9 @@ export function openModal(html, modalClass){
   const root = $('#modalRoot');
   root.innerHTML = '<div class="modal-bg open' + (modalClass ? ' ' + modalClass : '') + '"><div class="modal-wrap"><div class="modal' + (modalClass ? ' ' + modalClass : '') + '">' + html + '</div></div></div>';
   const bg = root.firstElementChild;
-  bg.addEventListener('click', function(e) { if (e.target === bg) closeModal(); });
+  bg.addEventListener('click', function(e) {
+    if (e.target === bg || e.target.closest('.modal .close') || e.target.closest('[data-close]')) closeModal();
+  });
   document.addEventListener('keydown', escClose);
   const modal = bg.querySelector('.modal');
   if (modal) trapFocus(modal);
