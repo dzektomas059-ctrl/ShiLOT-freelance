@@ -276,7 +276,7 @@ img{max-width:100%;display:block}
 .notif-card.active .toggle-track,.notif-push-card.active .toggle-track{background-color:#10b981}
 .toggle-knob{position:absolute;top:3px;left:3px;width:16px;height:16px;background-color:#fff;border-radius:50%;transition:left .2s cubic-bezier(0.4,0,0.2,1);box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .notif-card.active .toggle-knob,.notif-push-card.active .toggle-knob{left:calc(100% - 19px)}
-.notif-card input[type=checkbox],.notif-push-card input[type=checkbox]{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.notif-card input[type=checkbox],.notif-push-card input[type=checkbox]{display:none!important;position:absolute;opacity:0;width:0;height:0;pointer-events:none}
 @media(max-width:480px){.notif-grid{grid-template-columns:1fr;gap:12px}.notif-card,.notif-push-card{padding:14px;padding-right:56px;gap:4px}.notif-card-title,.notif-push-card-title{font-size:14px}.notif-card-body,.notif-push-card-body,.notif-card-desc{font-size:12px}.notif-card-toggle,.notif-push-card-toggle{top:14px;right:14px}}
 /* onboarding tutorial */
 .onboarding-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);animation:fadeIn .3s ease}
