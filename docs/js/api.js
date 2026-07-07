@@ -531,18 +531,23 @@ export const App = {
     return null
   },
   async fetchAll(){
+    const sessionId = this.state.session
+    let isAdmin = false
+    if (sessionId){
+      const { data: myProfile } = await sb.from('profiles').select('is_admin').eq('id', sessionId).maybeSingle()
+      isAdmin = myProfile?.is_admin === true
+    }
     const me = this.me()
-    const notifPromise = me
-      ? sb.from('notifications').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(50)
+    const notifPromise = (me && sessionId)
+      ? sb.from('notifications').select('*').eq('user_id', sessionId).order('created_at', { ascending: false }).limit(50)
       : sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)
-    const isAdmin = me && me.isAdmin
     const complaintsPromise = isAdmin
       ? sb.from('complaints').select('*')
       : Promise.resolve({ data: [] })
     const withdrawalsPromise = isAdmin
       ? sb.from('withdrawals').select('*').order('created_at', { ascending: false }).limit(100)
       : Promise.resolve({ data: [] })
-    const meId = this.state.session
+    const meId = sessionId
     const tavernPropsPromise = meId
       ? sb.from('tavern_proposals').select('*').eq('freelancer_id', meId).limit(100)
       : Promise.resolve({ data: [] })
