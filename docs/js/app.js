@@ -548,23 +548,8 @@ function showDepositModal(tab){
       if (m === 'crypto'){ section.style.display = 'none'; cryptoStatus.style.display = 'block' }
     try {
       if (m === 'crypto'){
-        const { data, error } = await sb.functions.invoke('paygate-create-payment', { body: { amount } })
-        if (error || !data) throw new Error((error && error.message) || 'Ошибка создания платежа')
-        const pgQr = document.getElementById('pgQr')
-        const pgAddress = document.getElementById('pgAddress')
-        const pgCopyBtn = document.getElementById('pgCopyBtn')
-        if (data.qr_code || data.qr_image){
-          var raw = data.qr_image || data.qr_code;
-          pgQr.src = raw.indexOf('data:image') === 0 ? raw : 'data:image/png;base64,' + raw;
-          pgQr.style.display = 'inline'
-        }
-        pgAddress.value = data.payin_address || '—'
-        pgCopyBtn.onclick = () => {
-          navigator.clipboard.writeText(pgAddress.value).then(() => {
-            pgCopyBtn.textContent = '✅'
-            setTimeout(() => { pgCopyBtn.textContent = '📋' }, 2000)
-          }).catch(() => {})
-        }
+        await App.initiateDeposit(amount)
+        return
       } else {
         const wa = form.wallet_address ? form.wallet_address.value.trim() : ''
         if (!wa){ submitBtn.disabled = false; submitBtn.textContent = old; return setErr(form,'wallet_address','Укажите адрес кошелька USDC (Polygon)') }

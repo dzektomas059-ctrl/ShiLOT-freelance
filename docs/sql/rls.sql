@@ -23,6 +23,8 @@ alter table tavern_projects enable row level security;
 alter table tavern_proposals enable row level security;
 alter table paygate_payments enable row level security;
 alter table public.time_entries enable row level security;
+alter table public.deposits enable row level security;
+alter table public.disputes enable row level security;
 
 -- drop all existing policies (clean slate)
 do $$ declare r record;
@@ -340,7 +342,7 @@ create policy "portfolio_videos: auth delete own" on storage.objects for delete 
 do $$
 declare
   tbl text;
-  tables text[] := array['notifications','complaints','withdrawals','messages','reviews','orders','chats','jobs','services','applications','profiles','proposals','bookmarks','portfolio','tavern_projects','tavern_proposals','time_entries','paygate_payments'];
+  tables text[] := array['notifications','complaints','withdrawals','messages','reviews','orders','chats','jobs','services','applications','profiles','proposals','bookmarks','portfolio','tavern_projects','tavern_proposals','time_entries','paygate_payments','deposits','disputes'];
 begin
   foreach tbl in array tables
   loop
@@ -352,6 +354,46 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ============================================================
+-- DEPOSITS
+-- ============================================================
+create policy "deposits: read own" on public.deposits
+  for select to authenticated
+  using (auth.uid() = user_id or public.is_admin());
+create policy "deposits: insert own" on public.deposits
+  for insert to authenticated
+  with check (auth.uid() = user_id);
+create policy "deposits: update webhook" on public.deposits
+  for update to authenticated
+  using (public.is_admin());
+
+-- ============================================================
+-- DISPUTES
+-- ============================================================
+create policy "disputes: participants select" on public.disputes
+  for select to authenticated
+  using (
+    exists (
+      select 1 from public.orders
+      where orders.id = disputes.order_id
+      and (orders.client_id = auth.uid() or orders.freelancer_id = auth.uid())
+    )
+    or public.is_admin()
+  );
+create policy "disputes: participants insert" on public.disputes
+  for insert to authenticated
+  with check (
+    exists (
+      select 1 from public.orders
+      where orders.id = order_id
+      and (orders.client_id = auth.uid() or orders.freelancer_id = auth.uid())
+    )
+  );
+create policy "disputes: admin update" on public.disputes
+  for update to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
 
 -- ============================================================
 -- Reload PostgREST schema cache

@@ -1670,7 +1670,7 @@ export function viewAdmin(){
   var pendingServices = App.state.services.filter(function(s){ return s.moderationStatus === 'pending'; }).length;
   var totalUsers = App.state.users.length;
   var pendingComplaints = App.state.complaints ? App.state.complaints.filter(function(c){ return c.status === 'pending'; }).length : '—';
-  var disputedOrders = App.state.orders.filter(function(o){ return o.status === 'disputed'; }).length;
+  var openDisputes = (App.state.disputes||[]).filter(function(d){ return d.status === 'open'; }).length;
   var totalRevenue = App.state.orders.filter(function(o){ return o.status === 'completed'; }).reduce(function(s,o){ return s+(o.price||0); },0);
   var withdrawalsCount = App.state.withdrawals ? App.state.withdrawals.length : 0;
   return '<div class="container">'+
@@ -1686,7 +1686,7 @@ export function viewAdmin(){
     '<a class="tile" href="#admin-jobs" data-link style="text-decoration:none;cursor:pointer"><div class="label">Задания на модерации</div><div class="value">'+pendingJobs+'</div></a>'+
     '<a class="tile" href="#admin-services" data-link style="text-decoration:none;cursor:pointer"><div class="label">Услуги на модерации</div><div class="value">'+pendingServices+'</div></a>'+
     '<a class="tile" href="#admin-complaints" data-link style="text-decoration:none;cursor:pointer"><div class="label">Жалобы</div><div class="value">'+pendingComplaints+'</div></a>'+
-    '<a class="tile" href="#admin-disputes" data-link style="text-decoration:none;cursor:pointer"><div class="label" style="color:#b45309">⚠ Споры</div><div class="value">'+disputedOrders+'</div></a>'+
+    '<a class="tile" href="#admin-disputes" data-link style="text-decoration:none;cursor:pointer"><div class="label" style="color:#b45309">⚠ Споры</div><div class="value">'+openDisputes+'</div></a>'+
     '<a class="tile" href="#admin-users" data-link style="text-decoration:none;cursor:pointer"><div class="label">Пользователи</div><div class="value">'+totalUsers+'</div></a>'+
     '<a class="tile" href="#admin-withdrawals" data-link style="text-decoration:none;cursor:pointer"><div class="label">Выводы средств</div><div class="value">'+withdrawalsCount+'</div></a>'+
     '</div></div>';
@@ -1759,22 +1759,35 @@ export function viewAdminComplaints(){
 }
 export function viewAdminDisputes(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
-  var disputed = App.state.orders.filter(function(o){ return o.status === 'disputed'; });
-  return '<div class="container"><div class="page-title"><h1>⚠ Споры по заказам</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
-    (disputed.length ? disputed.map(function(o){
+  var disputes = App.state.disputes || [];
+  return '<div class="container"><div class="page-title"><h1>⚠ Арбитраж споров</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+    '<div id="adminDisputesList">'+
+    (disputes.length ? disputes.map(function(d){
+      var o = App.order(d.orderId);
+      if (!o) return '';
       var client = App.user(o.clientId);
       var freelancer = App.user(o.freelancerId);
-      return '<div class="card flat" style="margin-bottom:10px;padding:14px;border-left:4px solid #b45309">'+
-        '<div class="between" style="gap:12px;flex-wrap:wrap"><div style="flex:1"><div style="font-weight:600">'+esc(o.title)+'</div>'+
+      var opener = App.user(d.openedBy);
+      var isOpen = d.status === 'open';
+      return '<div class="card flat" style="margin-bottom:12px;padding:16px;border-left:4px solid '+(isOpen?'#b45309':'#1DBF73')+'">'+
+        '<div class="between" style="gap:12px;flex-wrap:wrap"><div style="flex:1">'+
+        '<div style="font-weight:600">'+esc(o.title)+'</div>'+
         '<div class="small muted">Заказчик: '+esc(client?client.name:'—')+' · Исполнитель: '+esc(freelancer?freelancer.name:'—')+'</div>'+
-        '<div class="small muted">Сумма: '+fmtMoney(o.price)+' · Эскроу: '+fmtMoney(o.escrowAmount)+'</div>'+
-        '<div style="margin:6px 0;padding:8px;background:#fef3c7;border-radius:6px;font-size:13px;color:#92400e"><strong>Причина спора:</strong> '+esc(o.disputeReason||'Не указана')+'</div>'+
-        '<div class="small muted">'+fmtDateTime(o.createdAt)+'</div></div>'+
-        '<div class="row" style="gap:6px;flex-wrap:wrap;flex-direction:column">'+
-        '<button class="btn-primary btn-sm" data-resolve-dispute="'+o.id+'|completed" style="background:#1DBF73">✅ Завершить в пользу фрилансера</button>'+
-        '<button class="btn-outline btn-sm" data-resolve-dispute="'+o.id+'|cancelled" style="color:#ef4444;border-color:#ef4444">↩️ Вернуть заказчику (отмена)</button>'+
-        '</div></div></div>';
-    }).join('') : emptyState('Нет активных споров'))+'</div>';
+        '<div class="small muted">Сумма заказа: '+fmtMoney(o.price)+' · Эскроу: '+fmtMoney(o.escrowAmount||o.price)+'</div>'+
+        '<div class="small muted">Спор открыл: '+esc(opener?opener.name:'—')+' · '+fmtDateTime(d.createdAt)+'</div>'+
+        '<div style="margin:6px 0;padding:8px;background:#fef3c7;border-radius:6px;font-size:13px;color:#92400e"><strong>Причина спора:</strong> '+esc(d.reason||'Не указана')+'</div>'+
+        (d.adminDecision ? '<div style="margin:4px 0;padding:6px 8px;background:#d1fae5;border-radius:6px;font-size:12px;color:#065f46"><strong>Решение:</strong> '+esc(d.adminDecision)+'</div>' : '')+
+        (isOpen ? '' : '<div style="margin-top:4px"><span class="chip" style="background:#d1fae5;color:#065f46">Разрешён '+fmtDateTime(d.resolvedAt)+'</span></div>')+
+        '</div>'+
+        (isOpen ? '<div class="row" style="gap:8px;flex-wrap:wrap;flex-direction:column;min-width:200px">'+
+          '<div class="small" style="font-weight:600;margin-bottom:4px">Распределение эскроу:</div>'+
+          '<div class="form-row" style="margin:0"><label class="small">Заказчику</label><input class="input" type="number" id="cs_'+d.id+'" value="'+o.price+'" min="0" max="'+o.price+'" style="width:100%"></div>'+
+          '<div class="form-row" style="margin:0"><label class="small">Исполнителю</label><input class="input" type="number" id="fs_'+d.id+'" value="0" min="0" max="'+o.price+'" style="width:100%"></div>'+
+          '<button class="btn-primary btn-sm" data-resolve-dispute="'+d.id+'" style="margin-top:6px;background:#b45309">⚖ Разрешить спор</button>'+
+          '</div>' : '')+
+        '</div></div>';
+    }).join('') : emptyState('Нет споров'))+
+    '</div></div>';
 }
 export function viewAdminWithdrawals(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
@@ -2155,6 +2168,9 @@ export function openDisputeModal(orderId){
     btn.disabled = true; btn.textContent = 'Открываем спор…';
     var ok = await App.setOrderStatus(orderId, 'disputed', null, reason);
     if (!ok){ toast('Не удалось открыть спор','error'); btn.disabled = false; btn.textContent = 'Открыть спор'; return; }
+    try {
+      await sb.from('disputes').insert({ order_id: orderId, opened_by: App.me().id, reason: reason });
+    } catch(e){ console.warn('dispute record insert failed:', e); }
     closeModal(); toast('Спор открыт. Администрация разберётся в ситуации.','success'); render();
   };
 }
@@ -2532,35 +2548,37 @@ export function bindAfterRender(route, param, params){
     if (params.chat) App.markMessagesRead(params.chat);
     var form = $('#chatForm');
     if (form){
+      var chatAttachBtn = document.getElementById('chatAttachBtn');
+      var chatFileInputEl = document.getElementById('chatFileInput');
       form.addEventListener('submit', async function(e){
         e.preventDefault();
+        e.stopPropagation();
+        if (window._chatSending) return;
         var text = form.text.value.trim();
-        var fileInput = document.getElementById('chatFileInput');
-        var previewImg = document.getElementById('chatPreviewImg');
-        var imageData = fileInput?.dataset?.image || '';
-        var fileName = fileInput?.dataset?.fileName || '';
-        var fileType = fileInput?.dataset?.fileType || '';
+        var imageData = chatFileInputEl?.dataset?.image || '';
+        var fileName = chatFileInputEl?.dataset?.fileName || '';
+        var fileType = chatFileInputEl?.dataset?.fileType || '';
         if (!text && !imageData) return;
         var me = App.me(); if (!me) return;
         var chats = App.chatsFor(me.id);
         var chatId = params.chat || (chats[0] && chats[0].id);
         if (!chatId) return;
+        window._chatSending = true;
         form.text.disabled = true;
         form.sendBtn.disabled = true;
+        if (chatAttachBtn) chatAttachBtn.disabled = true;
+        form.sendBtn.textContent = '⏳';
         if (imageData && !text) text = '[IMAGE_MSG]:' + imageData;
         else if (imageData && text) text = text + ' [IMAGE_MSG]:' + imageData;
-        var msg = await App.sendMessage(chatId, me.id, text, null, null, null);
-        form.text.disabled = false;
-        form.sendBtn.disabled = false;
-        if (!msg){ toast('Слишком часто. Подожди секунду.','error'); return; }
-        form.reset();
-        form.text.focus();
-        var preview = document.getElementById('chatPreview');
-        var img = document.getElementById('chatPreviewImg');
-        var nameEl = document.getElementById('chatPreviewName');
-        if (preview){ preview.style.display = 'none'; if(img)img.src=''; if(img)img.style.display='none'; if(nameEl){nameEl.textContent='';nameEl.style.display='none';} }
-        if (fileInput){ fileInput.value = ''; delete fileInput.dataset.image; delete fileInput.dataset.fileName; delete fileInput.dataset.fileType; }
-        if (msg){
+        try {
+          var msg = await App.sendMessage(chatId, me.id, text, null, null, null);
+          if (!msg){ toast('Слишком часто. Подожди секунду.','error'); return; }
+          form.reset();
+          var preview = document.getElementById('chatPreview');
+          var img = document.getElementById('chatPreviewImg');
+          var nameEl = document.getElementById('chatPreviewName');
+          if (preview){ preview.style.display = 'none'; if(img)img.src=''; if(img)img.style.display='none'; if(nameEl){nameEl.textContent='';nameEl.style.display='none';} }
+          if (chatFileInputEl){ chatFileInputEl.value = ''; delete chatFileInputEl.dataset.image; delete chatFileInputEl.dataset.fileName; delete chatFileInputEl.dataset.fileType; }
           incrementQuestProgress('sendChat');
           incrementQuestProgress('writeFirstMsg');
           var body = document.getElementById('chatBody');
@@ -2591,18 +2609,31 @@ export function bindAfterRender(route, param, params){
           if (prevText.startsWith('[VOICE_MSG]:')) prevText = '🎤 Голосовое сообщение';
           else if (prevText.startsWith('[IMAGE_MSG]:')) prevText = '📷 Фотография';
           if (ciPrev) ciPrev.textContent = prevText.length > 50 ? prevText.slice(0,50) + '…' : prevText;
+        } finally {
+          form.text.disabled = false;
+          form.sendBtn.disabled = false;
+          if (chatAttachBtn) chatAttachBtn.disabled = false;
+          form.sendBtn.textContent = 'Отправить';
+          window._chatSending = false;
+          form.text.focus();
         }
       });
-      document.getElementById('chatAttachBtn')?.addEventListener('click', function(){ document.getElementById('chatFileInput')?.click(); });
+      document.getElementById('chatAttachBtn')?.addEventListener('click', function(e){
+        e.preventDefault();
+        if (window._chatSending) return;
+        document.getElementById('chatFileInput')?.click();
+      });
       document.getElementById('chatFileInput')?.addEventListener('change', async function(){
+        if (window._chatSending) return;
         var file = this.files[0];
         if (!file) return;
+        this.disabled = true;
         var dataUrl;
         var isImg = file.type.startsWith('image/');
         try {
           if (isImg && file.size > 512000){ dataUrl = await compressAndConvertImage(file); }
           else { dataUrl = await new Promise(function(resolve, reject){ var r = new FileReader(); r.onload = function(){ resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file); }); }
-        } catch(e){ toast('Ошибка загрузки файла','error'); return; }
+        } catch(e){ this.disabled = false; toast('Ошибка загрузки файла','error'); return; }
         var preview = document.getElementById('chatPreview');
         var img = document.getElementById('chatPreviewImg');
         var nameEl = document.getElementById('chatPreviewName');
@@ -2613,6 +2644,7 @@ export function bindAfterRender(route, param, params){
         }
         var input = document.getElementById('chatFileInput');
         if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
+        this.disabled = false;
       });
       document.getElementById('chatPreviewClear')?.addEventListener('click', function(){
         var preview = document.getElementById('chatPreview');
@@ -2630,14 +2662,17 @@ export function bindAfterRender(route, param, params){
         chatFormRow.addEventListener('dragleave', function(e){ e.preventDefault(); e.stopPropagation(); dragCounter--; if (dragCounter === 0) chatFormRow.classList.remove('drag-over'); });
         chatFormRow.addEventListener('drop', async function(e){
           e.preventDefault(); e.stopPropagation(); chatFormRow.classList.remove('drag-over'); dragCounter = 0;
+          if (window._chatSending) return;
           var file = e.dataTransfer.files[0];
           if (!file) return;
+          var chatFileInputEl = document.getElementById('chatFileInput');
+          if (chatFileInputEl) chatFileInputEl.disabled = true;
           var dataUrl;
           var isImg = file.type.startsWith('image/');
           try {
             if (isImg && file.size > 512000){ dataUrl = await compressAndConvertImage(file); }
             else { dataUrl = await new Promise(function(resolve, reject){ var r = new FileReader(); r.onload = function(){ resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file); }); }
-          } catch(e){ toast('Ошибка загрузки','error'); return; }
+          } catch(e){ if (chatFileInputEl) chatFileInputEl.disabled = false; toast('Ошибка загрузки','error'); return; }
           var preview = document.getElementById('chatPreview');
           var img = document.getElementById('chatPreviewImg');
           var nameEl = document.getElementById('chatPreviewName');
@@ -2648,12 +2683,15 @@ export function bindAfterRender(route, param, params){
           }
           var input = document.getElementById('chatFileInput');
           if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
+          if (chatFileInputEl) chatFileInputEl.disabled = false;
         });
       }
     }
     $('#chatBackBtn')?.addEventListener('click', function(){ navigate('#messages'); });
     clearUnread();
     var body = $('#chatBody'); if (body) body.scrollTop = body.scrollHeight;
+    var msgInput = form ? form.text : null;
+    if (msgInput && !document.activeElement?.closest('.chat-form')){ msgInput.focus(); }
   }
 
   if (route === 'profile'){
@@ -2941,12 +2979,19 @@ export function bindAfterRender(route, param, params){
           catch(e){ toast(e.message,'error'); }
         }; });
         $$('[data-resolve-dispute]').forEach(function(b){ b.onclick = async function(){
-          var parts = b.dataset.resolveDispute.split('|');
-          var label = parts[1] === 'completed' ? 'завершить в пользу фрилансера (деньги перейдут исполнителю)' : 'отменить заказ (деньги вернутся заказчику)';
-          if (!confirm('Вы уверены, что хотите '+label+'?')) return;
-          var ok = await App.setOrderStatus(parts[0], parts[1]);
-          if (ok){ toast('Спор разрешён','success'); render(); }
-          else toast('Не удалось разрешить спор','error');
+          var disputeId = b.dataset.resolveDispute;
+          var cs = document.getElementById('cs_'+disputeId);
+          var fs = document.getElementById('fs_'+disputeId);
+          var clientShare = cs ? Number(cs.value) : 0;
+          var freelancerShare = fs ? Number(fs.value) : 0;
+          if (clientShare + freelancerShare <= 0){ toast('Укажите суммы распределения','error'); return; }
+          if (!confirm('Распределить эскроу: заказчику '+fmtMoney(clientShare)+', исполнителю '+fmtMoney(freelancerShare)+'?')) return;
+          b.disabled = true; b.textContent = 'Разрешаем…';
+          try {
+            await App.resolveDispute(disputeId, clientShare, freelancerShare);
+            toast('Спор разрешён! Средства распределены.','success');
+            render();
+          } catch(e){ toast('Ошибка: '+e.message,'error'); b.disabled = false; b.textContent = '⚖ Разрешить спор'; }
         }; });
       } catch(e){ root.innerHTML = emptyState('Ошибка загрузки: ' + esc(e.message)); }
     })();

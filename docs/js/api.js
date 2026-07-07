@@ -129,6 +129,21 @@ export const fromComplaint = c => c && ({
   targetId:c.target_id, reason:c.reason, status:c.status||'pending',
   createdAt: c.created_at ? Date.parse(c.created_at) : 0,
 })
+export const fromDeposit = d => d && ({
+  id:d.id, userId:d.user_id, amount:Number(d.amount||0),
+  status:d.status||'pending', txId:d.tx_id||'',
+  createdAt: d.created_at ? Date.parse(d.created_at) : 0,
+  updatedAt: d.updated_at ? Date.parse(d.updated_at) : 0,
+})
+export const fromDispute = d => d && ({
+  id:d.id, orderId:d.order_id, openedBy:d.opened_by,
+  reason:d.reason||'', adminDecision:d.admin_decision||'',
+  clientShare:Number(d.client_share||0),
+  freelancerShare:Number(d.freelancer_share||0),
+  status:d.status||'open',
+  createdAt: d.created_at ? Date.parse(d.created_at) : 0,
+  resolvedAt: d.resolved_at ? Date.parse(d.resolved_at) : 0,
+})
 export function upsertById(arr, item){
   const i = arr.findIndex(x => x.id === item.id)
   if (i >= 0) arr[i] = item; else arr.unshift(item)
@@ -415,6 +430,7 @@ export const App = {
     users: [], tasks: [], responses: [], services: [], orders: [],
     chats: [], messages: [], reviews: [], proposals: [], portfolio: [], session: null,
     ready: false, unread: 0, notifUnread: 0, notifications: [], bookmarks: [],
+    complaints: [], withdrawals: [], disputes: [], deposits: [],
     pages: { jobs: 0, proposals: 0, users: 0 },
     hasMore: { jobs: true, proposals: true, users: true },
   },
@@ -551,7 +567,10 @@ export const App = {
     const tavernPropsPromise = meId
       ? sb.from('tavern_proposals').select('*').eq('freelancer_id', meId).limit(100)
       : Promise.resolve({ data: [] })
-    const [p, j, s, a, o, cc, m, r, pr, pf, nn, bk, tp, complaints, withdrawals, tavernProps] = await Promise.all([
+    const disputesPromise = isAdmin
+      ? sb.from('disputes').select('*').order('created_at', { ascending: false })
+      : Promise.resolve({ data: [] })
+    const [p, j, s, a, o, cc, m, r, pr, pf, nn, bk, tp, complaints, withdrawals, tavernProps, disputes] = await Promise.all([
       sb.from('public_profiles').select('*').range(0, 49),
       sb.from('jobs').select('*').order('created_at', { ascending: false }).range(0, 49),
       sb.from('services').select('*').order('created_at', { ascending: false }).limit(100),
@@ -568,6 +587,7 @@ export const App = {
       complaintsPromise,
       withdrawalsPromise,
       tavernPropsPromise,
+      disputesPromise,
     ])
     this.state.users    = (p.data||[]).map(fromProfile)
     this.state.tasks    = (j.data||[]).map(fromJob)
@@ -586,6 +606,7 @@ export const App = {
     this._tavernProposals = (tavernProps?.data||[]).map(fromTavernProposal)
     this.state.complaints = (complaints?.data||[]).map(fromComplaint)
     this.state.withdrawals = (withdrawals?.data||[]).map(fromWithdrawal)
+    this.state.disputes  = (disputes?.data||[]).map(fromDispute)
     if (pf.error) console.warn('portfolio table error:', pf.error.message)
   },
   async loadMore(table){
@@ -1171,6 +1192,20 @@ export const App = {
     upsertById(this.state.users, updated)
     return updated
   },
+  async initiateDeposit(amount){
+    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const n = Number(amount)
+    if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
+    if (n > 100000) throw new Error('Сумма не может превышать 100 000 USD')
+    const { data: deposit, error: depError } = await sb.from('deposits')
+      .insert([{ user_id: me.id, amount: n, currency: 'USD', status: 'pending' }])
+      .select().single()
+    if (depError) throw depError
+    const adminWallet = "0xE9Ef98221E8b8D28DB40D4245E08920ffe3617C9"
+    const email = encodeURIComponent(me.email || '')
+    const paygateUrl = `https://checkout.paygate.to/?wallet=${adminWallet}&amount=${n}&currency=USD&email=${email}&custom_user_id=${me.id}&custom_deposit_id=${deposit.id}`
+    window.location.href = paygateUrl
+  },
   async withdraw(amount){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
     const n = Math.round(Number(amount))
@@ -1527,6 +1562,23 @@ export const App = {
       this.createNotification(w.user_id, 'system', 'Вывод отклонён',
         `Запрос на вывод ${w.amount}₽ отклонён. Средства возвращены на баланс.`)
     }
+    return true
+  },
+  async getDisputes(){
+    if (!this.isAdmin()) return []
+    const { data } = await sb.from('disputes').select('*').order('created_at', { ascending: false })
+    return (data||[]).map(fromDispute)
+  },
+  async resolveDispute(disputeId, clientShare, freelancerShare){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    const { error } = await sb.rpc('resolve_dispute', {
+      dispute_id_arg: disputeId,
+      client_share_arg: clientShare,
+      freelancer_share_arg: freelancerShare,
+    })
+    if (error) throw new Error(error.message)
+    var d = this.state.disputes.find(function(x){ return x.id === disputeId })
+    if (d){ d.status = 'resolved'; d.resolvedAt = Date.now(); d.clientShare = clientShare; d.freelancerShare = freelancerShare }
     return true
   },
 
