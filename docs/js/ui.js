@@ -1,6 +1,6 @@
 ﻿import { sb, SUPABASE_URL } from './config.js'
 import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.js'
-import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.js'
+import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.js'
 import { clearErrors, setErr } from './auth.js'
 
 /* ---------- core UI ---------- */
@@ -1654,6 +1654,7 @@ export function viewAdmin(){
   var pendingComplaints = App.state.complaints ? App.state.complaints.filter(function(c){ return c.status === 'pending'; }).length : '—';
   var disputedOrders = App.state.orders.filter(function(o){ return o.status === 'disputed'; }).length;
   var totalRevenue = App.state.orders.filter(function(o){ return o.status === 'completed'; }).reduce(function(s,o){ return s+(o.price||0); },0);
+  var withdrawalsCount = App.state.withdrawals ? App.state.withdrawals.length : 0;
   return '<div class="container">'+
     '<div class="page-title"><h1>Админ-панель</h1></div>'+
     '<div class="metric-tiles" style="margin-bottom:16px">'+
@@ -1669,7 +1670,7 @@ export function viewAdmin(){
     '<a class="tile" href="#admin-complaints" data-link style="text-decoration:none;cursor:pointer"><div class="label">Жалобы</div><div class="value">'+pendingComplaints+'</div></a>'+
     '<a class="tile" href="#admin-disputes" data-link style="text-decoration:none;cursor:pointer"><div class="label" style="color:#b45309">⚠ Споры</div><div class="value">'+disputedOrders+'</div></a>'+
     '<a class="tile" href="#admin-users" data-link style="text-decoration:none;cursor:pointer"><div class="label">Пользователи</div><div class="value">'+totalUsers+'</div></a>'+
-    '<a class="tile" href="#admin-withdrawals" data-link style="text-decoration:none;cursor:pointer"><div class="label">Выводы средств</div></a>'+
+    '<a class="tile" href="#admin-withdrawals" data-link style="text-decoration:none;cursor:pointer"><div class="label">Выводы средств</div><div class="value">'+withdrawalsCount+'</div></a>'+
     '</div></div>';
 }
 export function viewAdminJobs(){
@@ -2688,17 +2689,27 @@ export function bindAfterRender(route, param, params){
       } catch(e){ toast('Ошибка таймера','error'); }
     }; });
     $$('.notif-settings-block input[type=checkbox]').forEach(function(cb){ cb.onchange = async function(){
+      var scrollPos = window.scrollY;
       var card = cb.closest('.notif-card,.notif-push-card');
       if (card){ card.classList.toggle('active', cb.checked); }
       if (cb.dataset.notif === 'push'){
         if (cb.checked){
-          var ok = await subscribePush();
+          var ok = true;
+          if (typeof subscribePush === 'function'){ ok = await subscribePush(); }
+          else if (typeof App.subscribePush === 'function'){ ok = await App.subscribePush(); }
+          else { console.log('Push-уведомления временно недоступны'); ok = false; }
           if (!ok){ cb.checked = false; if (card) card.classList.remove('active'); toast('Push-уведомления недоступны (нужен VAPID ключ)','error'); }
           else toast('Push-уведомления включены','success');
-        } else { await unsubscribePush(); toast('Push-уведомления выключены','success'); }
+        } else {
+          if (typeof unsubscribePush === 'function'){ await unsubscribePush(); }
+          else if (typeof App.unsubscribePush === 'function'){ await App.unsubscribePush(); }
+          else { console.log('Отписка от push временно недоступна'); }
+          toast('Push-уведомления выключены','success');
+        }
+        window.scrollTo(0, scrollPos);
         return;
       }
-      var me = App.me(); if (!me) return;
+      var me = App.me(); if (!me) { window.scrollTo(0, scrollPos); return; }
       var map = {orders:'order',responses:'proposal',messages:'message',reviews:'review',system:'system'};
       var type = map[cb.dataset.notif]; if (!type) return;
       var val = cb.checked;
@@ -2706,6 +2717,7 @@ export function bindAfterRender(route, param, params){
       me.notifPrefs[type] = val;
       await sb.from('profiles').update({ notif_prefs: me.notifPrefs }).eq('id', me.id);
       toast('Настройка сохранена','success');
+      window.scrollTo(0, scrollPos);
     }; });
     (async function(){
       var els = $$('.time-tracking[data-order]');

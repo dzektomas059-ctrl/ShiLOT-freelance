@@ -119,6 +119,11 @@ export const fromTavernProposal = p => p && ({
   status:p.status||'pending',
   createdAt: p.created_at ? Date.parse(p.created_at) : 0,
 })
+export const fromWithdrawal = w => w && ({
+  id:w.id, userId:w.user_id, amount:w.amount,
+  walletAddress:w.wallet_address||'', status:w.status||'pending',
+  createdAt: w.created_at ? Date.parse(w.created_at) : 0,
+})
 export const fromComplaint = c => c && ({
   id:c.id, complainantId:c.complainant_id, targetType:c.target_type,
   targetId:c.target_id, reason:c.reason, status:c.status||'pending',
@@ -534,7 +539,10 @@ export const App = {
     const complaintsPromise = isAdmin
       ? sb.from('complaints').select('*')
       : Promise.resolve({ data: [] })
-    const [p, j, s, a, o, cc, m, r, pr, pf, nn, bk, tp, complaints] = await Promise.all([
+    const withdrawalsPromise = isAdmin
+      ? sb.from('withdrawals').select('*').order('created_at', { ascending: false }).limit(100)
+      : Promise.resolve({ data: [] })
+    const [p, j, s, a, o, cc, m, r, pr, pf, nn, bk, tp, complaints, withdrawals] = await Promise.all([
       sb.from('public_profiles').select('*').range(0, 49),
       sb.from('jobs').select('*').order('created_at', { ascending: false }).range(0, 49),
       sb.from('services').select('*').order('created_at', { ascending: false }).limit(100),
@@ -549,6 +557,7 @@ export const App = {
       sb.from('bookmarks').select('*').limit(100),
       sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false }).limit(100),
       complaintsPromise,
+      withdrawalsPromise,
     ])
     this.state.users    = (p.data||[]).map(fromProfile)
     this.state.tasks    = (j.data||[]).map(fromJob)
@@ -565,6 +574,7 @@ export const App = {
     this.state.bookmarks = (bk?.data||[]).map(fromBookmark)
     this._tavernProjects = (tp?.data||[]).map(fromTavernProject)
     this.state.complaints = (complaints?.data||[]).map(fromComplaint)
+    this.state.withdrawals = (withdrawals?.data||[]).map(fromWithdrawal)
     if (pf.error) console.warn('portfolio table error:', pf.error.message)
   },
   async loadMore(table){
