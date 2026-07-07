@@ -34,7 +34,7 @@ CREATE POLICY "deposits: update webhook" ON public.deposits
 CREATE INDEX IF NOT EXISTS idx_deposits_user ON public.deposits (user_id);
 CREATE INDEX IF NOT EXISTS idx_deposits_status ON public.deposits (status);
 
-ALTER PUBLICATION supabase_realtime ADD TABLE IF NOT EXISTS public.deposits;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'deposits') THEN ALTER PUBLICATION supabase_realtime ADD TABLE public.deposits; END IF; END $$;
 
 -- ============================================================
 -- 2. RPC: increment_user_balance (для webhook и админа)
@@ -106,7 +106,7 @@ CREATE POLICY "disputes: admin update" ON public.disputes
 CREATE INDEX IF NOT EXISTS idx_disputes_order ON public.disputes (order_id);
 CREATE INDEX IF NOT EXISTS idx_disputes_status ON public.disputes (status);
 
-ALTER PUBLICATION supabase_realtime ADD TABLE IF NOT EXISTS public.disputes;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'disputes') THEN ALTER PUBLICATION supabase_realtime ADD TABLE public.disputes; END IF; END $$;
 
 -- ============================================================
 -- 4. RPC: resolve_dispute — администратор разрешает спор
