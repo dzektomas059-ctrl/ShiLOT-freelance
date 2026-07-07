@@ -705,6 +705,11 @@ export const App = {
     return { ok:true, user: this.me(), session: data.session }
   },
   async logout(){
+    this.stopMessagePolling()
+    if (this._channels && this._channels.length){
+      for (const c of this._channels){ try { sb.removeChannel(c) } catch(_){} }
+      this._channels = []
+    }
     try { sb.auth.signOut({ scope: 'local' }) } catch(_){}
     try {
       for (const k of Object.keys(localStorage)){
@@ -1541,6 +1546,7 @@ export const App = {
       .on('postgres_changes', { event:'*', schema:'public', table:'tavern_proposals'}, p => this._onTavernProposal(p))
       .subscribe((status, err) => {
         window._rtStatus = status; window._rtErr = err
+        this._rtConnected = status === 'SUBSCRIBED'
         console.log("📡 Realtime статус канала:", status, err)
       })
     this._channels.push(ch)
@@ -1548,8 +1554,8 @@ export const App = {
   },
   startMessagePolling(){
     if (this._pollTimer) clearInterval(this._pollTimer)
-    this._lastMsgCount = this.state.messages.length
     this._pollTimer = setInterval(() => {
+      if (this._rtConnected) return
       if (typeof parseHash !== 'function') return
       const route = parseHash().route
       if (route !== 'messages' && route !== 'home') return
@@ -1610,17 +1616,22 @@ export const App = {
             window.updateMessageBadge()
             window.playNotificationSound()
             const other = this.user(m.senderId)
-            toast(`💬 ${other?.name || "Message"}: ${m.text ? m.text.slice(0,60) : "[Фото]"}`,"success")
+            const preview = m.text ? (m.text.startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : m.text.startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : m.text.slice(0,60)) : '[Фото]'
+            toast(`💬 ${other?.name || "Message"}: ${preview}`,"success")
           } else {
             this.markMessagesRead(m.chatId)
           }
         }
       }
       window.scheduleRender()
-      setTimeout(() => {
-        const body = document.getElementById("chatBody")
-        if (body) { body.scrollTop = body.scrollHeight }
-      }, 150)
+      requestAnimationFrame(() => {
+        const tryScroll = () => {
+          const body = document.getElementById("chatBody")
+          if (body) { body.scrollTop = body.scrollHeight; return }
+          requestAnimationFrame(tryScroll)
+        }
+        tryScroll()
+      })
     }
   },
   _onChat(p){
@@ -1714,6 +1725,19 @@ export const App = {
         }
         window.scheduleRender()
       }
+    } else if (p.eventType === "UPDATE" && p.new && p.new.user_id === me.id){
+      const existing = this.state.notifications.find(x => x.id === p.new.id)
+      if (existing){
+        const wasUnread = !existing.read
+        Object.assign(existing, fromNotification(p.new))
+        if (existing.read && wasUnread){
+          this.state.notifUnread = Math.max(0, (this.state.notifUnread||0) - 1)
+          window.updateNotificationBadge()
+        }
+      } else {
+        this.state.notifications.unshift(fromNotification(p.new))
+      }
+      window.scheduleRender()
     }
   },
 
