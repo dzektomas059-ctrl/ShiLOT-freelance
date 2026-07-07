@@ -291,7 +291,11 @@ function tavernProjectCard(p, me){
   const link = p.isJob ? `#task/${p.id}` : `#tavern?view=project&project=${p.id}`;
   const daysLeft = Math.floor(Math.random() * 5) + 1;
   const hoursLeft = Math.floor(Math.random() * 24);
-  const responded = p.isJob && me ? (App.state.responses||[]).some(r => r.taskId === p.id && r.freelancerId === me.id) : false;
+  const responded = me ? (
+    p.isJob
+      ? (App.state.responses||[]).some(r => r.taskId === p.id && r.freelancerId === me.id)
+      : (App._tavernProposals||[]).some(r => r.projectId === p.id && r.freelancerId === me.id)
+  ) : false;
   const customerOrders = author ? ((author.orders_total||0) + Math.floor(Math.random() * 15)) : 0;
   const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
   const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !p.isJob;
