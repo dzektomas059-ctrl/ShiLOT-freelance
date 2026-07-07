@@ -542,7 +542,11 @@ export const App = {
     const withdrawalsPromise = isAdmin
       ? sb.from('withdrawals').select('*').order('created_at', { ascending: false }).limit(100)
       : Promise.resolve({ data: [] })
-    const [p, j, s, a, o, cc, m, r, pr, pf, nn, bk, tp, complaints, withdrawals] = await Promise.all([
+    const meId = this.state.session
+    const tavernPropsPromise = meId
+      ? sb.from('tavern_proposals').select('*').eq('freelancer_id', meId).limit(100)
+      : Promise.resolve({ data: [] })
+    const [p, j, s, a, o, cc, m, r, pr, pf, nn, bk, tp, complaints, withdrawals, tavernProps] = await Promise.all([
       sb.from('public_profiles').select('*').range(0, 49),
       sb.from('jobs').select('*').order('created_at', { ascending: false }).range(0, 49),
       sb.from('services').select('*').order('created_at', { ascending: false }).limit(100),
@@ -558,6 +562,7 @@ export const App = {
       sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false }).limit(100),
       complaintsPromise,
       withdrawalsPromise,
+      tavernPropsPromise,
     ])
     this.state.users    = (p.data||[]).map(fromProfile)
     this.state.tasks    = (j.data||[]).map(fromJob)
@@ -573,6 +578,7 @@ export const App = {
     this.state.notifUnread = this.state.notifications.filter(nt => !nt.read).length
     this.state.bookmarks = (bk?.data||[]).map(fromBookmark)
     this._tavernProjects = (tp?.data||[]).map(fromTavernProject)
+    this._tavernProposals = (tavernProps?.data||[]).map(fromTavernProposal)
     this.state.complaints = (complaints?.data||[]).map(fromComplaint)
     this.state.withdrawals = (withdrawals?.data||[]).map(fromWithdrawal)
     if (pf.error) console.warn('portfolio table error:', pf.error.message)

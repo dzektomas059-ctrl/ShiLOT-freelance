@@ -2995,7 +2995,12 @@ export function bindAfterRender(route, param, params){
     $$('[data-respond]').forEach(function(b){ b.onclick = function(e){
       e.stopPropagation();
       if (!requireAuth()) return;
-      openTavernRespondModal(b.dataset.respond);
+      var pid = b.dataset.respond;
+      var me = App.me();
+      if (me && (App._tavernProposals||[]).some(function(p){ return p.projectId === pid && p.freelancerId === me.id; })){
+        toast('Вы уже откликнулись на этот проект','error'); return;
+      }
+      openTavernRespondModal(pid);
     }; });
     $$('[data-close-project]').forEach(function(b){ b.onclick = async function(e){
       e.stopPropagation();
