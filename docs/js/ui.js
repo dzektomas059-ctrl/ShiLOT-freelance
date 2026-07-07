@@ -1,5 +1,5 @@
 ﻿import { sb, SUPABASE_URL } from './config.js'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.js'
+import { $, $$, esc, escapeHTML, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.js'
 import { clearErrors, setErr } from './auth.js'
 
@@ -2598,15 +2598,15 @@ export function bindAfterRender(route, param, params){
             bubble.className = 'bubble ' + (isMine ? 'out' : 'in');
             var isImage = msg.imageUrl && (!msg.fileType || msg.fileType.startsWith('image/'));
             var imgHtml = msg.imageUrl && isImage ? '<img class="chat-img" src="' + esc(safeUrl(msg.imageUrl)) + '" alt="">' : '';
-            var fileHtml = msg.fileName && (!msg.imageUrl || (msg.fileType && !isImage)) ? '<div class="chat-file"><a href="' + esc(msg.imageUrl) + '" download="' + esc(msg.fileName) + '" class="chat-file-link">📎 ' + esc(msg.fileName) + '</a></div>' : '';
+            var fileHtml = msg.fileName && (!msg.imageUrl || (msg.fileType && !isImage)) ? '<div class="chat-file"><a href="' + esc(msg.imageUrl) + '" download="' + escapeHTML(msg.fileName) + '" class="chat-file-link">📎 ' + escapeHTML(msg.fileName) + '</a></div>' : '';
             var textHtml2 = '';
             if (msg.text){
               if (msg.text.startsWith('[VOICE_MSG]:')){
-                textHtml2 = '<audio src="'+esc(msg.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
+                textHtml2 = '<audio src="'+escapeHTML(msg.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
               } else if (msg.text.startsWith('[IMAGE_MSG]:')){
-                textHtml2 = '<img src="'+esc(msg.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)">';
+                textHtml2 = '<img src="'+escapeHTML(msg.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)">';
               } else {
-                textHtml2 = esc(msg.text);
+                textHtml2 = escapeHTML(msg.text);
               }
             }
             bubble.innerHTML = imgHtml + fileHtml + textHtml2 + '<span class="time">' + fmtDate(msg.createdAt) + statusHtml + '</span>';
