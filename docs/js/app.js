@@ -722,11 +722,19 @@ initTheme()
 $('#footYear').textContent = new Date().getFullYear()
 window.addEventListener('hashchange', () => { clearUnreadIfMessages(); render() })
 function clearUnreadIfMessages(){ if (parseHash().route === 'messages') clearUnread() }
-document.getElementById('app').innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#9aa3af"><div style="display:inline-block;width:40px;height:40px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загружаем MiniLIT…</div></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>'
-App.init().then(() => { renderTopActions(); render(); applyBottomNav(); setTimeout(updateCategoryCounters, 500) }).catch(err => {
-  console.error(err)
-  document.getElementById('app').innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#ef4444">Ошибка загрузки: ' + esc(err.message||String(err)) + '</div>'
-})
+const loaderHtml = '<div class="container" style="padding:60px 0;text-align:center;color:#9aa3af"><div style="display:inline-block;width:40px;height:40px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загружаем MiniLIT…</div></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>'
+document.getElementById('app').innerHTML = loaderHtml
+App.init()
+  .then(() => {
+    try { renderTopActions() } catch(_){}
+    try { render() } catch(_){}
+    try { applyBottomNav() } catch(_){}
+    setTimeout(() => { try { updateCategoryCounters() } catch(_){} }, 500)
+  })
+  .catch(err => {
+    console.error('App.init fatal error:', err)
+    document.getElementById('app').innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#ef4444">Ошибка загрузки: ' + esc(err.message||String(err)) + '</div>'
+  })
 window.addEventListener('resize', applyBottomNav)
 const _origRenderTopActions = renderTopActions
 renderTopActions = function(){ const r = _origRenderTopActions.apply(this, arguments); applyBottomNav(); return r }

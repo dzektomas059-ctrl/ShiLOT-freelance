@@ -442,7 +442,9 @@ export const App = {
   _lastMsgCount: 0,
 
   async init(){
+    const loader = document.getElementById('app-loader') || document.querySelector('.loader-overlay')
     try {
+      console.log('Запуск инициализации MiniLIT...')
       const hash = location.hash
       if (hash && (hash.includes('access_token=') || hash.includes('type=signup') || hash.includes('type=recovery') || hash.includes('error=access_denied'))){
         if (hash.includes('error=access_denied')){
@@ -453,60 +455,69 @@ export const App = {
         const access_token = params.get('access_token')
         const refresh_token = params.get('refresh_token')
         if (access_token){
-          await sb.auth.setSession({ access_token, refresh_token })
+          try { await sb.auth.setSession({ access_token, refresh_token }) } catch(e) { console.warn('OAuth setSession error:', e) }
         }
         try { history.replaceState(null, '', location.pathname + location.search) } catch(_){}
       }
-      const { data:{ session } } = await sb.auth.getSession()
+      let session
+      try {
+        const { data } = await sb.auth.getSession()
+        session = data?.session
+      } catch(e) {
+        console.error('Ошибка проверки сессии Supabase:', e)
+        session = null
+      }
       this.state.session = session?.user?.id || null
       await this.fetchAll()
       if (this.state.session){
-        await this.ensureProfile()
-        this._cacheProfile()
+        try { await this.ensureProfile() } catch(e) { console.warn('ensureProfile error:', e) }
+        try { this._cacheProfile() } catch(_){}
       }
-      this.subscribeRealtime()
-      sb.auth.onAuthStateChange(async (event, sess) => {
-        if (event === 'PASSWORD_RECOVERY'){
-          window._closeModal()
-          try { window.location.hash = '#home' } catch(_){}
-          setTimeout(() => window.showSetNewPassword(), 100)
-          return
-        }
-        const newId = sess?.user?.id || null
-        try { if (sess?.access_token) sb.realtime.setAuth(sess.access_token) } catch(_){}
-        if (newId !== this.state.session){
-          this.state.session = newId
-          if (!newId){ try { localStorage.removeItem('minilit_profile_cache') } catch(_){} }
-          await this.fetchAll()
-          if (newId){
-            await this.ensureProfile()
-            this._cacheProfile()
+      try { this.subscribeRealtime() } catch(e) { console.warn('subscribeRealtime error:', e) }
+      try {
+        sb.auth.onAuthStateChange(async (event, sess) => {
+          if (event === 'PASSWORD_RECOVERY'){
+            window._closeModal()
+            try { window.location.hash = '#home' } catch(_){}
+            setTimeout(() => window.showSetNewPassword(), 100)
+            return
           }
-          await this.subscribeRealtime()
-          window.renderTopActions()
-          window.render()
-          if (newId){
-            this.touchOnline()
-            if (event === 'SIGNED_IN' && !localStorage.getItem('role_prompt_done')){
-              const u = this.me()
-              if (u && (u.bio === null || u.bio === undefined || u.bio === '') && u.role === 'client'){
-                setTimeout(() => window.showRolePrompt(), 600)
-              } else {
-                localStorage.setItem('role_prompt_done', '1')
+          const newId = sess?.user?.id || null
+          try { if (sess?.access_token) sb.realtime.setAuth(sess.access_token) } catch(_){}
+          if (newId !== this.state.session){
+            this.state.session = newId
+            if (!newId){ try { localStorage.removeItem('minilit_profile_cache') } catch(_){} }
+            await this.fetchAll()
+            if (newId){
+              await this.ensureProfile()
+              this._cacheProfile()
+            }
+            await this.subscribeRealtime()
+            window.renderTopActions()
+            window.render()
+            if (newId){
+              this.touchOnline()
+              if (event === 'SIGNED_IN' && !localStorage.getItem('role_prompt_done')){
+                const u = this.me()
+                if (u && (u.bio === null || u.bio === undefined || u.bio === '') && u.role === 'client'){
+                  setTimeout(() => window.showRolePrompt(), 600)
+                } else {
+                  localStorage.setItem('role_prompt_done', '1')
+                }
               }
             }
           }
-        }
-      })
+        })
+      } catch(e) { console.warn('onAuthStateChange setup error:', e) }
       if (this.state.session) {
-        this.touchOnline()
+        try { this.touchOnline() } catch(_){}
         const u = this.me()
         if (u && (u.bio === null || u.bio === undefined || u.bio === '') && u.role === 'client' && !localStorage.getItem('role_prompt_done')){
           setTimeout(() => window.showRolePrompt(), 600)
         }
       }
-      setInterval(() => { if (this.state.session) this.touchOnline() }, 60_000)
-      const runAutoClose = () => { if (this.state.session) this.processExpiredOrders() }
+      setInterval(() => { if (this.state.session) try { this.touchOnline() } catch(_){} }, 60_000)
+      const runAutoClose = () => { if (this.state.session) try { this.processExpiredOrders() } catch(_){} }
       if (this.state.session) setTimeout(runAutoClose, 3000)
       setInterval(runAutoClose, 5 * 60_000)
       setInterval(() => { try { window.refreshAutoCloseBanners() } catch(_){} }, 60_000)
@@ -515,6 +526,12 @@ export const App = {
       console.warn('Backend unavailable, showing demo:', e.message)
       this.state.ready = true
       this.state.demo = true
+    } finally {
+      if (loader) {
+        loader.style.display = 'none'
+        console.log('Экран загрузки скрыт.')
+      }
+      this.state.isLoaded = true
       window.render()
     }
   },
@@ -550,10 +567,16 @@ export const App = {
     const sessionId = this.state.session
     let isAdmin = false
     if (sessionId){
-      const { data: myProfile } = await sb.from('profiles').select('is_admin').eq('id', sessionId).maybeSingle()
-      isAdmin = myProfile?.is_admin === true
+      try {
+        const { data: myProfile } = await sb.from('profiles').select('is_admin').eq('id', sessionId).maybeSingle()
+        isAdmin = myProfile?.is_admin === true
+      } catch(e) { console.warn('fetchAll: admin check failed', e) }
     }
     const me = this.me()
+    const safeQuery = async (label, promise) => {
+      try { return await promise }
+      catch(e) { console.warn(`fetchAll: "${label}" query failed:`, e); return { data: [] } }
+    }
     const notifPromise = (me && sessionId)
       ? sb.from('notifications').select('*').eq('user_id', sessionId).order('created_at', { ascending: false }).limit(50)
       : sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)
@@ -571,23 +594,23 @@ export const App = {
       ? sb.from('disputes').select('*').order('created_at', { ascending: false })
       : Promise.resolve({ data: [] })
     const [p, j, s, a, o, cc, m, r, pr, pf, nn, bk, tp, complaints, withdrawals, tavernProps, disputes] = await Promise.all([
-      sb.from('public_profiles').select('*').range(0, 49),
-      sb.from('jobs').select('*').order('created_at', { ascending: false }).range(0, 49),
-      sb.from('services').select('*').order('created_at', { ascending: false }).limit(100),
-      sb.from('applications').select('*').order('created_at', { ascending: false }).limit(100),
-      sb.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
-      sb.from('chats').select('*').order('last_at', { ascending: false }).limit(100),
-      sb.from('messages').select('*').order('created_at', { ascending: true }).limit(100),
-      sb.from('reviews').select('*').order('created_at', { ascending: false }).limit(100),
-      sb.from('proposals').select('*').order('created_at', { ascending: false }).range(0, 49),
-      sb.from('portfolio').select('*').order('created_at', { ascending: false }).limit(100),
-      notifPromise,
-      sb.from('bookmarks').select('*').limit(100),
-      sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false }).limit(100),
-      complaintsPromise,
-      withdrawalsPromise,
-      tavernPropsPromise,
-      disputesPromise,
+      safeQuery('profiles', sb.from('public_profiles').select('*').range(0, 49)),
+      safeQuery('jobs', sb.from('jobs').select('*').order('created_at', { ascending: false }).range(0, 49)),
+      safeQuery('services', sb.from('services').select('*').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('applications', sb.from('applications').select('*').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('orders', sb.from('orders').select('*').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('chats', sb.from('chats').select('*').order('last_at', { ascending: false }).limit(100)),
+      safeQuery('messages', sb.from('messages').select('*').order('created_at', { ascending: true }).limit(100)),
+      safeQuery('reviews', sb.from('reviews').select('*').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('proposals', sb.from('proposals').select('*').order('created_at', { ascending: false }).range(0, 49)),
+      safeQuery('portfolio', sb.from('portfolio').select('*').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('notifications', notifPromise),
+      safeQuery('bookmarks', sb.from('bookmarks').select('*').limit(100)),
+      safeQuery('tavern_projects', sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('complaints', complaintsPromise),
+      safeQuery('withdrawals', withdrawalsPromise),
+      safeQuery('tavern_proposals', tavernPropsPromise),
+      safeQuery('disputes', disputesPromise),
     ])
     this.state.users    = (p.data||[]).map(fromProfile)
     this.state.tasks    = (j.data||[]).map(fromJob)
@@ -607,7 +630,6 @@ export const App = {
     this.state.complaints = (complaints?.data||[]).map(fromComplaint)
     this.state.withdrawals = (withdrawals?.data||[]).map(fromWithdrawal)
     this.state.disputes  = (disputes?.data||[]).map(fromDispute)
-    if (pf.error) console.warn('portfolio table error:', pf.error.message)
   },
   async loadMore(table){
     const cfg = {
