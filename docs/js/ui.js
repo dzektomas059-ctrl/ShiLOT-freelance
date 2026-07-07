@@ -2717,7 +2717,9 @@ export function bindAfterRender(route, param, params){
         render();
       } catch(e){ toast('Ошибка таймера','error'); }
     }; });
-    $$('.notif-settings-block input[type=checkbox]').forEach(function(cb){ cb.onchange = async function(){
+    $$('.notif-settings-block .notif-card,.notif-settings-block .notif-push-card').forEach(function(lbl){ lbl.onclick = function(e){ e.stopPropagation(); }; });
+    $$('.notif-settings-block input[type=checkbox]').forEach(function(cb){ cb.onchange = async function(e){
+      e.stopPropagation();
       var scrollPos = window.scrollY;
       var card = cb.closest('.notif-card,.notif-push-card');
       if (card){ card.classList.toggle('active', cb.checked); }
