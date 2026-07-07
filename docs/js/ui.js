@@ -317,7 +317,7 @@ function tavernProjectCard(p, me){
         <span>🕐 Осталось: ${daysLeft} д. ${hoursLeft} ч.</span>
         <span>📋 Предложений: ${p.proposalCount||0}</span>
         ${responded ? `<span>✅ Вы откликнулись</span>` : ''}
-        ${!responded && canRespond ? `<button class="btn-tavern-apply" onclick="openTavernRespondModal('${p.id}')">Откликнуться</button>` : ''}
+        ${!responded && canRespond ? `<button class="btn-tavern-apply" data-respond="${p.id}">Откликнуться</button>` : ''}
         ${!p.isJob && me && me.id === p.clientId && p.status === 'open' ? `<button class="btn-outline btn-sm" style="margin-left:auto" data-close="${p.id}">Закрыть</button>` : ''}
       </div>
     </div>`;
