@@ -3086,8 +3086,157 @@ export function bindAfterRender(route, param, params){
   }
 }
 
-window.INFO_PAGES_DATA = INFO_PAGES_DATA;
-window.viewInfoPage = viewInfoPage;
+function initNotificationSettingsEvents() {
+    const toggles = document.querySelectorAll('.notif-settings-block input[type="checkbox"]');
+    toggles.forEach(function(toggle) {
+        var newToggle = toggle.cloneNode(true);
+        toggle.parentNode.replaceChild(newToggle, toggle);
+        newToggle.addEventListener('change', async function(e) {
+            e.stopPropagation();
+            var settingId = newToggle.dataset.notif;
+            var isChecked = newToggle.checked;
+            var card = newToggle.closest('.notif-card,.notif-push-card');
+            if (card) { card.classList.toggle('active', isChecked); }
+            if (settingId === 'push') {
+                if (isChecked) {
+                    var ok = true;
+                    if (typeof subscribePush === 'function'){ ok = await subscribePush(); }
+                    else if (typeof App.subscribePush === 'function'){ ok = await App.subscribePush(); }
+                    else { console.log('Push недоступны'); ok = false; }
+                    if (!ok){ newToggle.checked = false; if (card) card.classList.remove('active'); toast('Push недоступны','error'); }
+                    else toast('Push включены','success');
+                } else {
+                    if (typeof unsubscribePush === 'function'){ await unsubscribePush(); }
+                    else if (typeof App.unsubscribePush === 'function'){ await App.unsubscribePush(); }
+                    toast('Push выключены','success');
+                }
+                return;
+            }
+            if (typeof App === 'undefined' || !App.me()) return;
+            try {
+                var me = App.me();
+                me.notifPrefs = me.notifPrefs || {};
+                me.notifPrefs[settingId] = isChecked;
+                await sb.from('profiles').update({ notif_prefs: me.notifPrefs }).eq('id', me.id);
+                toast('Настройка сохранена','success');
+            } catch(error) {
+                console.error("Ошибка сохранения:", error);
+                newToggle.checked = !isChecked;
+                if (card) card.classList.toggle('active', newToggle.checked);
+                toast('Не удалось сохранить настройку','error');
+            }
+        });
+    });
+}
+
+window.INFO_PAGES_DATA = {
+    about: {
+        title: "О проекте MiniLIT",
+        subtitle: "Фриланс-платформа нового поколения",
+        sections: [
+            { title: "Наша миссия", content: "Мы создаем прозрачную экосистему для фрилансеров и заказчиков. Никаких скрытых комиссий, полная автономия благодаря защите на стороне Supabase RLS." },
+            { title: "Почему MiniLIT?", content: "Мы отказались от тяжелых фреймворков в пользу чистого Vanilla JS. Это делает интерфейс мгновенным, легким и доступным на любом устройстве." }
+        ]
+    },
+    terms: {
+        title: "Пользовательское соглашение",
+        subtitle: "Правила использования платформы",
+        sections: [
+            { title: "1. Общие положения", content: "Регистрируясь на MiniLIT, вы соглашаетесь с тем, что все сделки регулируются правилами платформы. Безопасность транзакций гарантирована на стороне базы данных." },
+            { title: "2. Обязанности сторон", content: "Исполнитель обязуется выполнять работу качественно и в срок. Заказчик обязуется своевременно оплачивать принятую работу." }
+        ]
+    },
+    privacy: {
+        title: "Политика конфиденциальности",
+        subtitle: "Как мы защищаем ваши персональные данные",
+        sections: [
+            { title: "Сбор данных", content: "Мы собираем только минимально необходимый набор данных для авторизации (Email, Имя, метаданные профиля). Ваши пароли зашифрованы в Supabase Auth." }
+        ]
+    },
+    careers: {
+        title: "Карьера в MiniLIT",
+        subtitle: "Присоединяйтесь к нашей команде",
+        sections: [
+            { title: "Мы в поиске талантов", content: "Ищем Senior JS-разработчиков и системных инженеров, влюбленных в минимализм и скорость." }
+        ]
+    },
+    habr: {
+        title: "MiniLIT на Хабре",
+        subtitle: "Наш технический блог и кейсы",
+        sections: [
+            { title: "Популярные статьи", content: "Читайте наши разборы: 'Как выжать максимум из Vanilla JS', 'Zero Trust архитектура во фрилансе'." }
+        ]
+    },
+    cases: {
+        title: "Успешные Кейсы",
+        subtitle: "История успеха наших пользователей",
+        sections: [
+            { title: "Кейс: Студия дизайна за 3 дня", content: "Как команда дизайнеров сократила издержки на комиссии бирж на 80% и успешно закрыла крупный проект." }
+        ]
+    },
+    blog: {
+        title: "Блог платформы",
+        subtitle: "Новости, тренды фриланса и обновления",
+        sections: [
+            { title: "Тренды удаленной работы в 2026 году", content: "Автоматизация рутины с помощью ИИ и рост спроса на узкопрофильных специалистов." }
+        ]
+    },
+    "for-buyers": {
+        title: "Покупателям",
+        subtitle: "Инструкция для заказчиков услуг",
+        sections: [
+            { title: "Как опубликовать заказ?", content: "Нажмите 'Создать задачу' в Таверне, укажите бюджет и подробное описание." }
+        ]
+    },
+    "for-freelancers": {
+        title: "Фрилансерам",
+        subtitle: "Всё, что нужно для успешного старта",
+        sections: [
+            { title: "Как начать зарабатывать?", content: "Заполните свой профиль, укажите ключевые навыки и откликайтесь на открытые заказы." }
+        ]
+    },
+    "how-it-works": {
+        title: "Как это работает",
+        subtitle: "Простой цикл взаимодействия на MiniLIT",
+        sections: [
+            { title: "Цикл сделки", content: "Заказчик размещает задачу -> Исполнители предлагают отклики -> Сдача работы -> Оплата поступает на баланс." }
+        ]
+    },
+    mobile: {
+        title: "Мобильное приложение",
+        subtitle: "MiniLIT всегда под рукой",
+        sections: [
+            { title: "PWA Версия", content: "Нажмите 'Добавить на главный экран' в меню вашего браузера на смартфоне для установки мобильной PWA-версии." }
+        ]
+    },
+    faq: {
+        title: "Вопросы и ответы (FAQ)",
+        subtitle: "Быстрые ответы на популярные вопросы",
+        sections: [
+            { title: "Какая комиссия на платформе?", content: "Базовая комиссия платформы составляет всего 10%. Сделки абсолютно прозрачны." }
+        ]
+    },
+    support: {
+        title: "Служба поддержки",
+        subtitle: "Мы на связи 24/7",
+        sections: [
+            { title: "Контакты", content: "Напишите нам во внутренний чат поддержки или отправьте письмо на support@minilit.ru." }
+        ]
+    }
+};
+
+window.viewInfoPage = async function(pageKey) {
+    const appContainer = document.getElementById('app');
+    if (!appContainer) return;
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    if (pageKey === 'referral') {
+        await renderReferralPage(appContainer);
+    } else {
+        renderStandardInfoPage(appContainer, pageKey);
+    }
+    initAccordionEvents();
+};
+
     $('#chatBackBtn')?.addEventListener('click', function(){ navigate('#messages'); });
     clearUnread();
     var body = $('#chatBody'); if (body) body.scrollTop = body.scrollHeight;
@@ -3160,48 +3309,7 @@ window.viewInfoPage = viewInfoPage;
         render();
       } catch(e){ toast('Ошибка таймера','error'); }
     }; });
-    $$('.notif-settings-block .notif-card,.notif-settings-block .notif-push-card').forEach(function(lbl){ lbl.onclick = function(e){ e.stopPropagation(); }; });
-    $$('.notif-settings-block input[type=checkbox]').forEach(function(cb){ cb.onchange = async function(e){
-      e.stopPropagation();
-      var scrollPos = window.scrollY;
-      var card = cb.closest('.notif-card,.notif-push-card');
-      if (card){ card.classList.toggle('active', cb.checked); }
-      if (cb.dataset.notif === 'push'){
-        if (cb.checked){
-          var ok = true;
-          if (typeof subscribePush === 'function'){ ok = await subscribePush(); }
-          else if (typeof App.subscribePush === 'function'){ ok = await App.subscribePush(); }
-          else { console.log('Push-уведомления временно недоступны'); ok = false; }
-          if (!ok){ cb.checked = false; if (card) card.classList.remove('active'); toast('Push-уведомления недоступны (нужен VAPID ключ)','error'); }
-          else toast('Push-уведомления включены','success');
-        } else {
-          if (typeof unsubscribePush === 'function'){ await unsubscribePush(); }
-          else if (typeof App.unsubscribePush === 'function'){ await App.unsubscribePush(); }
-          else { console.log('Отписка от push временно недоступна'); }
-          toast('Push-уведомления выключены','success');
-        }
-        window.scrollTo(0, scrollPos);
-        return;
-      }
-      var me = App.me(); if (!me) { window.scrollTo(0, scrollPos); return; }
-      var map = {orders:'order',responses:'proposal',messages:'message',reviews:'review',system:'system'};
-      var type = map[cb.dataset.notif]; if (!type) { window.scrollTo(0, scrollPos); return; }
-      var val = cb.checked;
-      me.notifPrefs = me.notifPrefs || {};
-      me.notifPrefs[type] = val;
-      try {
-        await sb.from('profiles').update({ notif_prefs: me.notifPrefs }).eq('id', me.id);
-        toast('Настройка сохранена','success');
-        window.render();
-      } catch(e) {
-        cb.checked = !val;
-        if (card) card.classList.toggle('active', cb.checked);
-        toast('Ошибка сохранения','error');
-        console.warn('Notif toggle failed:', e);
-      } finally {
-        window.scrollTo(0, scrollPos);
-      }
-    }; });
+    initNotificationSettingsEvents();
     (async function(){
       var els = $$('.time-tracking[data-order]');
       var orderIds = [...new Set(els.map(function(el){ return el.dataset.order; }))];
