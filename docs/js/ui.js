@@ -1468,6 +1468,193 @@ async function loadReferralStatsAsync(userId) {
   }
 }
 
+/* ---------- about page (custom premium render) ---------- */
+export function viewAboutPage() {
+  return `
+    <style>
+      .about-hero {
+        background: linear-gradient(135deg, rgba(29,191,115,.12) 0%, transparent 60%);
+        border-radius: 16px; padding: 56px 48px; margin-bottom: 28px;
+        position: relative; overflow: hidden;
+      }
+      .about-hero::before {
+        content: ''; position: absolute; right: -60px; top: -60px;
+        width: 260px; height: 260px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(29,191,115,.15), transparent 70%);
+      }
+      .about-hero h1 { margin: 0 0 12px; font-size: 34px; font-weight: 800; letter-spacing: -.3px; }
+      .about-hero p  { margin: 0; font-size: 16px; color: var(--gray); max-width: 680px; line-height: 1.6; }
+
+      .about-values { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; margin-bottom: 32px; }
+      .about-value-card {
+        background: var(--card-bg,#fff); border: 1px solid var(--line);
+        border-radius: 14px; padding: 28px 24px; cursor: default;
+        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      }
+      .about-value-card:hover {
+        transform: translateY(-5px); border-color: var(--green);
+        box-shadow: 0 12px 32px rgba(29,191,115,.12);
+      }
+      .about-value-icon {
+        width: 44px; height: 44px; border-radius: 12px;
+        border: 1.5px solid var(--green); display: flex;
+        align-items: center; justify-content: center; margin-bottom: 16px;
+        color: var(--green); flex-shrink: 0;
+      }
+      .about-value-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
+      .about-value-card p  { margin: 0; font-size: 13px; color: var(--gray); line-height: 1.55; }
+
+      .about-roadmap { margin-bottom: 32px; }
+      .about-roadmap h2 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+      .about-roadmap > .muted { margin: 0 0 24px; }
+      .timeline { position: relative; padding-left: 36px; }
+      .timeline::before {
+        content: ''; position: absolute; left: 13px; top: 8px; bottom: 8px;
+        width: 2px; background: var(--line);
+      }
+      .tl-item { position: relative; margin-bottom: 24px; padding-left: 20px; }
+      .tl-dot {
+        position: absolute; left: -36px; top: 4px; width: 16px; height: 16px;
+        border-radius: 50%; border: 2px solid var(--green); background: var(--card-bg,#fff);
+        z-index: 1;
+      }
+      .tl-dot.done { background: var(--green); box-shadow: 0 0 8px rgba(29,191,115,.4); }
+      .tl-dot.future { border-color: #888; animation: tlPulse 2s infinite; background: var(--card-bg,#fff); }
+      @keyframes tlPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(29,191,115,.4); } 50% { box-shadow: 0 0 0 6px rgba(29,191,115,.15); } }
+      .tl-label { font-weight: 600; font-size: 14px; margin: 0 0 2px; }
+      .tl-desc  { font-size: 13px; color: var(--gray); margin: 0 0 4px; }
+      .tl-badge {
+        display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 10px;
+        border-radius: 10px; background: var(--green-l); color: var(--green-d);
+      }
+      .tl-badge.future { background: #f3f4f6; color: #6b7280; }
+
+      .about-faq { margin-bottom: 16px; }
+      .about-faq h2 { font-size: 22px; font-weight: 700; margin: 0 0 16px; }
+      .about-faq details {
+        border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px;
+        overflow: hidden; transition: border-color .2s;
+        background: var(--card-bg,#fff);
+      }
+      .about-faq details[open] { border-color: var(--green); }
+      .about-faq summary {
+        padding: 16px 20px; font-weight: 600; font-size: 14px; cursor: pointer;
+        display: flex; align-items: center; justify-content: space-between;
+        list-style: none; user-select: none;
+      }
+      .about-faq summary::-webkit-details-marker { display: none; }
+      .about-faq summary::after {
+        content: '+'; font-size: 20px; color: var(--green); font-weight: 700;
+        transition: transform .2s;
+      }
+      .about-faq details[open] summary::after { content: '−'; }
+      .about-faq .faq-body { padding: 0 20px 16px; font-size: 13px; color: var(--gray); line-height: 1.55; }
+      @media (max-width: 768px) {
+        .about-hero { padding: 32px 20px; }
+        .about-hero h1 { font-size: 26px; }
+        .about-values { grid-template-columns: 1fr; }
+      }
+    </style>
+    <div class="container info-shell">
+      <a class="info-back" href="#home" data-link>← На главную</a>
+
+      <div class="about-hero reveal">
+        <h1>О проекте MiniLIT</h1>
+        <p>MiniLIT — фриланс-маркетплейс нового поколения, где ценят качество и скорость. Мы объединяем заказчиков и исполнителей со всего мира, делая сделки прозрачными, быстрыми и безопасными.</p>
+      </div>
+
+      <div class="about-values reveal">
+        <div class="about-value-card">
+          <div class="about-value-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3>Прозрачность</h3>
+          <p>Цена и сроки видны до начала работы — никаких скрытых платежей. Каждая сделка защищена безопасным арбитражем.</p>
+        </div>
+        <div class="about-value-card">
+          <div class="about-value-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <h3>Скорость</h3>
+          <p>Откликнуться на задание или заказать услугу можно за минуту. Realtime-чат и push-уведомления ускоряют согласование.</p>
+        </div>
+        <div class="about-value-card">
+          <div class="about-value-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+          </div>
+          <h3>Доверие</h3>
+          <p>Рейтинги, отзывы и портфолио помогают принимать взвешенные решения. Верификация исполнителей снижает риски заказчика.</p>
+        </div>
+      </div>
+
+      <div class="about-roadmap reveal">
+        <h2>Дорожная карта</h2>
+        <p class="muted">Ключевые вехи развития платформы</p>
+        <div class="timeline">
+          <div class="tl-item reveal">
+            <span class="tl-dot done"></span>
+            <div class="tl-label">2025 (Q1–Q2)</div>
+            <div class="tl-desc">Запуск беты и базовой биржи</div>
+            <span class="tl-badge">Выполнено</span>
+          </div>
+          <div class="tl-item reveal">
+            <span class="tl-dot done"></span>
+            <div class="tl-label">2025 (Q3–Q4)</div>
+            <div class="tl-desc">Открытие Таверны проектов и системы коннектов</div>
+            <span class="tl-badge">Выполнено</span>
+          </div>
+          <div class="tl-item reveal">
+            <span class="tl-dot done"></span>
+            <div class="tl-label">2026 (Q1–Q2)</div>
+            <div class="tl-desc">Запуск реферальной программы и PWA-приложения</div>
+            <span class="tl-badge">Внедрено</span>
+          </div>
+          <div class="tl-item reveal">
+            <span class="tl-dot future"></span>
+            <div class="tl-label">2026 (Q3–Q4)</div>
+            <div class="tl-desc">Внедрение ИИ-помощников и автоматической модерации</div>
+            <span class="tl-badge future">В планах</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="about-faq reveal">
+        <h2>Часто задаваемые вопросы</h2>
+        <details>
+          <summary>Как обеспечивается безопасность сделок?</summary>
+          <div class="faq-body">
+            Все средства резервируются на балансе платформы и переводятся исполнителю только после подтверждения заказчиком успешного выполнения работы. В случае спора подключается арбитраж.
+          </div>
+        </details>
+        <details>
+          <summary>Как быстро я могу вывести заработанные средства?</summary>
+          <div class="faq-body">
+            Вывод доступен моментально после принятия заказа. Средства зачисляются на ваш баланс, откуда их можно вывести на внешний кошелёк в любой момент.
+          </div>
+        </details>
+        <details>
+          <summary>Какая комиссия на платформе?</summary>
+          <div class="faq-body">
+            Базовая комиссия платформы составляет 10% от суммы сделки. Часть этих средств идёт на реферальные выплаты и развитие сервиса.
+          </div>
+        </details>
+        <details>
+          <summary>Могу ли я одновременно быть заказчиком и исполнителем?</summary>
+          <div class="faq-body">
+            Да, вы можете совмещать роли. В профиле можно переключаться между режимами «Заказчик» и «Фрилансер» — это позволяет и публиковать задания, и откликаться на чужие.
+          </div>
+        </details>
+      </div>
+
+      <div class="info-footer-actions reveal">
+        <a class="btn-primary" href="#exchange" data-link>Перейти к заданиям</a>
+        <a class="btn-outline" href="#services" data-link style="margin-left:10px">Магазин услуг</a>
+      </div>
+    </div>
+  `;
+}
+
 function initCalculatorEvents() {
   var sFriends = document.getElementById('slider-friends');
   var sVolume = document.getElementById('slider-volume');
