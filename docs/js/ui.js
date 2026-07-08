@@ -3161,47 +3161,50 @@ window.viewInfoPage = viewInfoPage;
       } catch(e){ toast('Ошибка таймера','error'); }
     }; });
     $$('.notif-settings-block .notif-card,.notif-settings-block .notif-push-card').forEach(function(lbl){ lbl.onclick = function(e){ e.stopPropagation(); }; });
-    $$('.notif-settings-block input[type=checkbox]').forEach(function(cb){ cb.onchange = async function(e){
-      e.stopPropagation();
-      var scrollPos = window.scrollY;
-      var card = cb.closest('.notif-card,.notif-push-card');
-      if (card){ card.classList.toggle('active', cb.checked); }
-      if (cb.dataset.notif === 'push'){
-        if (cb.checked){
-          var ok = true;
-          if (typeof subscribePush === 'function'){ ok = await subscribePush(); }
-          else if (typeof App.subscribePush === 'function'){ ok = await App.subscribePush(); }
-          else { console.log('Push-уведомления временно недоступны'); ok = false; }
-          if (!ok){ cb.checked = false; if (card) card.classList.remove('active'); toast('Push-уведомления недоступны (нужен VAPID ключ)','error'); }
-          else toast('Push-уведомления включены','success');
-        } else {
-          if (typeof unsubscribePush === 'function'){ await unsubscribePush(); }
-          else if (typeof App.unsubscribePush === 'function'){ await App.unsubscribePush(); }
-          else { console.log('Отписка от push временно недоступна'); }
-          toast('Push-уведомления выключены','success');
-        }
-        window.scrollTo(0, scrollPos);
-        return;
-      }
-      var me = App.me(); if (!me) { window.scrollTo(0, scrollPos); return; }
-      var map = {orders:'order',responses:'proposal',messages:'message',reviews:'review',system:'system'};
-      var type = map[cb.dataset.notif]; if (!type) { window.scrollTo(0, scrollPos); return; }
-      var val = cb.checked;
-      me.notifPrefs = me.notifPrefs || {};
-      me.notifPrefs[type] = val;
-      try {
-        await sb.from('profiles').update({ notif_prefs: me.notifPrefs }).eq('id', me.id);
-        toast('Настройка сохранена','success');
-        window.render();
-      } catch(e) {
-        cb.checked = !val;
-        if (card) card.classList.toggle('active', cb.checked);
-        toast('Ошибка сохранения','error');
-        console.warn('Notif toggle failed:', e);
-      } finally {
-        window.scrollTo(0, scrollPos);
-      }
-    }; });
+    function initNotificationSettingsEvents() {
+      document.querySelectorAll('.notification-settings input[type="checkbox"]').forEach(function(cb){
+        var newCb = cb.cloneNode(true);
+        cb.parentNode.replaceChild(newCb, cb);
+        newCb.addEventListener('change', async function(e) {
+          e.stopPropagation();
+          var card = newCb.closest('.notif-card,.notif-push-card');
+          if (card){ card.classList.toggle('active', newCb.checked); }
+          if (newCb.dataset.notif === 'push'){
+            if (newCb.checked){
+              var ok = true;
+              if (typeof subscribePush === 'function'){ ok = await subscribePush(); }
+              else if (typeof App.subscribePush === 'function'){ ok = await App.subscribePush(); }
+              else { console.log('Push-уведомления временно недоступны'); ok = false; }
+              if (!ok){ newCb.checked = false; if (card) card.classList.remove('active'); toast('Push-уведомления недоступны (нужен VAPID ключ)','error'); }
+              else toast('Push-уведомления включены','success');
+            } else {
+              if (typeof unsubscribePush === 'function'){ await unsubscribePush(); }
+              else if (typeof App.unsubscribePush === 'function'){ await App.unsubscribePush(); }
+              else { console.log('Отписка от push временно недоступна'); }
+              toast('Push-уведомления выключены','success');
+            }
+            return;
+          }
+          var me = App.me(); if (!me) return;
+          var map = {orders:'order',responses:'proposal',messages:'message',reviews:'review',system:'system'};
+          var type = map[newCb.dataset.notif]; if (!type) return;
+          var val = newCb.checked;
+          me.notifPrefs = me.notifPrefs || {};
+          me.notifPrefs[type] = val;
+          try {
+            await sb.from('profiles').update({ notif_prefs: me.notifPrefs }).eq('id', me.id);
+            toast('Настройка сохранена','success');
+          } catch(e) {
+            newCb.checked = !val;
+            if (card) card.classList.toggle('active', newCb.checked);
+            toast('Ошибка сохранения','error');
+          }
+        });
+      });
+    }
+    if (document.querySelector('.notif-settings-block')) {
+      initNotificationSettingsEvents();
+    }
     (async function(){
       var els = $$('.time-tracking[data-order]');
       var orderIds = [...new Set(els.map(function(el){ return el.dataset.order; }))];
