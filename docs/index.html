@@ -282,18 +282,7 @@ html[data-theme="light"] .notif-card-body,html[data-theme="light"] .notif-push-c
 .toggle-knob{position:absolute;top:3px;left:3px;width:16px;height:16px;background-color:#fff;border-radius:50%;transition:left .2s cubic-bezier(0.4,0,0.2,1);box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .notif-card.active .toggle-knob,.notif-push-card.active .toggle-knob{left:calc(100% - 19px)}
 .notif-card input[type=checkbox],.notif-push-card input[type=checkbox]{display:none!important;position:absolute;opacity:0;width:0;height:0;pointer-events:none}
-.toggle-wrapper input[type=checkbox],
-.switch input[type=checkbox],
-.notification-settings input[type=checkbox] {
-    position: absolute !important;
-    opacity: 0 !important;
-    width: 0 !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    pointer-events: none !important;
-    display: none !important;
-}
+.toggle-wrapper input[type=checkbox]{position:absolute!important;opacity:0!important;width:0!important;height:0!important;pointer-events:none!important}
 @media(max-width:480px){.notif-grid{grid-template-columns:1fr;gap:12px}.notif-card,.notif-push-card{padding:14px;padding-right:56px;gap:4px}.notif-card-title,.notif-push-card-title{font-size:14px}.notif-card-body,.notif-push-card-body,.notif-card-desc{font-size:12px}.notif-card-toggle,.notif-push-card-toggle{top:14px;right:14px}}
 /* onboarding tutorial */
 .onboarding-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);animation:fadeIn .3s ease}
@@ -1862,31 +1851,39 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
       </a>
       <div class="muted small" style="margin-top:10px">Фриланс-маркетплейс нового поколения. Делаем то, что любим, и любим то, что делаем.</div>
     </div>
-    <div class="footer-col">
-        <h4>О MiniLIT</h4>
-        <a href="#about" onclick="event.stopPropagation();">О проекте</a>
-        <a href="#terms" onclick="event.stopPropagation();">Пользовательское соглашение</a>
-        <a href="#privacy" onclick="event.stopPropagation();">Политика конфиденциальности</a>
-        <a href="#careers" onclick="event.stopPropagation();">Карьера</a>
+    <div>
+      <h5>О MiniLIT</h5>
+      <ul>
+        <li><a href="#about" data-link>О проекте</a></li>
+        <li><a href="#terms" data-link>Пользовательское соглашение</a></li>
+        <li><a href="#privacy" data-link>Политика конфиденциальности</a></li>
+        <li><a href="#careers" data-link>Карьера</a></li>
+      </ul>
     </div>
-    <div class="footer-col">
-        <h4>Сообщество</h4>
-        <a href="#habr" onclick="event.stopPropagation();">Хабр</a>
-        <a href="#referral" onclick="event.stopPropagation();">Партнёрская программа</a>
-        <a href="#cases" onclick="event.stopPropagation();">Кейсы</a>
+    <div>
+      <h5>Сообщество</h5>
+      <ul>
+        <li><a href="https://habr.com" target="_blank" rel="noopener noreferrer">Хабр</a></li>
+        <li><a href="#referral" data-link>Партнёрская программа</a></li>
+        <li><a href="#cases" data-link>Кейсы</a></li>
+      </ul>
     </div>
-    <div class="footer-col">
-        <h4>Ресурсы</h4>
-        <a href="#blog" onclick="event.stopPropagation();">Блог</a>
-        <a href="#for-buyers" onclick="event.stopPropagation();">Покупателям</a>
-        <a href="#for-freelancers" onclick="event.stopPropagation();">Фрилансерам</a>
-        <a href="#how-it-works" onclick="event.stopPropagation();">Как это работает</a>
-        <a href="#mobile" onclick="event.stopPropagation();">Мобильное приложение</a>
+    <div>
+      <h5>Ресурсы</h5>
+      <ul>
+        <li><a href="#blog" data-link>Блог</a></li>
+        <li><a href="#for-buyers" data-link>Покупателям</a></li>
+        <li><a href="#for-freelancers" data-link>Фрилансерам</a></li>
+        <li><a href="#how-it-works" data-link>Как это работает</a></li>
+        <li><a href="#mobile" data-link>Мобильное приложение</a></li>
+      </ul>
     </div>
-    <div class="footer-col">
-        <h4>Помощь</h4>
-        <a href="#faq" onclick="event.stopPropagation();">Вопросы и ответы</a>
-        <a href="#support" onclick="event.stopPropagation();">Служба поддержки</a>
+    <div>
+      <h5>Помощь</h5>
+      <ul>
+        <li><a href="#faq" data-link>Вопросы и ответы</a></li>
+        <li><a href="mailto:support@minilit.dev">Служба поддержки</a></li>
+      </ul>
     </div>
   </div>
   <div class="foot-bottom">
