@@ -1785,9 +1785,12 @@ export const App = {
   },
   _onTavernProposal(p){
     if (p.eventType === 'INSERT' && p.new){
-      const prop = fromTavernProposal(p.new)
-      if (!this._tavernProposals) this._tavernProposals = []
-      if (!this._tavernProposals.find(x => x.id === prop.id)) this._tavernProposals.push(prop)
+      const meId = this.me()?.id
+      if (meId && p.new.freelancer_id === meId) {
+        const prop = fromTavernProposal(p.new)
+        if (!this._tavernProposals) this._tavernProposals = []
+        if (!this._tavernProposals.find(x => x.id === prop.id)) this._tavernProposals.push(prop)
+      }
       const proj = this.tavernProject(p.new.project_id)
       if (proj) proj.proposalCount = (proj.proposalCount||0) + 1
       window.scheduleRender()

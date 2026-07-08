@@ -230,9 +230,10 @@ function render(){
       case 'admin-complaints': html = App.me() ? viewAdminComplaints() : loginPrompt(); break
       case 'admin-disputes': html = App.me() ? viewAdminDisputes() : loginPrompt(); break
       case 'admin-withdrawals': html = App.me() ? viewAdminWithdrawals() : loginPrompt(); break
+      case 'referral': viewInfoPage(route); return
       default:
         if (INFO_PAGES[route]){ html = viewInfo(route); if (html === '') return }
-        else if (window.INFO_PAGES_DATA && (window.INFO_PAGES_DATA[route] || route === 'referral')) { window.viewInfoPage(route); return }
+        else if (window.INFO_PAGES_DATA && window.INFO_PAGES_DATA[route]) { window.viewInfoPage(route); return }
         else { navigate('home'); html = viewHome() }
     }
   } catch(e){
