@@ -1839,6 +1839,171 @@ export function viewCareersPage() {
   `;
 }
 
+/* ---------- cases page ---------- */
+export function viewCasesPage() {
+  var pct = REF_CONFIG ? Math.round(REF_CONFIG.ORDER_COMMISSION * 100) : 3;
+  return `
+    <style>
+      .cases-hero {
+        background: linear-gradient(135deg, rgba(29,191,115,.1) 0%, transparent 60%);
+        border-radius: 16px; padding: 52px 44px; margin-bottom: 28px;
+        position: relative; overflow: hidden;
+      }
+      .cases-hero::before {
+        content: ''; position: absolute; right: -50px; top: -50px;
+        width: 200px; height: 200px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(29,191,115,.12), transparent 70%);
+      }
+      .cases-hero h1 { margin: 0 0 10px; font-size: 32px; font-weight: 800; letter-spacing: -.3px; }
+      .cases-hero p  { margin: 0; font-size: 15px; color: var(--gray); max-width: 640px; line-height: 1.6; }
+
+      .cases-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; margin-bottom: 28px; }
+      .case-card {
+        background: var(--card-bg,#fff); border: 1px solid var(--line);
+        border-radius: 14px; overflow: hidden;
+        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+        display: flex; flex-direction: column;
+      }
+      .case-card:hover {
+        transform: translateY(-4px); border-color: var(--green);
+        box-shadow: 0 12px 32px rgba(29,191,115,.12);
+      }
+      .case-card-top {
+        padding: 24px 22px 16px; display: flex; flex-direction: column; gap: 10px;
+      }
+      .case-badge {
+        display: inline-block; align-self: flex-start;
+        font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+        padding: 3px 12px; border-radius: 6px;
+        background: rgba(29,191,115,.12); color: var(--green);
+      }
+      .case-card h3 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; }
+      .case-card .case-meta { font-size: 13px; color: var(--gray); margin: 0; }
+      .case-card .case-stats {
+        display: flex; gap: 18px; margin: 6px 0 0;
+        font-size: 14px; color: var(--gray);
+      }
+      .case-card .case-stats b { color: var(--green); font-size: 18px; display: block; }
+      .case-card details {
+        border-top: 1px solid var(--line); margin-top: auto;
+        transition: border-color .2s;
+      }
+      .case-card details summary {
+        padding: 14px 22px; cursor: pointer; list-style: none;
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 13px; font-weight: 600; color: var(--green);
+      }
+      .case-card details summary::-webkit-details-marker { display: none; }
+      .case-card details summary::after {
+        content: '+'; font-size: 18px; transition: transform .2s;
+      }
+      .case-card details[open] summary::after { content: '−'; }
+      .case-card .case-detail-body {
+        padding: 0 22px 18px; font-size: 13px; color: var(--gray); line-height: 1.55;
+      }
+      .case-card .case-detail-body p { margin: 0 0 8px; }
+      .case-card .case-detail-body ul { margin: 4px 0 8px; padding-left: 18px; }
+      .case-card .case-detail-body li { margin: 3px 0; }
+
+      @media (max-width: 900px) {
+        .cases-hero { padding: 28px 18px; }
+        .cases-hero h1 { font-size: 24px; }
+        .cases-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+    <div class="container info-shell">
+      <a class="info-back" href="#home" data-link>← На главную</a>
+
+      <div class="cases-hero reveal">
+        <h1>Истории успеха на MiniLIT</h1>
+        <p>Как наши заказчики находят идеальных исполнителей, а фрилансеры создают крутые продукты и зарабатывают</p>
+      </div>
+
+      <div class="cases-grid">
+        <div class="case-card reveal">
+          <div class="case-card-top">
+            <span class="case-badge">Разработка</span>
+            <h3>Запуск MVP мобильного приложения за 5 дней</h3>
+            <div class="case-meta">Заказчик: Иван Соколов · Исполнитель: Дмитрий Ковалёв</div>
+            <div class="case-stats">
+              <span><b>5</b> дней</span>
+              <span><b>18 000</b> ₽</span>
+            </div>
+          </div>
+          <details>
+            <summary>Подробнее о кейсе</summary>
+            <div class="case-detail-body">
+              <p>Требовалось быстро запустить MVP для стартапа. Заказчик разместил задание на бирже, в течение часа получил 4 отклика.</p>
+              <p><strong>Процесс:</strong></p>
+              <ul>
+                <li>Согласование ТЗ и макетов — 1 день</li>
+                <li>Разработка бэкенда на Supabase — 2 дня</li>
+                <li>Сборка фронтенда и деплой — 2 дня</li>
+              </ul>
+              <p>Продукт запущен строго в срок, бюджет составил 18 000 ₽. Комиссия платформы — ${pct}%.</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="case-card reveal">
+          <div class="case-card-top">
+            <span class="case-badge">Дизайн</span>
+            <h3>Редизайн интерфейса, увеличивший конверсию на 40%</h3>
+            <div class="case-meta">Заказчик: ООО «ТехноСофт» · Исполнитель: Анна Петрова</div>
+            <div class="case-stats">
+              <span><b>+40%</b> конверсия</span>
+              <span><b>12 000</b> ₽</span>
+            </div>
+          </div>
+          <details>
+            <summary>Подробнее о кейсе</summary>
+            <div class="case-detail-body">
+              <p>Заказчику требовалось обновить устаревший интерфейс CRM-системы. Фрилансер провёл аудит UX и предложил новую структуру.</p>
+              <p><strong>Что сделано:</strong></p>
+              <ul>
+                <li>Полный редизайн UI Kit в Figma</li>
+                <li>Прототипирование ключевых сценариев</li>
+                <li>Переработка дашборда аналитики</li>
+              </ul>
+              <p>Результат: конверсия в целевое действие выросла на 40%, пользователи оценили новый интерфейс.</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="case-card reveal">
+          <div class="case-card-top">
+            <span class="case-badge">Маркетинг</span>
+            <h3>Вывод бренда в топ поисковой выдачи по 12 запросам</h3>
+            <div class="case-meta">Заказчик: интернет-магазин «ЭкоМаркет» · Исполнитель: Мария Орлова</div>
+            <div class="case-stats">
+              <span><b>12</b> запросов в топ-3</span>
+              <span><b>9 500</b> ₽</span>
+            </div>
+          </div>
+          <details>
+            <summary>Подробнее о кейсе</summary>
+            <div class="case-detail-body">
+              <p>Интернет-магазину нужен был рост органического трафика. Фрилансер провёл SEO-аудит и запустил оптимизацию.</p>
+              <p><strong>Проделанная работа:</strong></p>
+              <ul>
+                <li>Аудит технического SEO и исправление ошибок</li>
+                <li>Составление семантического ядра (48 запросов)</li>
+                <li>Написание и оптимизация 15 карточек товаров</li>
+              </ul>
+              <p>Через 3 месяца 12 запросов из семантики вошли в топ-3 поисковой выдачи, трафик вырос на 120%.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="info-footer-actions reveal">
+        <a class="btn-primary" href="#exchange" data-link>Найти исполнителя</a>
+        <a class="btn-outline" href="#services" data-link style="margin-left:10px">Посмотреть услуги</a>
+      </div>
+    </div>
+  `;
+}
+
 function initCalculatorEvents() {
   var sFriends = document.getElementById('slider-friends');
   var sVolume = document.getElementById('slider-volume');
