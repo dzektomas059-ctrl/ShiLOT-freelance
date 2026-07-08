@@ -3082,9 +3082,12 @@ export function bindAfterRender(route, param, params){
           var input = document.getElementById('chatFileInput');
           if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
           if (chatFileInputEl) chatFileInputEl.disabled = false;
-        });
-      }
-    }
+    });
+  }
+}
+
+window.INFO_PAGES_DATA = INFO_PAGES_DATA;
+window.viewInfoPage = viewInfoPage;
     $('#chatBackBtn')?.addEventListener('click', function(){ navigate('#messages'); });
     clearUnread();
     var body = $('#chatBody'); if (body) body.scrollTop = body.scrollHeight;
@@ -3182,13 +3185,22 @@ export function bindAfterRender(route, param, params){
       }
       var me = App.me(); if (!me) { window.scrollTo(0, scrollPos); return; }
       var map = {orders:'order',responses:'proposal',messages:'message',reviews:'review',system:'system'};
-      var type = map[cb.dataset.notif]; if (!type) return;
+      var type = map[cb.dataset.notif]; if (!type) { window.scrollTo(0, scrollPos); return; }
       var val = cb.checked;
       me.notifPrefs = me.notifPrefs || {};
       me.notifPrefs[type] = val;
-      await sb.from('profiles').update({ notif_prefs: me.notifPrefs }).eq('id', me.id);
-      toast('Настройка сохранена','success');
-      window.scrollTo(0, scrollPos);
+      try {
+        await sb.from('profiles').update({ notif_prefs: me.notifPrefs }).eq('id', me.id);
+        toast('Настройка сохранена','success');
+        window.render();
+      } catch(e) {
+        cb.checked = !val;
+        if (card) card.classList.toggle('active', cb.checked);
+        toast('Ошибка сохранения','error');
+        console.warn('Notif toggle failed:', e);
+      } finally {
+        window.scrollTo(0, scrollPos);
+      }
     }; });
     (async function(){
       var els = $$('.time-tracking[data-order]');
