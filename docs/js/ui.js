@@ -1299,38 +1299,14 @@ function renderStandardInfoPage(container, pageKey) {
   setTimeout(initAccordionEvents, 0);
 }
 
-async function renderReferralPage(container) {
+/* ---------- referral page (two-phase render) ---------- */
+function renderReferralPage(container) {
   const me = App.me();
   const userId = me ? me.id : null;
   const hasPremium = me ? (me.hasPremium || false) : false;
   const refLink = userId ? `${window.location.origin}/#register?ref=${userId}` : 'Зарегистрируйтесь, чтобы получить ссылку';
 
-  let referralCount = 0;
-  let totalEarned = 0;
-  let earningsHistory = [];
-
-  if (userId) {
-    try {
-      const { count, error: countError } = await sb
-        .from('profiles')
-        .select('*', { count: 'exact', head: true })
-        .eq('referred_by', userId);
-      if (!countError) referralCount = count || 0;
-
-      const { data: earnings, error: earnError } = await sb
-        .from('referral_earnings')
-        .select('*')
-        .eq('referrer_id', userId)
-        .order('created_at', { ascending: false });
-      if (!earnError && earnings) {
-        earningsHistory = earnings;
-        totalEarned = earnings.reduce((sum, item) => sum + Number(item.amount), 0);
-      }
-    } catch (e) {
-      console.warn('referral data error:', e);
-    }
-  }
-
+  /* Phase A — render skeleton immediately (no await) */
   container.innerHTML = `
     <div class="info-page-container referral-page fade-in">
       <div class="info-header">
@@ -1393,33 +1369,22 @@ async function renderReferralPage(container) {
           <h3>Ваша личная статистика</h3>
           <div class="stats-mini-grid">
             <div class="stat-mini-box">
-              <span class="stat-num glow-green">${referralCount}</span>
+              <span class="stat-num glow-green" id="ref-count-val"><span class="skel" style="width:40px;display:inline-block">&nbsp;</span></span>
               <span class="stat-lbl">Приглашено друзей</span>
             </div>
             <div class="stat-mini-box">
-              <span class="stat-num glow-green">${totalEarned.toLocaleString()} ₽</span>
+              <span class="stat-num glow-green" id="ref-earned-val"><span class="skel" style="width:70px;display:inline-block">&nbsp;</span></span>
               <span class="stat-lbl">Всего заработано</span>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="referral-card glass-card table-card">
+      <div class="referral-card glass-card table-card" id="ref-table-card">
         <h3>История начислений</h3>
         <p class="card-desc">Реальное время поступления партнерских выплат</p>
-        <div class="table-responsive">
-          ${earningsHistory.length > 0 ? `
-            <table class="ref-table">
-              <thead>
-                <tr><th>Дата</th><th>ID Реферала</th><th>Ставка %</th><th>Ваш Доход</th></tr>
-              </thead>
-              <tbody>
-                ${earningsHistory.map(function(item) {
-                  return '<tr><td>' + new Date(item.created_at).toLocaleDateString() + '</td><td><code>' + String(item.referee_id).substring(0, 8) + '...</code></td><td><span class="badge ' + (item.percentage === 7 ? 'badge-premium' : 'badge-basic') + '">' + item.percentage + '%</span></td><td class="text-green">+' + Number(item.amount).toLocaleString() + ' ₽</td></tr>';
-                }).join('')}
-              </tbody>
-            </table>
-          ` : '<div class="empty-state">У вас пока нет начислений. Пригласите первого друга, чтобы начать зарабатывать!</div>'}
+        <div class="table-responsive" id="ref-table-body">
+          <div class="empty-state">Загрузка данных...</div>
         </div>
       </div>
 
@@ -1439,8 +1404,68 @@ async function renderReferralPage(container) {
     </div>
   `;
 
+  /* Phase B — fire-and-forget data fetch (non-blocking) */
   initCalculatorEvents();
   setTimeout(initAccordionEvents, 0);
+
+  if (userId) {
+    loadReferralStatsAsync(userId);
+  } else {
+    /* Show zeros if not logged in */
+    const countEl = document.getElementById('ref-count-val');
+    const earnedEl = document.getElementById('ref-earned-val');
+    const tableBody = document.getElementById('ref-table-body');
+    if (countEl) countEl.textContent = '0';
+    if (earnedEl) earnedEl.textContent = '0 ₽';
+    if (tableBody) tableBody.innerHTML = '<div class="empty-state">Войдите в аккаунт, чтобы увидеть статистику.</div>';
+  }
+}
+
+async function loadReferralStatsAsync(userId) {
+  let referralCount = 0;
+  let totalEarned = 0;
+  let earningsHistory = [];
+
+  try {
+    const [{ count }, { data: earnings }] = await Promise.all([
+      sb.from('profiles').select('*', { count: 'exact', head: true }).eq('referred_by', userId),
+      sb.from('referral_earnings').select('*').eq('referrer_id', userId).order('created_at', { ascending: false })
+    ]);
+    referralCount = count || 0;
+    if (earnings) {
+      earningsHistory = earnings;
+      totalEarned = earnings.reduce((sum, item) => sum + Number(item.amount), 0);
+    }
+  } catch (e) {
+    console.warn('referral data error:', e);
+  }
+
+  /* Update stats */
+  const countEl = document.getElementById('ref-count-val');
+  const earnedEl = document.getElementById('ref-earned-val');
+  const tableBody = document.getElementById('ref-table-body');
+
+  if (countEl) countEl.textContent = String(referralCount);
+  if (earnedEl) earnedEl.textContent = totalEarned.toLocaleString() + ' ₽';
+
+  if (tableBody) {
+    if (earningsHistory.length > 0) {
+      tableBody.innerHTML = `
+        <table class="ref-table">
+          <thead>
+            <tr><th>Дата</th><th>ID Реферала</th><th>Ставка %</th><th>Ваш Доход</th></tr>
+          </thead>
+          <tbody>
+            ${earningsHistory.map(function(item) {
+              return '<tr><td>' + new Date(item.created_at).toLocaleDateString() + '</td><td><code>' + String(item.referee_id).substring(0, 8) + '...</code></td><td><span class="badge ' + (item.percentage === 7 ? 'badge-premium' : 'badge-basic') + '">' + item.percentage + '%</span></td><td class="text-green">+' + Number(item.amount).toLocaleString() + ' ₽</td></tr>';
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    } else {
+      tableBody.innerHTML = '<div class="empty-state">У вас пока нет начислений. Пригласите первого друга, чтобы начать зарабатывать!</div>';
+    }
+  }
 }
 
 function initCalculatorEvents() {
