@@ -247,7 +247,10 @@ function render(){
   void app.offsetWidth
   app.classList.add('app-enter')
   try { bindAfterRender(route, param, params) } catch(_){}
-  window.scrollTo({ top: 0, behavior: 'instant' })
+  var _prevBase = App.state._lastBaseRoute
+  var _currBase = location.hash.replace(/^#/,'').split('?')[0].split('/')[0] || 'home'
+  if (_prevBase !== _currBase) { window.scrollTo({ top: 0, behavior: 'instant' }) }
+  App.state._lastBaseRoute = _currBase
 }
 
 function setActiveNav(route){
