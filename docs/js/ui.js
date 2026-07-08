@@ -1550,10 +1550,31 @@ export function viewAboutPage() {
       }
       .about-faq details[open] summary::after { content: '−'; }
       .about-faq .faq-body { padding: 0 20px 16px; font-size: 13px; color: var(--gray); line-height: 1.55; }
-      @media (max-width: 768px) {
-        .about-hero { padding: 32px 20px; }
-        .about-hero h1 { font-size: 26px; }
-        .about-values { grid-template-columns: 1fr; }
+      @media (max-width: 900px) {
+        .about-hero { padding: 28px 18px; }
+        .about-hero h1 { font-size: 24px; }
+        .about-hero p { font-size: 14px; }
+        .about-values { grid-template-columns: 1fr; gap: 12px; }
+        .about-value-card { padding: 20px 18px; }
+        .about-roadmap h2 { font-size: 19px; }
+        .about-faq h2 { font-size: 19px; }
+        .about-faq summary { padding: 14px 16px; font-size: 13px; }
+        .about-faq .faq-body { padding: 0 16px 14px; }
+        .about-faq summary::after { font-size: 18px; }
+        .timeline { padding-left: 28px; }
+        .tl-dot { left: -28px; width: 14px; height: 14px; }
+        .info-footer-actions { display: flex; flex-direction: column; gap: 10px; }
+        .info-footer-actions a { width: 100%; text-align: center; margin-left: 0 !important; }
+      }
+      @media (max-width: 480px) {
+        .about-hero { padding: 20px 14px; border-radius: 12px; }
+        .about-hero h1 { font-size: 20px; }
+        .about-value-card { padding: 16px 14px; }
+        .about-value-icon { width: 36px; height: 36px; }
+        .about-value-icon svg { width: 18px; height: 18px; }
+        .about-value-card h3 { font-size: 15px; }
+        .info-footer-actions { flex-direction: column; gap: 8px; }
+        .info-footer-actions a { width: 100%; text-align: center; margin-left: 0 !important; }
       }
     </style>
     <div class="container info-shell">
@@ -1720,10 +1741,32 @@ export function viewCareersPage() {
       .careers-cta h3 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
       .careers-cta p { margin: 0 0 16px; font-size: 13px; color: var(--gray); }
 
-      @media (max-width: 768px) {
+      @media (max-width: 900px) {
         .careers-hero { padding: 28px 18px; }
         .careers-hero h1 { font-size: 24px; }
-        .careers-perks { grid-template-columns: 1fr; }
+        .careers-hero p { font-size: 14px; }
+        .careers-perks { grid-template-columns: 1fr; gap: 12px; }
+        .perk-card { padding: 20px 18px; }
+        .careers-jobs h2 { font-size: 19px; }
+        .careers-jobs summary { padding: 14px 16px; font-size: 13px; }
+        .careers-jobs .job-body { padding: 0 16px 14px; }
+        .careers-cta { padding: 20px 18px; }
+        .info-footer-actions { display: flex; flex-direction: column; gap: 10px; }
+        .info-footer-actions a { width: 100%; text-align: center; margin-left: 0 !important; }
+      }
+      @media (max-width: 480px) {
+        .careers-hero { padding: 20px 14px; border-radius: 12px; }
+        .careers-hero h1 { font-size: 20px; }
+        .perk-card { padding: 16px 14px; }
+        .perk-icon { width: 36px; height: 36px; }
+        .perk-icon svg { width: 18px; height: 18px; }
+        .perk-card h3 { font-size: 15px; }
+        .careers-jobs .job-title { font-size: 14px; flex-wrap: wrap; }
+        .careers-jobs .job-title small { display: block; margin-top: 2px; }
+        .careers-jobs .job-body button { width: 100%; }
+        .careers-cta h3 { font-size: 16px; }
+        .info-footer-actions { flex-direction: column; gap: 8px; }
+        .info-footer-actions a { width: 100%; text-align: center; margin-left: 0 !important; }
       }
     </style>
     <div class="container info-shell">
@@ -1908,7 +1951,28 @@ export function viewCasesPage() {
       @media (max-width: 900px) {
         .cases-hero { padding: 28px 18px; }
         .cases-hero h1 { font-size: 24px; }
-        .cases-grid { grid-template-columns: 1fr; }
+        .cases-hero p { font-size: 14px; }
+        .cases-grid { grid-template-columns: 1fr; gap: 14px; }
+        .case-card-top { padding: 18px 16px 12px; }
+        .case-card h3 { font-size: 15px; }
+        .case-card details summary { padding: 12px 16px; }
+        .case-card .case-detail-body { padding: 0 16px 14px; }
+        .case-card .case-stats { gap: 12px; }
+        .info-footer-actions { display: flex; flex-direction: column; gap: 10px; }
+        .info-footer-actions a { width: 100%; text-align: center; margin-left: 0 !important; }
+      }
+      @media (max-width: 480px) {
+        .cases-hero { padding: 20px 14px; border-radius: 12px; }
+        .cases-hero h1 { font-size: 20px; }
+        .case-card-top { padding: 14px 12px 10px; }
+        .case-card h3 { font-size: 14px; }
+        .case-card details summary { padding: 10px 12px; font-size: 12px; }
+        .case-card .case-detail-body { padding: 0 12px 12px; font-size: 12px; }
+        .case-card .case-stats { flex-wrap: wrap; gap: 8px; }
+        .case-card .case-stats b { font-size: 16px; }
+        .case-badge { font-size: 10px; padding: 2px 10px; }
+        .info-footer-actions { flex-direction: column; gap: 8px; }
+        .info-footer-actions a { width: 100%; text-align: center; margin-left: 0 !important; }
       }
     </style>
     <div class="container info-shell">
