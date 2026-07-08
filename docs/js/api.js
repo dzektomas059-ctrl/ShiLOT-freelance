@@ -1762,6 +1762,15 @@ export const App = {
     else if (p.eventType === 'UPDATE' && p.new){
       upsertById(this.state.users, fromProfile(p.new))
       try { window.updateBalanceWidget() } catch(_){}
+      /* Skip full re-render if only notif_prefs changed — UI already updated locally */
+      if (p.old) {
+        var _onlyNotif = true
+        for (var _k in p.new) {
+          if (_k === 'notif_prefs') continue
+          if (JSON.stringify(p.old[_k]) !== JSON.stringify(p.new[_k])) { _onlyNotif = false; break }
+        }
+        if (_onlyNotif) return
+      }
       window.scheduleRender()
     }
   },
