@@ -1655,6 +1655,190 @@ export function viewAboutPage() {
   `;
 }
 
+/* ---------- careers page ---------- */
+export function viewCareersPage() {
+  return `
+    <style>
+      .careers-hero {
+        background: linear-gradient(135deg, rgba(29,191,115,.1) 0%, transparent 60%);
+        border-radius: 16px; padding: 52px 44px; margin-bottom: 28px;
+        position: relative; overflow: hidden;
+      }
+      .careers-hero::before {
+        content: ''; position: absolute; right: -50px; top: -50px;
+        width: 200px; height: 200px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(29,191,115,.12), transparent 70%);
+      }
+      .careers-hero h1 { margin: 0 0 10px; font-size: 32px; font-weight: 800; letter-spacing: -.3px; }
+      .careers-hero p  { margin: 0; font-size: 15px; color: var(--gray); max-width: 640px; line-height: 1.6; }
+
+      .careers-perks { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; margin-bottom: 32px; }
+      .perk-card {
+        background: var(--card-bg,#fff); border: 1px solid var(--line);
+        border-radius: 14px; padding: 26px 22px;
+        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+      }
+      .perk-card:hover {
+        transform: translateY(-4px); border-color: var(--green);
+        box-shadow: 0 10px 28px rgba(29,191,115,.1);
+      }
+      .perk-icon {
+        width: 40px; height: 40px; border-radius: 10px;
+        border: 1.5px solid var(--green); display: flex;
+        align-items: center; justify-content: center; margin-bottom: 14px;
+        color: var(--green);
+      }
+      .perk-card h3 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+      .perk-card p  { margin: 0; font-size: 13px; color: var(--gray); line-height: 1.55; }
+
+      .careers-jobs { margin-bottom: 28px; }
+      .careers-jobs h2 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+      .careers-jobs > .muted { margin: 0 0 20px; }
+      .careers-jobs details {
+        border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px;
+        overflow: hidden; transition: border-color .2s; background: var(--card-bg,#fff);
+      }
+      .careers-jobs details[open] { border-color: var(--green); }
+      .careers-jobs summary {
+        padding: 16px 20px; cursor: pointer; list-style: none; user-select: none;
+        display: flex; align-items: center; justify-content: space-between;
+      }
+      .careers-jobs summary::-webkit-details-marker { display: none; }
+      .careers-jobs .job-title { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 10px; }
+      .careers-jobs .job-title small { font-weight: 400; font-size: 12px; color: var(--gray); }
+      .careers-jobs .job-arrow { font-size: 18px; color: var(--green); transition: transform .2s; }
+      .careers-jobs details[open] .job-arrow { transform: rotate(180deg); }
+      .careers-jobs .job-body { padding: 0 20px 18px; font-size: 13px; color: var(--gray); line-height: 1.55; }
+      .careers-jobs .job-body p { margin: 0 0 8px; }
+      .careers-jobs .job-body ul { margin: 6px 0 12px; padding-left: 20px; }
+      .careers-jobs .job-body li { margin: 4px 0; }
+
+      .careers-cta {
+        background: var(--card-bg,#fff); border: 1px solid var(--line);
+        border-radius: 14px; padding: 28px 32px; text-align: center;
+      }
+      .careers-cta h3 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+      .careers-cta p { margin: 0 0 16px; font-size: 13px; color: var(--gray); }
+
+      @media (max-width: 768px) {
+        .careers-hero { padding: 28px 18px; }
+        .careers-hero h1 { font-size: 24px; }
+        .careers-perks { grid-template-columns: 1fr; }
+      }
+    </style>
+    <div class="container info-shell">
+      <a class="info-back" href="#home" data-link>← На главную</a>
+
+      <div class="careers-hero reveal">
+        <h1>Строим будущее фриланса вместе</h1>
+        <p>MiniLIT — это полностью удалённая команда энтузиастов. Присоединяйся к разработке платформы нового поколения!</p>
+      </div>
+
+      <div class="careers-perks reveal">
+        <div class="perk-card">
+          <div class="perk-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><polygon points="12 15 17 21 7 21 12 15"/></svg>
+          </div>
+          <h3>Свобода и удалёнка</h3>
+          <p>Работа из любой точки мира, гибкий график, никаких дедлайнов на 9 утра. Полная автономия без микроменеджмента.</p>
+        </div>
+        <div class="perk-card">
+          <div class="perk-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </div>
+          <h3>Современный стек</h3>
+          <p>Supabase, PostgreSQL, Vanilla JS без тяжёлых фреймворков. Zero‑trust архитектура, Realtime, RLS — мы используем лучшее.</p>
+        </div>
+        <div class="perk-card">
+          <div class="perk-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          </div>
+          <h3>Быстрый рост</h3>
+          <p>Мы молодая платформа, твои идеи сразу идут в продакшн. Влияй на продукт реально, а не через 5 уровней согласования.</p>
+        </div>
+      </div>
+
+      <div class="careers-jobs reveal">
+        <h2>Открытые вакансии</h2>
+        <p class="muted">Актуальные роли в распределённой команде MiniLIT</p>
+
+        <details>
+          <summary>
+            <span class="job-title">Senior Node.js / PostgreSQL Developer <small>— Удалённо, от 150 000 ₽</small></span>
+            <span class="job-arrow">▼</span>
+          </summary>
+          <div class="job-body">
+            <p><strong>Требования:</strong></p>
+            <ul>
+              <li>Опыт работы с Node.js от 3 лет</li>
+              <li>Глубокое знание PostgreSQL (индексы, RLS, оконные функции)</li>
+              <li>Опыт с Supabase или Firebase будет плюсом</li>
+              <li>Понимание Realtime-архитектур (WebSocket) </li>
+            </ul>
+            <p><strong>Обязанности:</strong></p>
+            <ul>
+              <li>Проектирование и оптимизация схем БД</li>
+              <li>Разработка серверных функций и RLS-политик</li>
+              <li>Интеграция внешних API и платёжных шлюзов</li>
+            </ul>
+            <button class="btn-primary btn-sm" onclick="window.open('mailto:careers@minilit.dev?subject=Senior%20Node.js%20%2F%20PostgreSQL%20Developer','_blank')">Откликнуться на вакансию</button>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            <span class="job-title">Middle UX/UI Designer <small>— Удалённо, от 100 000 ₽</small></span>
+            <span class="job-arrow">▼</span>
+          </summary>
+          <div class="job-body">
+            <p><strong>Требования:</strong></p>
+            <ul>
+              <li>Опыт в продуктовом дизайне от 2 лет</li>
+              <li>Владение Figma, знание дизайн-систем</li>
+              <li>Понимание UX-исследований и прототипирования</li>
+            </ul>
+            <p><strong>Обязанности:</strong></p>
+            <ul>
+              <li>Проектирование интерфейсов новых разделов платформы</li>
+              <li>Создание и поддержка дизайн-системы MiniLIT</li>
+              <li>A/B тестирование гипотез и улучшение конверсий</li>
+            </ul>
+            <button class="btn-primary btn-sm" onclick="window.open('mailto:careers@minilit.dev?subject=Middle%20UX%2FUI%20Designer','_blank')">Откликнуться на вакансию</button>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            <span class="job-title">QA Engineer / Тестировщик <small>— Удалённо, от 80 000 ₽</small></span>
+            <span class="job-arrow">▼</span>
+          </summary>
+          <div class="job-body">
+            <p><strong>Требования:</strong></p>
+            <ul>
+              <li>Опыт ручного тестирования от 1 года</li>
+              <li>Понимание клиент-серверной архитектуры</li>
+              <li>Базовые навыки SQL для проверки данных</li>
+            </ul>
+            <p><strong>Обязанности:</strong></p>
+            <ul>
+              <li>Функциональное и регрессионное тестирование новых фич</li>
+              <li>Составление чек-листов и тест-кейсов</li>
+              <li>Коммуникация с разработчиками по багам</li>
+            </ul>
+            <button class="btn-primary btn-sm" onclick="window.open('mailto:careers@minilit.dev?subject=QA%20Engineer%20%2F%20%D0%A2%D0%B5%D1%81%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D1%89%D0%B8%D0%BA','_blank')">Откликнуться на вакансию</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="careers-cta reveal">
+        <h3>Не нашли подходящую роль?</h3>
+        <p>Отправьте нам своё резюме — мы всегда ищем талантливых людей!</p>
+        <a class="btn-primary" href="mailto:careers@minilit.dev" target="_blank">Отправить резюме</a>
+      </div>
+    </div>
+  `;
+}
+
 function initCalculatorEvents() {
   var sFriends = document.getElementById('slider-friends');
   var sVolume = document.getElementById('slider-volume');
