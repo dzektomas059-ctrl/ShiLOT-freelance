@@ -591,15 +591,21 @@ function showDepositModal(tab){
   })
 }
 
-const THEME_KEYS = ['light','dark']
+const THEME_KEYS = ['light','dark','auto']
 const THEME_META = {
   light:  { color:'#1DBF73' },
   dark:   { color:'#0e1015' },
+  auto:   { color:'#1DBF73' },
+}
+
+function resolveSystemTheme(){
+  return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'
 }
 
 function applyTheme(theme){
   if (THEME_KEYS.indexOf(theme) < 0) theme = 'light'
-  document.documentElement.setAttribute('data-theme', theme)
+  const resolved = theme === 'auto' ? resolveSystemTheme() : theme
+  document.documentElement.setAttribute('data-theme', resolved)
   try { localStorage.setItem('minilit_theme', theme) } catch(_){}
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) meta.setAttribute('content', (THEME_META[theme] && THEME_META[theme].color) || '#1DBF73')

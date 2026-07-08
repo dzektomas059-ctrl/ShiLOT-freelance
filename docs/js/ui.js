@@ -1358,7 +1358,7 @@ async function renderReferralPage(container) {
             <label class="switch-container">
               <input type="checkbox" id="premium-toggle" ${hasPremium ? 'checked' : ''}>
               <span class="switch-slider"></span>
-              <span class="switch-label">Подписка MiniLIT Premium (выплата 7% вместо 3%)</span>
+              <span class="switch-label">Подписка MiniLIT Premium (выплата ${Math.round(REF_CONFIG.SUBSCRIPTION_COMMISSION * 100)}% вместо ${Math.round(REF_CONFIG.ORDER_COMMISSION * 100)}%)</span>
             </label>
           </div>
 
@@ -1384,7 +1384,7 @@ async function renderReferralPage(container) {
           <div class="status-badge-container">
             Текущий статус выплат:
             <span class="badge ${hasPremium ? 'badge-premium' : 'badge-basic'}">
-              ${hasPremium ? 'Premium (7%)' : 'Базовый (3%)'}
+              ${hasPremium ? 'Premium (' + Math.round(REF_CONFIG.SUBSCRIPTION_COMMISSION * 100) + '%)' : 'Базовый (' + Math.round(REF_CONFIG.ORDER_COMMISSION * 100) + '%)'}
             </span>
           </div>
 
@@ -1431,8 +1431,8 @@ async function renderReferralPage(container) {
             <div class="accordion-content"><div class="accordion-inner"><p>Вы делитесь реферальной ссылкой. Когда новый пользователь регистрируется по ней, он навсегда привязывается к вашему аккаунту в качестве реферала. Как только он завершает сделку (как исполнитель), вы мгновенно получаете процент на ваш баланс.</p></div></div>
           </div>
           <div class="accordion-item">
-            <div class="accordion-header"><span>Какая разница между 3% и 7% выплат?</span><div class="accordion-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></div></div>
-            <div class="accordion-content"><div class="accordion-inner"><p>По умолчанию у всех активна базовая ставка — 3%. Если вы оформляете подписку Premium, ваша ставка автоматически вырастает до 7% на все транзакции ваших рефералов, совершенные во время действия подписки.</p></div></div>
+            <div class="accordion-header"><span>Какая разница между ${Math.round(REF_CONFIG.ORDER_COMMISSION * 100)}% и ${Math.round(REF_CONFIG.SUBSCRIPTION_COMMISSION * 100)}% выплат?</span><div class="accordion-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></div></div>
+            <div class="accordion-content"><div class="accordion-inner"><p>По умолчанию у всех активна базовая ставка — ${Math.round(REF_CONFIG.ORDER_COMMISSION * 100)}%. Если вы оформляете подписку Premium, ваша ставка автоматически вырастает до ${Math.round(REF_CONFIG.SUBSCRIPTION_COMMISSION * 100)}% на все транзакции ваших рефералов, совершенные во время действия подписки.</p></div></div>
           </div>
         </div>
       </div>
