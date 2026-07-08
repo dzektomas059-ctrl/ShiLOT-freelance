@@ -1,7 +1,7 @@
 import { sb } from './config.js'
 import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce } from './utils.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors } from './api.js'
-import { viewHome, viewTavern, viewExchange, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES } from './ui.js'
+import { viewHome, viewTavern, viewExchange, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage } from './ui.js'
 import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.js'
 
 
@@ -16,6 +16,23 @@ export function formatCountdown(ms){ if(ms<=0)return 'менее 1 мин'; cons
 export function openTavernRespondModal(projectId){}
 export function openTavernCreateModal(){}
 export function openChatWith(userId){}
+
+function captureReferralCode() {
+    const urlParams = new URLSearchParams(window.location.search);
+    let ref = urlParams.get('ref');
+    if (!ref && window.location.hash.includes('?')) {
+        const hashParams = new URLSearchParams(window.location.hash.split('?')[1]);
+        ref = hashParams.get('ref');
+    }
+    if (ref) {
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (uuidRegex.test(ref)) {
+            localStorage.setItem('minilit_referred_by', ref);
+        }
+    }
+}
+captureReferralCode();
+window.addEventListener('hashchange', captureReferralCode);
 
 let _audioCtx = null
 function ensureAudioReady(){
@@ -215,6 +232,7 @@ function render(){
       case 'admin-withdrawals': html = App.me() ? viewAdminWithdrawals() : loginPrompt(); break
       default:
         if (INFO_PAGES[route]){ html = viewInfo(route) }
+        else if (viewInfoPage && INFO_PAGES_DATA && INFO_PAGES_DATA[route]) { html = viewInfoPage(route) }
         else { navigate('home'); html = viewHome() }
     }
   } catch(e){

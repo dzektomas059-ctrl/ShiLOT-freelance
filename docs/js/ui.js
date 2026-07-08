@@ -1134,6 +1134,396 @@ export function viewInfo(slug){
   `;
 }
 
+/* ==========================================================================
+   INFO PAGES V2 — PREMIUM INFO PAGES + REFERRAL PROGRAM
+   ========================================================================== */
+
+const INFO_PAGES_DATA = {
+  'about': {
+    title: 'О проекте MiniLIT',
+    subtitle: 'Фриланс-платформа нового поколения',
+    sections: [
+      { title: 'Наша миссия', content: 'Мы создаем децентрализованную, прозрачную и безопасную экосистему для фрилансеров и заказчиков по всему миру. Никаких скрытых комиссий, полная автономия благодаря смарт-логике Supabase RLS.' },
+      { title: 'Почему MiniLIT?', content: 'Мы отказались от тяжелых фреймворков в пользу чистого Vanilla JS. Это делает интерфейс мгновенным, легким и доступным на любом устройстве без долгой загрузки.' },
+    ],
+  },
+  'terms': {
+    title: 'Пользовательское соглашение',
+    subtitle: 'Правила использования платформы',
+    sections: [
+      { title: '1. Общие положения', content: 'Регистрируясь на MiniLIT, вы соглашаетесь с тем, что все сделки регулируются правилами платформы. Фронтенд работает в режиме Zero Trust, безопасность транзакций гарантирована на стороне СУБД.' },
+      { title: '2. Обязанности сторон', content: 'Исполнитель обязуется выполнять работу качественно и в срок. Заказчик обязуется своевременно оплачивать принятую работу. Платформа не несет ответственности за прямые соглашения вне сервиса.' },
+    ],
+  },
+  'privacy': {
+    title: 'Политика конфиденциальности',
+    subtitle: 'Как мы защищаем ваши персональные данные',
+    sections: [
+      { title: 'Сбор данных', content: 'Мы собираем только минимально необходимый набор данных для авторизации и проведения транзакций (Email, Имя, метаданные профиля). Ваши пароли хешируются алгоритмами Supabase Auth.' },
+      { title: 'Безопасность передачи', content: 'Все данные передаются по зашифрованным протоколам HTTPS и SSL напрямую в инфраструктуру базы данных Supabase.' },
+    ],
+  },
+  'careers': {
+    title: 'Карьера в MiniLIT',
+    subtitle: 'Присоединяйтесь к нашей распределенной команде',
+    sections: [
+      { title: 'Мы в поиске талантов', content: 'Ищем Senior JS-разработчиков, системных архитекторов PostgreSQL и UI/UX дизайнеров, влюбленных в минимализм и скорость.' },
+      { title: 'Условия работы', content: '100% удаленка, гибкий график, оплата в стабильной валюте, отсутствие бюрократии и бесконечных созвонов.' },
+    ],
+  },
+  'habr': {
+    title: 'MiniLIT на Хабре',
+    subtitle: 'Наш технический блог и кейсы',
+    sections: [
+      { title: 'Почему мы пишем на Хабр?', content: 'Мы делимся уникальным опытом разработки высоконагруженного SPA без единого шага сборки, секретами построения RLS политик на PostgreSQL и оптимизации Supabase.' },
+      { title: 'Популярные статьи', content: 'Читайте наши разборы: «Как выжать максимум из Vanilla JS», «Zero Trust архитектура во фрилансе», «Наш путь к первому миллиону транзакций».' },
+    ],
+  },
+  'cases': {
+    title: 'Успешные Кейсы',
+    subtitle: 'Истории успеха наших пользователей',
+    sections: [
+      { title: 'Кейс: Студия дизайна за 3 дня', content: 'Как команда дизайнеров из 3 человек организовала работу через MiniLIT, сократила издержки на комиссии бирж на 80% и закрыла проект на $12,000.' },
+      { title: 'Кейс: Разработка мобильного приложения', content: 'Интеграция Supabase Realtime позволила заказчику контролировать процесс разработки чат-бота в реальном времени, сэкономив 50 часов на менеджменте.' },
+    ],
+  },
+  'blog': {
+    title: 'Блог платформы',
+    subtitle: 'Новости, тренды фриланса и обновления',
+    sections: [
+      { title: 'Тренды удаленной работы в 2026 году', content: 'Автоматизация рутины с помощью ИИ, децентрализованные платежные системы и рост спроса на узкопрофильных специалистов.' },
+      { title: 'Обновление MiniLIT 2.5', content: 'Встречайте обновленный интерфейс, улучшенную систему мгновенных чатов и новую многоуровневую реферальную программу с доходностью до 7%!' },
+    ],
+  },
+  'for-buyers': {
+    title: 'Покупателям',
+    subtitle: 'Инструкция для заказчиков услуг',
+    sections: [
+      { title: 'Как опубликовать заказ?', content: 'Перейдите в раздел Таверна, нажмите «Создать задачу», укажите бюджет, подробное описание и дедлайн. Первые отклики появятся в течение 10 минут.' },
+      { title: 'Безопасная сделка', content: 'Ваши средства резервируются на балансе платформы и переводятся исполнителю только после того, как вы подтвердите успешное выполнение работы.' },
+    ],
+  },
+  'for-freelancers': {
+    title: 'Фрилансерам',
+    subtitle: 'Всё, что нужно для успешного старта',
+    sections: [
+      { title: 'Как начать зарабатывать?', content: 'Заполните свой профиль, укажите ключевые навыки и откликайтесь на открытые заказы в Таверне. Качественное портфолио увеличивает шансы выбора в 3 раза.' },
+      { title: 'Моментальный вывод', content: 'Забудьте о недельных ожиданиях выплат. Как только заказчик принимает работу, средства мгновенно зачисляются на ваш баланс.' },
+    ],
+  },
+  'how-it-works': {
+    title: 'Как это работает',
+    subtitle: 'Простой цикл взаимодействия на MiniLIT',
+    sections: [
+      { title: '1. Публикация и Отклик', content: 'Заказчик размещает задачу. Исполнители предлагают свои кандидатуры с указанием цены и сроков.' },
+      { title: '2. Выполнение и Контроль', content: 'Заказчик выбирает исполнителя, обсуждает детали в чате реального времени. Исполнитель сдает работу.' },
+      { title: '3. Оплата и Отзывы', content: 'Средства переводятся на баланс исполнителя. Стороны обмениваются честными оценками и отзывами.' },
+    ],
+  },
+  'mobile': {
+    title: 'Мобильное приложение',
+    subtitle: 'MiniLIT всегда под рукой',
+    sections: [
+      { title: 'PWA Технологии', content: 'Наше приложение является прогрессивным веб-приложением (PWA). Вам не нужно скачивать его из App Store или Google Play — просто нажмите «Добавить на главный экран» в меню браузера.' },
+      { title: 'Преимущества мобильной версии', content: 'Push-уведомления о новых сообщениях и откликах, офлайн-доступ к сохраненным диалогам и пониженное потребление трафика.' },
+    ],
+  },
+  'faq': {
+    title: 'Вопросы и ответы (FAQ)',
+    subtitle: 'Быстрые ответы на популярные вопросы',
+    sections: [
+      { title: 'Какая комиссия на платформе?', content: 'Базовая комиссия платформы составляет всего 10%. Из этих средств мы также выплачиваем реферальные бонусы вашим пригласителям.' },
+      { title: 'Что делать, если возник спор?', content: 'Вы можете открыть спор прямо внутри карточки заказа. Наша служба поддержки изучит переписку и историю изменений кода в течение 24 часов.' },
+    ],
+  },
+  'support': {
+    title: 'Служба поддержки',
+    subtitle: 'Мы на связи 24/7',
+    sections: [
+      { title: 'Связь через тикеты', content: 'Если у вас возникла техническая проблема, напишите нам во внутренний чат поддержки или создайте обращение, отправив письмо на support@minilit.ru.' },
+      { title: 'Связь в Telegram', content: 'Быстрая линия поддержки доступна в нашем официальном Telegram-боте. Среднее время ответа оператора — 3 минуты.' },
+    ],
+  },
+};
+
+export { INFO_PAGES_DATA };
+
+export function viewInfoPage(pageKey) {
+  const appContainer = document.getElementById('app');
+  if (!appContainer) return '';
+
+  if (pageKey === 'referral') {
+    renderReferralPage(appContainer);
+    return '';
+  }
+
+  renderStandardInfoPage(appContainer, pageKey);
+  return '';
+}
+
+function renderStandardInfoPage(container, pageKey) {
+  const data = INFO_PAGES_DATA[pageKey] || { title: 'Страница', subtitle: 'Информация загружается...', sections: [] };
+
+  container.innerHTML = `
+    <div class="info-page-container fade-in">
+      <div class="info-header">
+        <span class="info-badge">Раздел: ${pageKey.toUpperCase()}</span>
+        <h1 class="info-title">${esc(data.title)}</h1>
+        <p class="info-subtitle">${esc(data.subtitle)}</p>
+      </div>
+      <div class="info-content-grid">
+        <div class="accordion-wrapper">
+          ${data.sections.map((sec, index) => `
+            <div class="accordion-item" data-index="${index}">
+              <div class="accordion-header">
+                <span>${esc(sec.title)}</span>
+                <div class="accordion-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+              </div>
+              <div class="accordion-content">
+                <div class="accordion-inner">
+                  <p>${esc(sec.content)}</p>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="info-footer-actions">
+        <a class="btn-primary" href="#tavern" onclick="event.stopPropagation();">Вернуться в Таверну</a>
+      </div>
+    </div>
+  `;
+
+  setTimeout(initAccordionEvents, 0);
+}
+
+async function renderReferralPage(container) {
+  const me = App.me();
+  const userId = me ? me.id : null;
+  const hasPremium = me ? (me.has_premium || false) : false;
+  const refLink = userId ? `${window.location.origin}/#register?ref=${userId}` : 'Зарегистрируйтесь, чтобы получить ссылку';
+
+  let referralCount = 0;
+  let totalEarned = 0;
+  let earningsHistory = [];
+
+  if (userId) {
+    try {
+      const { count, error: countError } = await sb
+        .from('profiles')
+        .select('*', { count: 'exact', head: true })
+        .eq('referred_by', userId);
+      if (!countError) referralCount = count || 0;
+
+      const { data: earnings, error: earnError } = await sb
+        .from('referral_earnings')
+        .select('*')
+        .eq('referrer_id', userId)
+        .order('created_at', { ascending: false });
+      if (!earnError && earnings) {
+        earningsHistory = earnings;
+        totalEarned = earnings.reduce((sum, item) => sum + Number(item.amount), 0);
+      }
+    } catch (e) {
+      console.warn('referral data error:', e);
+    }
+  }
+
+  container.innerHTML = `
+    <div class="info-page-container referral-page fade-in">
+      <div class="info-header">
+        <span class="info-badge animate-pulse">Партнерская программа MiniLIT</span>
+        <h1 class="info-title-glowing">Зарабатывайте вместе с друзьями</h1>
+        <p class="info-subtitle">Приглашайте фрилансеров и заказчиков. Получайте пожизненный процент от их сделок на платформе!</p>
+      </div>
+
+      <div class="referral-grid">
+        <div class="referral-card glass-card calc-card">
+          <h3>Калькулятор доходности</h3>
+          <p class="card-desc">Рассчитайте свой пассивный доход в реальном времени</p>
+
+          <div class="calc-group">
+            <label>Приглашено друзей: <span id="friends-val">10</span></label>
+            <input type="range" id="slider-friends" min="1" max="100" value="10" class="neon-slider">
+          </div>
+
+          <div class="calc-group">
+            <label>Ср. оборот друга в месяц: <span id="volume-val">50,000 ₽</span></label>
+            <input type="range" id="slider-volume" min="5000" max="300000" step="5000" value="50000" class="neon-slider">
+          </div>
+
+          <div class="calc-group subscription-toggle">
+            <label class="switch-container">
+              <input type="checkbox" id="premium-toggle" ${hasPremium ? 'checked' : ''}>
+              <span class="switch-slider"></span>
+              <span class="switch-label">Подписка MiniLIT Premium (выплата 7% вместо 3%)</span>
+            </label>
+          </div>
+
+          <div class="calc-result">
+            <span class="result-label">Ваш ориентировочный доход:</span>
+            <div class="result-amount-wrapper">
+              <span id="calc-result-amount" class="glow-text">15,000</span> <span class="ruble">₽ / мес.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="referral-card glass-card stats-card">
+          <h3>Ваша партнерская ссылка</h3>
+          <p class="card-desc">Поделитесь этой ссылкой в соцсетях или блоге</p>
+
+          <div class="ref-link-box">
+            <input type="text" id="ref-link-input" readonly value="${esc(refLink)}">
+            <button id="btn-copy-ref" class="btn-neon" onclick="event.stopPropagation();">
+              <span class="btn-text">Копировать</span>
+            </button>
+          </div>
+
+          <div class="status-badge-container">
+            Текущий статус выплат:
+            <span class="badge ${hasPremium ? 'badge-premium' : 'badge-basic'}">
+              ${hasPremium ? 'Premium (7%)' : 'Базовый (3%)'}
+            </span>
+          </div>
+
+          <hr class="card-divider">
+
+          <h3>Ваша личная статистика</h3>
+          <div class="stats-mini-grid">
+            <div class="stat-mini-box">
+              <span class="stat-num glow-green">${referralCount}</span>
+              <span class="stat-lbl">Приглашено друзей</span>
+            </div>
+            <div class="stat-mini-box">
+              <span class="stat-num glow-green">${totalEarned.toLocaleString()} ₽</span>
+              <span class="stat-lbl">Всего заработано</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="referral-card glass-card table-card">
+        <h3>История начислений</h3>
+        <p class="card-desc">Реальное время поступления партнерских выплат</p>
+        <div class="table-responsive">
+          ${earningsHistory.length > 0 ? `
+            <table class="ref-table">
+              <thead>
+                <tr><th>Дата</th><th>ID Реферала</th><th>Ставка %</th><th>Ваш Доход</th></tr>
+              </thead>
+              <tbody>
+                ${earningsHistory.map(function(item) {
+                  return '<tr><td>' + new Date(item.created_at).toLocaleDateString() + '</td><td><code>' + String(item.referee_id).substring(0, 8) + '...</code></td><td><span class="badge ' + (item.percentage === 7 ? 'badge-premium' : 'badge-basic') + '">' + item.percentage + '%</span></td><td class="text-green">+' + Number(item.amount).toLocaleString() + ' ₽</td></tr>';
+                }).join('')}
+              </tbody>
+            </table>
+          ` : '<div class="empty-state">У вас пока нет начислений. Пригласите первого друга, чтобы начать зарабатывать!</div>'}
+        </div>
+      </div>
+
+      <div class="referral-faq-wrapper">
+        <h3>FAQ по партнерской программе</h3>
+        <div class="accordion-wrapper">
+          <div class="accordion-item">
+            <div class="accordion-header"><span>Как работает реферальная система?</span><div class="accordion-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></div></div>
+            <div class="accordion-content"><div class="accordion-inner"><p>Вы делитесь реферальной ссылкой. Когда новый пользователь регистрируется по ней, он навсегда привязывается к вашему аккаунту в качестве реферала. Как только он завершает сделку (как исполнитель), вы мгновенно получаете процент на ваш баланс.</p></div></div>
+          </div>
+          <div class="accordion-item">
+            <div class="accordion-header"><span>Какая разница между 3% и 7% выплат?</span><div class="accordion-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></div></div>
+            <div class="accordion-content"><div class="accordion-inner"><p>По умолчанию у всех активна базовая ставка — 3%. Если вы оформляете подписку Premium, ваша ставка автоматически вырастает до 7% на все транзакции ваших рефералов, совершенные во время действия подписки.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  initCalculatorEvents();
+  setTimeout(initAccordionEvents, 0);
+}
+
+function initCalculatorEvents() {
+  var sFriends = document.getElementById('slider-friends');
+  var sVolume = document.getElementById('slider-volume');
+  var pToggle = document.getElementById('premium-toggle');
+  var vFriends = document.getElementById('friends-val');
+  var vVolume = document.getElementById('volume-val');
+  var rAmount = document.getElementById('calc-result-amount');
+  var btnCopy = document.getElementById('btn-copy-ref');
+  var inputRef = document.getElementById('ref-link-input');
+  if (!sFriends || !sVolume || !rAmount) return;
+
+  function recalculate() {
+    var friends = parseInt(sFriends.value);
+    var volume = parseInt(sVolume.value);
+    var isPremium = pToggle.checked;
+    var percent = isPremium ? 0.07 : 0.03;
+    if (vFriends) vFriends.textContent = friends;
+    if (vVolume) vVolume.textContent = volume.toLocaleString() + ' ₽';
+    var revenue = Math.round(friends * volume * percent);
+    animateCounter(rAmount, parseInt(String(rAmount.textContent).replace(/\s/g, '')) || 0, revenue);
+  }
+
+  sFriends.addEventListener('input', recalculate);
+  sVolume.addEventListener('input', recalculate);
+  if (pToggle) pToggle.addEventListener('change', recalculate);
+
+  if (btnCopy && inputRef) {
+    btnCopy.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (inputRef.value.includes('register')) {
+        navigator.clipboard.writeText(inputRef.value).then(function() {
+          btnCopy.innerHTML = '<span class="btn-text">Скопировано! ✓</span>';
+          btnCopy.classList.add('copied');
+          setTimeout(function() {
+            btnCopy.innerHTML = '<span class="btn-text">Копировать</span>';
+            btnCopy.classList.remove('copied');
+          }, 2000);
+        });
+      }
+    });
+  }
+  recalculate();
+}
+
+function animateCounter(element, start, end) {
+  if (start === end) return;
+  var duration = 400;
+  var startTime = performance.now();
+
+  function update(now) {
+    var elapsed = now - startTime;
+    var progress = Math.min(elapsed / duration, 1);
+    var ease = 1 - Math.pow(1 - progress, 3);
+    var current = Math.floor(start + (end - start) * ease);
+    element.textContent = current.toLocaleString();
+    if (progress < 1) {
+      requestAnimationFrame(update);
+    } else {
+      element.textContent = end.toLocaleString();
+    }
+  }
+  requestAnimationFrame(update);
+}
+
+function initAccordionEvents() {
+  document.querySelectorAll('.accordion-item').forEach(function(item) {
+    var header = item.querySelector('.accordion-header');
+    if (header && !header._accordionBound) {
+      header._accordionBound = true;
+      header.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var isActive = item.classList.contains('active');
+        document.querySelectorAll('.accordion-item').forEach(function(el) {
+          el.classList.remove('active');
+        });
+        if (!isActive) item.classList.add('active');
+      });
+    }
+  });
+}
+
 export function viewMyTasks(){
   const me = App.me();
   if (!me){

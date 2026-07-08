@@ -344,3 +344,72 @@ BEGIN
     RETURN true;
 END;
 $$;
+
+-- ============================================================
+-- 5. Реферальная программа (3% / 7%)
+-- ============================================================
+
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS referred_by UUID REFERENCES public.profiles(id);
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS has_premium BOOLEAN DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS public.referral_earnings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    referrer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    referee_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    order_id UUID REFERENCES public.orders(id) ON DELETE SET NULL,
+    amount NUMERIC(10, 2) NOT NULL CHECK (amount >= 0),
+    percentage NUMERIC(5, 2) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.referral_earnings ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "referral_earnings: self select" ON public.referral_earnings
+  FOR SELECT TO authenticated
+  USING (auth.uid() = referrer_id);
+
+CREATE OR REPLACE FUNCTION public.process_referral_payout()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_referrer_id UUID;
+    v_has_premium BOOLEAN;
+    v_percentage NUMERIC;
+    v_earning NUMERIC;
+BEGIN
+    IF NEW.status = 'completed' AND (OLD.status IS DISTINCT FROM 'completed') THEN
+        SELECT referred_by INTO v_referrer_id
+        FROM public.profiles
+        WHERE id = NEW.freelancer_id;
+
+        IF v_referrer_id IS NOT NULL THEN
+            SELECT has_premium INTO v_has_premium
+            FROM public.profiles
+            WHERE id = v_referrer_id;
+
+            IF v_has_premium = TRUE THEN
+                v_percentage := 7.00;
+            ELSE
+                v_percentage := 3.00;
+            END IF;
+
+            v_earning := NEW.price * (v_percentage / 100.0);
+
+            IF v_earning > 0 THEN
+                INSERT INTO public.referral_earnings (referrer_id, referee_id, order_id, amount, percentage)
+                VALUES (v_referrer_id, NEW.freelancer_id, NEW.id, v_earning, v_percentage);
+            END IF;
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trigger_referral_payout ON public.orders;
+CREATE TRIGGER trigger_referral_payout
+    AFTER UPDATE OF status ON public.orders
+    FOR EACH ROW
+    EXECUTE FUNCTION public.process_referral_payout();

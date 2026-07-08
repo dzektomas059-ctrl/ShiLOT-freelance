@@ -750,10 +750,20 @@ export const App = {
     }
     this.state.session = data.user?.id || null
     if (this.state.session){
+      const referredBy = localStorage.getItem('minilit_referred_by')
       try {
-        await sb.from('profiles')
-          .upsert({ id: this.state.session, email, name: name.trim(), role,
-            bio: role === 'freelancer' ? 'Привет! Я фрилансер на MiniLIT.' : 'Заказчик на MiniLIT.' }, { onConflict: 'id' })
+        const profileData = {
+          id: this.state.session,
+          email,
+          name: name.trim(),
+          role,
+          bio: role === 'freelancer' ? 'Привет! Я фрилансер на MiniLIT.' : 'Заказчик на MiniLIT.',
+        }
+        if (referredBy) {
+          profileData.referred_by = referredBy
+          localStorage.removeItem('minilit_referred_by')
+        }
+        await sb.from('profiles').upsert(profileData, { onConflict: 'id' })
       } catch(_) {}
     }
     return { ok:true, user: this.me(), session: data.session }
