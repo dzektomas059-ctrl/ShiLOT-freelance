@@ -197,12 +197,8 @@ function parseHash(){
 
 function navigate(hash){ if (location.hash !== hash) location.hash = hash; else render() }
 
-var lastRenderedRoute = '';
-
 function render(){
   const { route, param, params } = parseHash()
-  const isSameRoute = (route === lastRenderedRoute)
-  const savedScrollY = window.scrollY
   setActiveNav(route)
   try { renderTopActions() } catch(_){}
   document.body.classList.toggle('is-offer', route === 'offer')
@@ -247,12 +243,7 @@ function render(){
   void app.offsetWidth
   app.classList.add('app-enter')
   try { bindAfterRender(route, param, params) } catch(_){}
-  if (isSameRoute) {
-    window.scrollTo(0, savedScrollY)
-  } else {
-    window.scrollTo({ top: 0, behavior: 'instant' })
-  }
-  lastRenderedRoute = route
+  window.scrollTo({ top: 0, behavior: 'instant' })
 }
 
 function setActiveNav(route){
