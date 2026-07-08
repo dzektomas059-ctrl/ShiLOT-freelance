@@ -1,4 +1,4 @@
-﻿import { sb, SUPABASE_URL, REF_CONFIG } from './config.js'
+﻿import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.js'
 import { $, $$, esc, escapeHTML, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.js'
 import { clearErrors, setErr } from './auth.js'
@@ -1232,7 +1232,7 @@ const INFO_PAGES_DATA = {
     title: 'Вопросы и ответы (FAQ)',
     subtitle: 'Быстрые ответы на популярные вопросы',
     sections: [
-      { title: 'Какая комиссия на платформе?', content: 'Базовая комиссия платформы составляет всего 10%. Из этих средств мы также выплачиваем реферальные бонусы вашим пригласителям.' },
+      { title: 'Какая комиссия на платформе?', content: 'Базовая комиссия платформы составляет всего ' + Math.round(PLATFORM_COMMISSION * 100) + '%. Из этих средств мы также выплачиваем реферальные бонусы вашим пригласителям.' },
       { title: 'Что делать, если возник спор?', content: 'Вы можете открыть спор прямо внутри карточки заказа. Наша служба поддержки изучит переписку и историю изменений кода в течение 24 часов.' },
     ],
   },
@@ -1636,7 +1636,7 @@ export function viewAboutPage() {
         <details>
           <summary>Какая комиссия на платформе?</summary>
           <div class="faq-body">
-            Базовая комиссия платформы составляет 10% от суммы сделки. Часть этих средств идёт на реферальные выплаты и развитие сервиса.
+            Базовая комиссия платформы составляет ${Math.round(PLATFORM_COMMISSION * 100)}% от суммы сделки. Часть этих средств идёт на реферальные выплаты и развитие сервиса.
           </div>
         </details>
         <details>
@@ -3698,7 +3698,7 @@ window.viewInfoPage = viewInfoPage;
     }; });
     $$('[data-accept]').forEach(function(b){ b.onclick = async function(){
       var id = b.dataset.accept; b.disabled = true;
-      try { if (await App.acceptWork(id)){ toast('Заказ принят! Средства переведены исполнителю за вычетом комиссии 10%.','success'); render(); } }
+      try { if (await App.acceptWork(id)){ toast('Заказ принят! Средства переведены исполнителю за вычетом комиссии ' + Math.round(PLATFORM_COMMISSION * 100) + '%.','success'); render(); } }
       catch(e){ toast('Ошибка: ' + e.message, 'error'); }
       finally { b.disabled = false; }
     }; });

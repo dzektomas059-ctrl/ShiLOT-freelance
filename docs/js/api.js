@@ -1,4 +1,4 @@
-import { sb, SUPABASE_URL } from './config.js'
+import { sb, SUPABASE_URL, PLATFORM_COMMISSION } from './config.js'
 import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, safeUrl, rateLimit, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts } from './utils.js'
 
 /* cross-module helpers accessed via window to avoid circular imports */
@@ -1285,7 +1285,7 @@ export const App = {
     const { data: updated } = await sb.from('orders').select('*').eq('id', orderId).single()
     if (updated) upsertById(this.state.orders, fromOrder(updated))
     this.createNotification(o.freelancerId, 'order', 'Заказ принят и завершён',
-      `«${o.title}» — ${fmtMoney(o.price)}. Средства зачислены на баланс за вычетом комиссии 10%.`,
+      `«${o.title}» — ${fmtMoney(o.price)}. Средства зачислены на баланс за вычетом комиссии ${Math.round(PLATFORM_COMMISSION * 100)}%.`,
       { orderId: o.id }, '#me?tab=orders')
     const freelancer = this.user(o.freelancerId)
     if (freelancer?.email) this.sendEmail(freelancer.email, 'Заказ принят — MiniLIT',
