@@ -281,7 +281,19 @@ html[data-theme="light"] .notif-card-body,html[data-theme="light"] .notif-push-c
 .notif-card.active .toggle-track,.notif-push-card.active .toggle-track{background-color:#10b981}
 .toggle-knob{position:absolute;top:3px;left:3px;width:16px;height:16px;background-color:#fff;border-radius:50%;transition:left .2s cubic-bezier(0.4,0,0.2,1);box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .notif-card.active .toggle-knob,.notif-push-card.active .toggle-knob{left:calc(100% - 19px)}
-.notif-card input[type=checkbox],.notif-push-card input[type=checkbox]{display:none!important;position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.notif-card input[type="checkbox"],.notif-push-card input[type="checkbox"],
+.switch-container input[type="checkbox"],
+.notification-settings input[type="checkbox"],
+.notification-settings input {
+    position: absolute !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+    display: none !important;
+}
 @media(max-width:480px){.notif-grid{grid-template-columns:1fr;gap:12px}.notif-card,.notif-push-card{padding:14px;padding-right:56px;gap:4px}.notif-card-title,.notif-push-card-title{font-size:14px}.notif-card-body,.notif-push-card-body,.notif-card-desc{font-size:12px}.notif-card-toggle,.notif-push-card-toggle{top:14px;right:14px}}
 /* onboarding tutorial */
 .onboarding-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);animation:fadeIn .3s ease}
@@ -1701,7 +1713,6 @@ html[data-theme="dark"] .neon-slider::-webkit-slider-thumb{box-shadow:0 0 10px r
 html[data-theme="light"] .neon-slider::-webkit-slider-thumb{box-shadow:0 0 10px rgba(16,185,129,.3)}
 .neon-slider::-webkit-slider-thumb:hover{transform:scale(1.25)}
 .switch-container{display:flex;align-items:center;cursor:pointer;user-select:none}
-.switch-container input{display:none!important}
 .switch-slider{position:relative;width:44px;height:24px;border-radius:34px;transition:background .3s;margin-right:12px;display:inline-block;flex-shrink:0}
 html[data-theme="dark"] .switch-slider{background-color:#27272a}
 html[data-theme="light"] .switch-slider{background-color:#d1d5db}

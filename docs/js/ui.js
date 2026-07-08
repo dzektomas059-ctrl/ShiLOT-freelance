@@ -3186,10 +3186,18 @@ export function bindAfterRender(route, param, params){
       var val = cb.checked;
       me.notifPrefs = me.notifPrefs || {};
       me.notifPrefs[type] = val;
-      await sb.from('profiles').update({ notif_prefs: me.notifPrefs }).eq('id', me.id);
-      toast('Настройка сохранена','success');
-      window.scrollTo(0, scrollPos);
-    }; });
+      try {
+        await sb.from('profiles').update({ notif_prefs: me.notifPrefs }).eq('id', me.id);
+        toast('Настройка сохранена','success');
+        if (typeof window.render === 'function') { window.render(); }
+      } catch(error) {
+        console.error('Ошибка сохранения настроек:', error);
+        cb.checked = !val;
+        if (card) card.classList.toggle('active', cb.checked);
+      } finally {
+        window.scrollTo(0, scrollPos);
+      }
+    }; }); });
     (async function(){
       var els = $$('.time-tracking[data-order]');
       var orderIds = [...new Set(els.map(function(el){ return el.dataset.order; }))];
