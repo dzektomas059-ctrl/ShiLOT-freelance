@@ -1,4 +1,4 @@
-﻿import { sb, SUPABASE_URL } from './config.js'
+﻿import { sb, SUPABASE_URL, REF_CONFIG } from './config.js'
 import { $, $$, esc, escapeHTML, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.js'
 import { clearErrors, setErr } from './auth.js'
@@ -1302,7 +1302,7 @@ function renderStandardInfoPage(container, pageKey) {
 async function renderReferralPage(container) {
   const me = App.me();
   const userId = me ? me.id : null;
-  const hasPremium = me ? (me.has_premium || false) : false;
+  const hasPremium = me ? (me.hasPremium || false) : false;
   const refLink = userId ? `${window.location.origin}/#register?ref=${userId}` : 'Зарегистрируйтесь, чтобы получить ссылку';
 
   let referralCount = 0;
@@ -1458,7 +1458,7 @@ function initCalculatorEvents() {
     var friends = parseInt(sFriends.value);
     var volume = parseInt(sVolume.value);
     var isPremium = pToggle.checked;
-    var percent = isPremium ? 0.07 : 0.03;
+    var percent = isPremium ? REF_CONFIG.SUBSCRIPTION_COMMISSION : REF_CONFIG.ORDER_COMMISSION;
     if (vFriends) vFriends.textContent = friends;
     if (vVolume) vVolume.textContent = volume.toLocaleString() + ' ₽';
     var revenue = Math.round(friends * volume * percent);

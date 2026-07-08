@@ -17,6 +17,8 @@ export const fromProfile = p => p && ({
   banned: !!p.banned,
   lastSeen: p.last_seen ? Date.parse(p.last_seen) : 0,
   notifPrefs: p.notif_prefs || {order:true,proposal:true,message:true,review:true,system:true},
+  referredBy: p.referred_by || null,
+  hasPremium: !!p.has_premium,
   createdAt: p.created_at ? Date.parse(p.created_at) : 0,
 })
 export const fromJob = j => j && ({
@@ -2052,5 +2054,22 @@ export const App = {
   async getTotalTime(orderId){
     const entries = await this.getTimeEntries(orderId)
     return entries.reduce((sum, e) => sum + (e.duration || 0), 0)
+  },
+
+  /* ----- referral ----- */
+  async getReferralEarnings() {
+    const me = this.me()
+    if (!me) return []
+    const { data } = await sb.from('referral_earnings').select('*')
+      .eq('referrer_id', me.id).order('created_at', { ascending: false })
+    return (data || []).map(e => ({
+      id: e.id,
+      referrerId: e.referrer_id,
+      refereeId: e.referee_id,
+      orderId: e.order_id,
+      amount: Number(e.amount || 0),
+      percentage: Number(e.percentage || 0),
+      createdAt: e.created_at ? Date.parse(e.created_at) : 0,
+    }))
   },
 }

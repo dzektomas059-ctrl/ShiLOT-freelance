@@ -5,3 +5,8 @@ export const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   realtime: { params: { eventsPerSecond: 10 } }
 })
 export const PAYGATE_WALLET = '0xE9ef98221E8b8D28DB40D4245E08920ffe3617C9'
+
+export const REF_CONFIG = {
+  ORDER_COMMISSION: 0.03,
+  SUBSCRIPTION_COMMISSION: 0.07
+}
