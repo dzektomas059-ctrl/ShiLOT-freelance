@@ -557,9 +557,11 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:32px}
 .foot li{margin-bottom:8px}
 .foot a{color:#1f2937;font-size:13px}
 .foot a:hover{color:var(--green)}
-.foot-bottom{width:1200px;margin:0 auto;padding:0 16px 24px;display:flex;align-items:center;gap:14px;color:var(--gray);font-size:12px}
-.foot-bottom .social{width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.foot-bottom{width:1200px;margin:0 auto;padding:0 16px 24px;display:flex;align-items:center;gap:14px;color:var(--gray);font-size:12px;flex-wrap:wrap}
+.foot-bottom .social{width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;line-height:0}
 .foot-bottom .social.tg{background:#374151}
+.foot-bottom .social svg{display:block}
+.foot-bottom span{margin:0;line-height:1.4}
 /* online + badges */
 .avi-wrap{position:relative;display:inline-flex}
 .avi-wrap.online::after{content:'';position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff;box-shadow:0 0 0 0.5px #1d9d5d}
@@ -1893,6 +1895,10 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
     <a href="#services?cat=av" class="category-link" data-link>Аудио и видео</a>
     <a href="#services?cat=ai" class="category-link" data-link>ИИ и автоматизация</a>
     <a href="#services?cat=boost" class="category-link" data-link>Буст и услуги</a>
+    <a href="#about" class="category-link" data-link>О проекте</a>
+    <a href="#careers" class="category-link" data-link>Карьера</a>
+    <a href="#referral" class="category-link" data-link>Партнёрская программа</a>
+    <a href="#cases" class="category-link" data-link>Кейсы</a>
   </div>
 </div>
 <main id="app" class="app-enter"></main>
@@ -1910,18 +1916,14 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
     <div>
       <h5>О MiniLIT</h5>
       <ul>
-        <li><a href="#about" onclick="event.stopPropagation();">О проекте</a></li>
         <li><a href="#terms" onclick="event.stopPropagation();">Пользовательское соглашение</a></li>
         <li><a href="#privacy" onclick="event.stopPropagation();">Политика конфиденциальности</a></li>
-        <li><a href="#careers" onclick="event.stopPropagation();">Карьера</a></li>
       </ul>
     </div>
     <div>
       <h5>Сообщество</h5>
       <ul>
         <li><a href="#habr" onclick="event.stopPropagation();">Хабр</a></li>
-        <li><a href="#referral" onclick="event.stopPropagation();">Партнёрская программа</a></li>
-        <li><a href="#cases" onclick="event.stopPropagation();">Кейсы</a></li>
       </ul>
     </div>
     <div>

@@ -212,7 +212,7 @@ export function enableSheetDragDismiss(el){
 /* ---------- view functions ---------- */
 export function viewHome(){
   var me = App.me();
-  var tasks = App.state.tasks.filter(function(t){ return t.moderationStatus === 'approved'; }).slice(0,4);
+  var tasks = App.tavernProjects().slice(0, 4);
   var services = App.state.services.filter(function(s){ return s.moderationStatus === 'approved'; }).slice(0,3);
   var stats = {
     users: App.state.users.length,
@@ -277,7 +277,7 @@ export function viewHome(){
     + (isGuest ? '' : '<a class="btn-primary" href="#tavern" data-link>К заданиям →</a>')
     + '</div></div></section>'
     + '</div>';
-  var tasksBlock = tasks.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Свежие задания</h2><a class="btn-ghost" href="#tavern" data-link>Все задания →</a></div><div class="stagger-list">' + tasks.map(function(t) { return taskCard(t, false, !!(me && me.id === t.clientId)); }).join('') + '</div>' : '';
+  var tasksBlock = tasks.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Свежие задания</h2><a class="btn-ghost" href="#tavern" data-link>Все задания →</a></div><div class="stagger-list">' + tasks.map(function(t) { return tavernProjectCard(t, me); }).join('') + '</div>' : '';
   var svcBlock = services.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Топ услуг</h2><a class="btn-ghost" href="#services" data-link>Все услуги →</a></div><div class="svc-grid">' + services.map(function(s) { return serviceCard(s); }).join('') + '</div>' : '';
   return landing + '<div class="container">' + tasksBlock + svcBlock + '</div>';
 }
