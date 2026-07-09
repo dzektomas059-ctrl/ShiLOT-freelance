@@ -227,7 +227,6 @@ function navigate(hash){ if (location.hash !== hash) location.hash = hash; else 
 function render(){
   const { route, param, params } = parseHash()
   setPageMeta(route)
-  const { route, param, params } = parseHash()
   setActiveNav(route)
   try { renderTopActions() } catch(_){}
   document.body.classList.toggle('is-offer', route === 'offer')
