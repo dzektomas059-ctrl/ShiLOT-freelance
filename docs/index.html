@@ -1957,6 +1957,7 @@ function restoreSPAPath(){
   var saved = sessionStorage.redirect
   if (saved){
     sessionStorage.removeItem('redirect')
+    if (typeof _spaBase !== 'undefined' && saved.startsWith(_spaBase)) saved = saved.slice(_spaBase.length)
     history.replaceState(null, '', _spaBase + saved)
   }
 }

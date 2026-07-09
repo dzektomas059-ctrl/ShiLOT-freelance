@@ -765,7 +765,7 @@ export function viewProfile(id){
 export function viewMe(tabParam){
   const me = App.me();
   if (!me) return `<div class="container">${emptyState('Войдите, чтобы открыть личный кабинет','<button class="btn-primary" id="reqLogin">Войти</button>')}</div>`;
-  const urlTab = typeof parseHash === 'function' ? parseHash().params.tab : null;
+  const urlTab = typeof parsePath === 'function' ? parsePath().params.tab : null;
   const tab = (tabParam || urlTab || (me.role === 'freelancer' ? 'services' : 'orders')).replace('withdrawals', 'transactions');
   const m = App.metrics(me.id);
   const myOrders = App.state.orders.filter(o => o.clientId === me.id || o.freelancerId === me.id);

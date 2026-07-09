@@ -221,6 +221,7 @@ function setPageMeta(route){
 }
 
 function navigate(path){
+  if (typeof path === 'number'){ history.go(path); return }
   var full = typeof _spaBase !== 'undefined' ? _spaBase + '/' + path.replace(/^\//,'') : '/' + path.replace(/^\//,'')
   full = full.replace(/\/$/,'') || (typeof _spaBase !== 'undefined' ? _spaBase : '/')
   history.pushState(null, '', full)
@@ -750,7 +751,7 @@ window.debouncedRender = debouncedRender
 window.navigate = navigate
 window.renderTopActions = renderTopActions
 window.scheduleRender = scheduleRender
-window.parseHash = parseHash
+window.parsePath = parsePath
 window.updateCategoryCounters = updateCategoryCounters
 window.updateMessageBadge = updateMessageBadge
 window.updateNotificationBadge = updateNotificationBadge

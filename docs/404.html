@@ -2,9 +2,9 @@
 <html lang="ru">
 <head><meta charset="utf-8"><title>MiniLIT</title>
 <script>
-  var base = location.pathname.replace(/\/404\.html$/,'/')
+  var base = location.pathname.replace(/\/[^/]+$/, '/')
   sessionStorage.redirect = location.pathname + location.search + location.hash
-  location.replace(base)
+  location.replace(base + 'index.html')
 </script>
 </head>
 <body></body>

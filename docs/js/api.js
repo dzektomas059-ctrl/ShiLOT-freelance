@@ -1666,10 +1666,10 @@ export const App = {
     if (this._pollTimer) clearInterval(this._pollTimer)
     this._pollTimer = setInterval(() => {
       if (this._rtConnected) return
-      if (typeof parseHash !== 'function') return
-      const route = parseHash().route
+      if (typeof parsePath !== 'function') return
+      const route = parsePath().route
       if (route !== 'messages' && route !== 'home') return
-      const activeChat = parseHash().params.chat
+      const activeChat = parsePath().params.chat
       const chatId = activeChat || (this.chatsFor(this.me()?.id || '')?.[0]?.id)
       if (!chatId) return
       sb.from('messages').select('id,created_at').eq('chat_id', chatId)
@@ -1717,8 +1717,8 @@ export const App = {
         const chat = this.chat(m.chatId)
         if (chat && (chat.clientId === me.id || chat.freelancerId === me.id)){
           if (!m.deliveredAt) this.markMessageDelivered(m.id)
-          const route = typeof parseHash === 'function' ? parseHash().route : ''
-          const activeChat = typeof parseHash === 'function' ? parseHash().params.chat : ''
+          const route = typeof parsePath === 'function' ? parsePath().route : ''
+          const activeChat = typeof parsePath === 'function' ? parsePath().params.chat : ''
           const isActiveChat = route === "messages" && activeChat === m.chatId
           const tabHidden = document.hidden || !document.hasFocus()
           if (tabHidden || !isActiveChat){
@@ -1827,9 +1827,9 @@ export const App = {
       const n = fromNotification(p.new)
       if (n.type === "message"){
         const chatId = n.data?.chatId
-        if (typeof parseHash === 'function'){
-          const route = parseHash().route
-          const activeChat = parseHash().params.chat
+        if (typeof parsePath === 'function'){
+          const route = parsePath().route
+          const activeChat = parsePath().params.chat
           if (route === "messages" && activeChat && activeChat === chatId){
             console.log("NOTIF skip (active chat matches)")
             this.markMessagesRead(chatId)
