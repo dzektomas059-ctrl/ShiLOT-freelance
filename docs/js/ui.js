@@ -230,7 +230,7 @@ export function viewHome(){
     + '<h1 class="hero-title">Фриланс, в котором всё<br><span style="color:var(--green)">на своих местах</span></h1>'
     + '<p class="hero-sub">MiniLIT — биржа заказов и магазин услуг в одном окне. Заказчики получают исполнителей за пару кликов, фрилансеры — стабильный поток заказов и понятные правила.</p>'
     + '<div class="cta-group hero-cta">'
-    + '<a class="btn-primary btn-lg" href="#exchange" data-link>Найти задание</a>'
+    + '<a class="btn-primary btn-lg" href="#tavern" data-link>Найти задание</a>'
     + '<a class="btn-outline btn-lg" href="#services" data-link>Посмотреть услуги</a>'
     + '</div></div></section>'
     + '<section class="landing-section landing-stats"><div class="container"><div class="stats-grid">'
@@ -263,7 +263,7 @@ export function viewHome(){
       {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>', name:'ИИ и Нейросети', count:'6 проектов'},
       {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>', name:'Буст и Услуги', count:'4 активных задачи'},
       {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>', name:'Гейминг и Dota 2', count:'Посмотреть все'},
-    ].map(function(c) { return '<a class="category-card premium-card reveal" data-category="'+c.name+'" href="#exchange?cat='+({
+    ].map(function(c) { return '<a class="category-card premium-card reveal" data-category="'+c.name+'" href="#tavern?cat='+({
       'Код и Скрипты':'dev','Дизайн и Арт':'design','Тексты и Локализация':'text','Продвижение и Трафик':'traffic','Саунд и Видеомонтаж':'av','ИИ и Нейросети':'ai','Буст и Услуги':'boost','Гейминг и Dota 2':'gaming'
     }[c.name]||'')+'" data-link><div class="category-icon-wrapper"><svg class="category-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">'+c.svg+'</svg></div><h3 class="category-name">'+c.name+'</h3><span class="category-count">Загрузка...</span></a>';}).join('') + '</div></section>'
     + '<section class="benefits-section reveal"><h2 class="section-title">Почему именно MiniLIT?</h2><p class="section-subtitle">Создаем честную экосистему для фриланса будущего</p><div class="benefits-grid">'
@@ -274,10 +274,10 @@ export function viewHome(){
     + '<section class="landing-section final-cta"><div class="container"><div class="final-cta-inner reveal">'
     + '<h2>Готов начать?</h2>'
     + '<p>Присоединяйся к сообществу фрилансеров и заказчиков.</p>'
-    + (isGuest ? '' : '<a class="btn-primary" href="#exchange" data-link>К заданиям →</a>')
+    + (isGuest ? '' : '<a class="btn-primary" href="#tavern" data-link>К заданиям →</a>')
     + '</div></div></section>'
     + '</div>';
-  var tasksBlock = tasks.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Свежие задания</h2><a class="btn-ghost" href="#exchange" data-link>Все задания →</a></div><div class="stagger-list">' + tasks.map(function(t) { return taskCard(t, false, !!(me && me.id === t.clientId)); }).join('') + '</div>' : '';
+  var tasksBlock = tasks.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Свежие задания</h2><a class="btn-ghost" href="#tavern" data-link>Все задания →</a></div><div class="stagger-list">' + tasks.map(function(t) { return taskCard(t, false, !!(me && me.id === t.clientId)); }).join('') + '</div>' : '';
   var svcBlock = services.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Топ услуг</h2><a class="btn-ghost" href="#services" data-link>Все услуги →</a></div><div class="svc-grid">' + services.map(function(s) { return serviceCard(s); }).join('') + '</div>' : '';
   return landing + '<div class="container">' + tasksBlock + svcBlock + '</div>';
 }
@@ -390,19 +390,7 @@ export function viewTavern(params){
   const min = params.min || '';
   const max = params.max || '';
   const sview = params.view || 'browse';
-  const tavernProjects = App.tavernProjects({ category: cat, q, budgetMin: min, budgetMax: max });
-  const exchangeJobs = (App.state.tasks||[]).filter(t => {
-    if (t.moderationStatus !== 'approved') return false;
-    if (cat && t.category !== cat) return false;
-    const minN = Number(min)||0, maxN = Number(max)||Infinity;
-    if (t.budget < minN || t.budget > maxN) return false;
-    const ql = (q||'').toLowerCase().trim();
-    if (ql && !(t.title.toLowerCase().includes(ql) || t.description.toLowerCase().includes(ql))) return false;
-    return true;
-  });
-  const projects = [...tavernProjects, ...exchangeJobs.map(j => ({
-    ...j, isJob: true, proposalCount: 0
-  }))].sort((a, b) => (b.createdAt||0) - (a.createdAt||0));
+  const projects = App.tavernProjects({ category: cat, q, budgetMin: min, budgetMax: max });
   const myProjects = me ? App.tavernProjects().filter(p => p.clientId === me.id) : [];
   const connectsLeft = me ? (me.connectsRemaining ?? 50) : 0;
   const catOptions = '<option value="">Все категории</option>' + CATS.map(c => `<option value="${c.id}" ${c.id===cat?'selected':''}>${esc(c.name)}</option>`).join('');
@@ -474,50 +462,7 @@ function paginationHtml(page, total, params){
   return html;
 }
 
-/* ---------- exchange / catalogue ---------- */
-function filterTasks({ cat, min, max, q }){
-  const minN = Number(min)||0, maxN = Number(max)||Infinity;
-  const ql = (q||'').toLowerCase().trim();
-  return App.state.tasks.filter(t => {
-    if (cat && t.category !== cat) return false;
-    if (t.budget < minN || t.budget > maxN) return false;
-    if (ql && !(t.title.toLowerCase().includes(ql) || t.description.toLowerCase().includes(ql))) return false;
-    return true;
-  });
-}
 
-export function viewExchange(params){
-  var me = App.me();
-  var cat = params.cat || '';
-  var min = params.min || '';
-  var max = params.max || '';
-  var q   = params.q || '';
-  var tasks = filterTasks({ cat, min, max, q });
-  var myResponses = me ? new Set(App.state.responses.filter(function(r) { return r.freelancerId === me.id; }).map(function(r) { return r.taskId; })) : new Set();
-
-  return '<div class="container">'+
-    '<div class="page-title">'+
-      '<h1>Биржа заданий</h1>'+
-      '<button class="btn-primary" id="btnNewTask">+ Разместить задание</button>'+
-    '</div>'+
-    '<div class="card">'+
-      '<form id="filterForm" class="row" style="gap:12px;flex-wrap:wrap">'+
-        '<input class="input" name="q" placeholder="Поиск по тексту" value="'+esc(q)+'" style="flex:1;min-width:240px">'+
-        '<select class="select" name="cat" style="width:200px">'+
-          '<option value="">Все категории</option>'+
-          CATS.map(function(c){ return '<option value="'+c.id+'"'+(c.id===cat?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+
-        '</select>'+
-        '<input class="input" name="min" type="number" min="0" placeholder="Бюджет от" value="'+esc(min)+'" style="width:140px">'+
-        '<input class="input" name="max" type="number" min="0" placeholder="Бюджет до" value="'+esc(max)+'" style="width:140px">'+
-        '<button class="btn-primary" type="submit">Применить</button>'+
-        '<button class="btn-ghost" type="button" id="resetFilters">Сбросить</button>'+
-      '</form>'+
-    '</div>'+
-    '<div class="muted small" style="margin:6px 2px 14px">Найдено: <b>'+tasks.length+'</b></div>'+
-    '<div class="stagger-list">'+(tasks.length ? tasks.map(function(t){ return taskCard(t, myResponses.has(t.id), !!(me && me.id === t.clientId)); }).join('') : emptyState('Подходящих заданий не нашлось. Попробуйте сменить фильтры.'))+'</div>'+
-    (App.state.hasMore.jobs ? '<div style="text-align:center;margin-top:16px"><button class="btn-outline" onclick="App.loadMore(\'jobs\').then(function(){ window.render() })">Загрузить ещё задания</button></div>' : '')+
-  '</div>';
-}
 export function viewServices(params){
   var me = App.me();
   var cat = params.cat || '';
@@ -563,7 +508,7 @@ export function viewTask(id){
   var responses = App.state.responses.filter(function(r){ return r.taskId === id; });
   var own = me && me.id === t.clientId;
   return '<div class="container">'+
-    '<a class="btn-ghost" href="#exchange" data-link>← Все задания</a>'+
+    '<a class="btn-ghost" href="#tavern" data-link>← Все задания</a>'+
     '<div class="card" style="margin-top:8px">'+
       '<div class="between" style="margin-bottom:8px">'+
         '<span class="chip">'+esc(catName(t.category))+'</span>'+
@@ -1036,7 +981,7 @@ const INFO_PAGES = {
       </ul>
       <h3>Что у нас есть</h3>
       <ul>
-        <li><a href="#exchange" data-link>Биржа заданий</a> — заказчики публикуют задачи, фрилансеры откликаются.</li>
+        <li><a href="#tavern" data-link>Таверна проектов</a> — заказчики публикуют задачи, фрилансеры откликаются.</li>
         <li><a href="#services" data-link>Магазин услуг</a> — готовые предложения от исполнителей по фиксированной цене.</li>
         <li>Личный кабинет с заказами, услугами, метриками и отзывами.</li>
         <li>Realtime-чат между сторонами сделки.</li>
@@ -1099,7 +1044,7 @@ const INFO_PAGES = {
     body: `
       <h3>Два способа найти исполнителя</h3>
       <ol>
-        <li><b><a href="#exchange" data-link>Разместить задание</a></b> — опишите задачу, бюджет и сроки. Фрилансеры пришлют отклики, а вы выберете лучшего.</li>
+        <li><b><a href="#tavern" data-link>Разместить задание</a></b> — опишите задачу, бюджет и сроки. Фрилансеры пришлют отклики, а вы выберете лучшего.</li>
         <li><b><a href="#services" data-link>Заказать готовую услугу</a></b> — выберите карточку из магазина услуг и оплатите фиксированную цену.</li>
       </ol>
     `,
@@ -1669,7 +1614,7 @@ export function viewAboutPage() {
       </div>
 
       <div class="info-footer-actions reveal">
-        <a class="btn-primary" href="#exchange" data-link>Перейти к заданиям</a>
+        <a class="btn-primary" href="#tavern" data-link>Перейти к заданиям</a>
         <a class="btn-outline" href="#services" data-link style="margin-left:10px">Магазин услуг</a>
       </div>
     </div>
@@ -2061,7 +2006,7 @@ export function viewCasesPage() {
       </div>
 
       <div class="info-footer-actions reveal">
-        <a class="btn-primary" href="#exchange" data-link>Найти исполнителя</a>
+        <a class="btn-primary" href="#tavern" data-link>Найти исполнителя</a>
         <a class="btn-outline" href="#services" data-link style="margin-left:10px">Посмотреть услуги</a>
       </div>
     </div>
@@ -2213,7 +2158,7 @@ export function viewMessages(activeChatId){
   const chats = App.chatsFor(me.id);
   if (!chats.length){
     return `<div class="container"><div class="page-title"><h1>Сообщения</h1></div>
-      ${emptyState('У вас пока нет диалогов. Откликнитесь на задание или закажите услугу — и здесь появится переписка.', '<a class="btn-primary" href="#exchange" data-link>Перейти к бирже</a>')}
+      ${emptyState('У вас пока нет диалогов. Откликнитесь на задание или закажите услугу — и здесь появится переписка.', '<a class="btn-primary" href="#tavern" data-link>Перейти к Таверне</a>')}
     </div>`;
   }
   const active = chats.find(c => c.id === activeChatId) || chats[0];
@@ -3047,7 +2992,7 @@ export function openTaskForm(){
     btn.disabled = true; var oldText = btn.textContent; btn.textContent = 'Публикуем…';
     try { await App.createTask(data); incrementQuestProgress('createTask'); }
     catch(err){ btn.disabled = false; btn.textContent = oldText; toast('Ошибка: ' + (err.message||err),'error'); return; }
-    closeModal(); toast('Задание опубликовано','success'); navigate('#exchange'); render();
+    closeModal(); toast('Задание опубликовано','success'); navigate('#tavern'); render();
   });
 }
 export function openServiceForm(){
@@ -3518,24 +3463,11 @@ export function bindAfterRender(route, param, params){
       card.addEventListener('mouseleave', function(){ card.style.transform = 'perspective(600px) rotateX(0) rotateY(0) scale(1)'; });
     });
   }
-  if (route === 'exchange'){
-    $('#btnNewTask')?.addEventListener('click', function(){ requireAuth() && openTaskForm(); });
-    var filterForm = $('#filterForm');
-    if (filterForm) filterForm.addEventListener('submit', function(e){
-      e.preventDefault();
-      var fd = new FormData(e.target);
-      var u = new URLSearchParams();
-      for (var entry of fd.entries()){ if (entry[1]) u.set(entry[0], entry[1]); }
-      location.hash = '#exchange' + (u.toString() ? '?' + u.toString() : '');
-    });
-    $('#resetFilters')?.addEventListener('click', function(){ location.hash = '#exchange'; });
-    $$('[data-respond]').forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); if (!requireAuth()) return; openRespondForm(b.dataset.respond); }; });
-  }
   if (route === 'task'){
     $('#respondCta')?.addEventListener('click', function(){ requireAuth() && openRespondForm(param); });
     $('#deleteTask')?.addEventListener('click', async function(){
       if (!confirm('Удалить задание?')) return;
-      if (await App.deleteTask(param)){ toast('Задание удалено','success'); navigate('#exchange'); render(); }
+      if (await App.deleteTask(param)){ toast('Задание удалено','success'); navigate('#tavern'); render(); }
       else toast('Не удалось удалить','error');
     });
     $$('[data-msg-user]').forEach(function(b){ b.onclick = function(){ openChatWith(b.dataset.msgUser); }; });
@@ -3934,10 +3866,10 @@ window.viewInfoPage = viewInfoPage;
   }
   var gs = $('#globalSearch');
   if (gs){
-    gs.value = (route === 'exchange' || route === 'services') ? (params.q || '') : '';
+    gs.value = route === 'services' ? (params.q || '') : '';
     var submitSearch = function(){
       var q = gs.value.trim();
-      var target = (route==='services') ? 'services' : 'exchange';
+      var target = (route==='services') ? 'services' : 'tavern';
       location.hash = '#' + target + (q ? '?q=' + encodeURIComponent(q) : '');
     };
     gs.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); submitSearch(); } };
