@@ -1,3 +1,11 @@
 User-agent: *
 Allow: /
+Disallow: /#admin
+Disallow: /#admin-jobs
+Disallow: /#admin-services
+Disallow: /#admin-users
+Disallow: /#admin-complaints
+Disallow: /#admin-disputes
+Disallow: /#admin-withdrawals
+
 Sitemap: https://dzektomas059-ctrl.github.io/minilit-freelance/sitemap.xml

@@ -1,7 +1,7 @@
 import { sb } from './config.js'
 import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce } from './utils.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors } from './api.js'
-import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage } from './ui.js'
+import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, view404 } from './ui.js'
 import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.js'
 
 
@@ -195,9 +195,38 @@ function parseHash(){
   return { route, param, params }
 }
 
+var ROUTE_META = {
+  home:      { title: 'MiniLIT — фриланс-маркетплейс', desc: 'MiniLIT — современная платформа для поиска заказов, исполнителей и удаленной работы.' },
+  tavern:    { title: 'Таверна проектов — MiniLIT', desc: 'Просматривайте и откликайтесь на проекты в Таверне MiniLIT. Биржа проектов с коннектами.' },
+  services:  { title: 'Услуги фрилансеров — MiniLIT', desc: 'Магазин готовых услуг от фрилансеров: дизайн, разработка, маркетинг и многое другое.' },
+  task:      { title: 'Задание — MiniLIT', desc: 'Просмотр задания на фриланс-бирже MiniLIT.' },
+  service:   { title: 'Услуга — MiniLIT', desc: 'Просмотр услуги фрилансера на MiniLIT.' },
+  freelancers: { title: 'Фрилансеры — MiniLIT', desc: 'Каталог фрилансеров на MiniLIT. Найдите исполнителя для вашего проекта.' },
+  profile:   { title: 'Профиль — MiniLIT', desc: 'Профиль пользователя на фриланс-маркетплейсе MiniLIT.' },
+  me:        { title: 'Личный кабинет — MiniLIT', desc: 'Управляйте профилем, заказами и услугами в личном кабинете MiniLIT.' },
+  mytasks:   { title: 'Мои задания — MiniLIT', desc: 'Ваши задания на фриланс-бирже MiniLIT.' },
+  messages:  { title: 'Сообщения — MiniLIT', desc: 'Чат и переписка между заказчиками и исполнителями на MiniLIT.' },
+  bookmarks: { title: 'Избранное — MiniLIT', desc: 'Сохранённые задания, услуги и профили на MiniLIT.' },
+  offer:     { title: 'Предложить услугу — MiniLIT', desc: 'Отправьте предложение исполнителю на MiniLIT.' },
+  referral:  { title: 'Партнёрская программа — MiniLIT', desc: 'Приглашайте друзей и зарабатывайте на партнёрской программе MiniLIT.' },
+  about:     { title: 'О проекте — MiniLIT', desc: 'Узнайте больше о фриланс-маркетплейсе MiniLIT.' },
+  careers:   { title: 'Карьера — MiniLIT', desc: 'Вакансии и карьера в команде MiniLIT.' },
+  cases:     { title: 'Кейсы — MiniLIT', desc: 'Примеры выполненных проектов на MiniLIT.' },
+  admin:     { title: 'Админ-панель — MiniLIT', desc: 'Панель управления платформой MiniLIT.' },
+  '404':     { title: 'Страница не найдена — MiniLIT', desc: 'Запрашиваемая страница не существует. Вернитесь на главную MiniLIT.' },
+};
+function setPageMeta(route){
+  var m = ROUTE_META[route] || ROUTE_META.home;
+  document.title = m.title;
+  var el = document.querySelector('meta[name="description"]');
+  if (el) el.setAttribute('content', m.desc);
+}
+
 function navigate(hash){ if (location.hash !== hash) location.hash = hash; else render() }
 
 function render(){
+  const { route, param, params } = parseHash()
+  setPageMeta(route)
   const { route, param, params } = parseHash()
   setActiveNav(route)
   try { renderTopActions() } catch(_){}
@@ -233,10 +262,11 @@ function render(){
       case 'about': html = viewAboutPage(); break
       case 'careers': html = viewCareersPage(); break
       case 'cases': html = viewCasesPage(); break
+      case '404': html = view404(); break
       default:
         if (INFO_PAGES[route]){ html = viewInfo(route); if (html === '') return }
         else if (window.INFO_PAGES_DATA && window.INFO_PAGES_DATA[route]) { window.viewInfoPage(route); return }
-        else { navigate('home'); html = viewHome() }
+        else { navigate('404'); html = view404() }
     }
   } catch(e){
     html = `<div class="container"><div class="card">Ошибка: ${esc(e.message)}</div></div>`

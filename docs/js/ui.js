@@ -64,7 +64,7 @@ export function openLightbox(images, startIndex, meta){
     (meta?.title ? '<h3 class="lb-title">' + esc(meta.title) + '</h3>' : '') +
     (meta?.description ? '<p class="lb-desc">' + esc(meta.description) + '</p>' : '') +
     (meta?.projectUrl ? '<p style="margin-top:8px"><a href="' + esc(meta.projectUrl) + '" target="_blank" rel="noopener" style="color:#1DBF73">🔗 Открыть проект</a></p>' : '') +
-    (images.length > 1 ? '<div class="lightbox-thumbs">' + images.map(function(u, i) { return '<img src="' + esc(u) + '" data-lb-thumb="' + i + '" class="' + (i===startIndex?'active':'') + '" loading="lazy" alt="">'; }).join('') + '</div>' : '') +
+    (images.length > 1 ? '<div class="lightbox-thumbs">' + images.map(function(u, i) { return '<img src="' + esc(u) + '" data-lb-thumb="' + i + '" class="' + (i===startIndex?'active':'') + '" loading="lazy" alt="Фото '+(i+1)+'">'; }).join('') + '</div>' : '') +
     '</div></div>';
   _lb = { images: images, index: startIndex, meta: meta || {}, root: root };
 
@@ -286,7 +286,7 @@ function tavernProjectCard(p, me){
   const author = App.user(p.clientId);
   const authorName = author ? esc(author.name) : '—';
   const authorAvi = author && author.avatar
-    ? `<img class="tavern-card-avi" src="${esc(author.avatar)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="tavern-card-avi-init" style="display:none">${initials(author.name)}</div>`
+    ? `<img class="tavern-card-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(author.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="tavern-card-avi-init" style="display:none">${initials(author.name)}</div>`
     : `<div class="tavern-card-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const link = p.isJob ? `#task/${p.id}` : `#tavern?view=project&project=${p.id}`;
   const daysLeft = Math.floor(Math.random() * 5) + 1;
@@ -333,7 +333,7 @@ function renderTavernProjectDetail(projectId, sidebar, me){
   if (!p) return `<div class="container"><div class="empty-state">Проект не найден</div></div>`;
   const author = App.user(p.clientId);
   const authorName = author ? esc(author.name) : '—';
-  const authorAvatar = author && author.avatar_url ? `<img class="tavern-card-avatar-img" src="${esc(author.avatar_url)}" alt="">` : `<div class="tavern-card-avatar-initials">${initials(authorName)}</div>`;
+  const authorAvatar = author && author.avatar_url ? `<img class="tavern-card-avatar-img" src="${esc(author.avatar_url)}" alt="Аватар ${esc(authorName)}">` : `<div class="tavern-card-avatar-initials">${initials(authorName)}</div>`;
   const proposals = App.tavernProposalsForProject(projectId);
   const myProposal = me && proposals.find(pr => pr.freelancerId === me.id);
   const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !myProposal;
@@ -368,7 +368,7 @@ function renderTavernProposalsList(projectId, proposals){
       ${proposals.map(pr => {
         const fr = App.user(pr.freelancerId);
         const frName = fr ? esc(fr.name) : '—';
-        const frAvatar = fr && fr.avatar_url ? `<img class="tavern-card-avatar-img" src="${esc(fr.avatar_url)}" alt="">` : `<div class="tavern-card-avatar-initials">${initials(frName)}</div>`;
+        const frAvatar = fr && fr.avatar_url ? `<img class="tavern-card-avatar-img" src="${esc(fr.avatar_url)}" alt="Аватар ${esc(frName)}">` : `<div class="tavern-card-avatar-initials">${initials(frName)}</div>`;
         const statusColor = pr.status === 'pending' ? '' : (pr.status === 'accepted' ? 'var(--green)' : '#ef4444');
         return `<div class="tavern-proposal-item" data-proposal="${pr.id}">
           <div class="tavern-card-author">
@@ -1430,6 +1430,23 @@ async function loadReferralStatsAsync(userId) {
   }
 }
 
+/* ---------- 404 page ---------- */
+export function view404() {
+  return `
+    <div class="container" style="min-height:60vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:60px 20px">
+      <div style="max-width:480px">
+        <div style="font-size:96px;font-weight:800;line-height:1;color:var(--green);margin-bottom:12px">404</div>
+        <h1 style="font-size:24px;margin:0 0 12px">Страница не найдена</h1>
+        <p style="color:var(--t-muted,#888);margin:0 0 28px;line-height:1.6">Этой страницы не существует или она была удалена.<br>Воспользуйтесь навигацией или вернитесь на главную.</p>
+        <a href="#home" class="btn-primary" data-link style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;font-size:16px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          На главную
+        </a>
+      </div>
+    </div>
+  `;
+}
+
 /* ---------- about page (custom premium render) ---------- */
 export function viewAboutPage() {
   return `
@@ -2226,14 +2243,14 @@ export function viewMessages(activeChatId){
               else if (m.deliveredAt) statusHtml = '<span class="msg-status"><span class="check done">✓✓</span></span>';
               else statusHtml = '<span class="msg-status"><span class="check">✓</span></span>';
             }
-            const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? `<img class="chat-img" src="${esc(safeUrl(m.imageUrl))}" alt="">` : '';
+            const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? `<img class="chat-img" src="${esc(safeUrl(m.imageUrl))}" alt="Изображение в чате">` : '';
             const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? `<div class="chat-file"><a href="${esc(m.imageUrl)}" download="${esc(m.fileName)}" class="chat-file-link">📎 ${esc(m.fileName)}</a></div>` : '';
             var textHtml = '';
             if (m.text){
               if (m.text.startsWith('[VOICE_MSG]:')){
                 textHtml = '<audio src="'+esc(m.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
               } else if (m.text.startsWith('[IMAGE_MSG]:')){
-                textHtml = '<img src="'+esc(m.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)">';
+                textHtml = '<img src="'+esc(m.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="Вложенное изображение">';
               } else {
                 textHtml = esc(m.text);
               }
@@ -2306,7 +2323,7 @@ export function freelancerCard(u){
   const m = App.metrics(u.id);
   return `
   <a class="fl-card" href="#profile/${u.id}" data-link>
-    <div class="fl-avi">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="avi-initial">${esc(initials(u.name))}</span>`}</div>
+    <div class="fl-avi">${u.avatar ? `<img src="${esc(u.avatar)}" alt="Аватар ${esc(u.name)}">` : `<span class="avi-initial">${esc(initials(u.name))}</span>`}</div>
     <div class="fl-body">
       <div class="fl-name">${esc(u.name)}</div>
       <div class="fl-spec">${esc(u.specialization || (u.role==='freelancer'?'Фрилансер':'Заказчик'))}</div>
@@ -3586,14 +3603,14 @@ export function bindAfterRender(route, param, params){
             var bubble = document.createElement('div');
             bubble.className = 'bubble ' + (isMine ? 'out' : 'in');
             var isImage = msg.imageUrl && (!msg.fileType || msg.fileType.startsWith('image/'));
-            var imgHtml = msg.imageUrl && isImage ? '<img class="chat-img" src="' + esc(safeUrl(msg.imageUrl)) + '" alt="">' : '';
+            var imgHtml = msg.imageUrl && isImage ? '<img class="chat-img" src="' + esc(safeUrl(msg.imageUrl)) + '" alt="Изображение в чате">' : '';
             var fileHtml = msg.fileName && (!msg.imageUrl || (msg.fileType && !isImage)) ? '<div class="chat-file"><a href="' + esc(msg.imageUrl) + '" download="' + escapeHTML(msg.fileName) + '" class="chat-file-link">📎 ' + escapeHTML(msg.fileName) + '</a></div>' : '';
             var textHtml2 = '';
             if (msg.text){
               if (msg.text.startsWith('[VOICE_MSG]:')){
                 textHtml2 = '<audio src="'+escapeHTML(msg.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
               } else if (msg.text.startsWith('[IMAGE_MSG]:')){
-                textHtml2 = '<img src="'+escapeHTML(msg.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)">';
+                textHtml2 = '<img src="'+escapeHTML(msg.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="Вложенное изображение">';
               } else {
                 textHtml2 = escapeHTML(msg.text);
               }
