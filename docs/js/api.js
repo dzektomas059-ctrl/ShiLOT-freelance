@@ -1,4 +1,4 @@
-import { sb, SUPABASE_URL, PLATFORM_COMMISSION } from './config.js'
+import { sb, SUPABASE_URL, PAYGATE_WALLET, PLATFORM_COMMISSION } from './config.js'
 import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, safeUrl, rateLimit, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts } from './utils.js'
 
 /* cross-module helpers accessed via window to avoid circular imports */
@@ -1235,7 +1235,7 @@ export const App = {
       .insert([{ user_id: me.id, amount: n, currency: 'USD', status: 'pending' }])
       .select().single()
     if (depError) throw depError
-    const adminWallet = "0xE9Ef98221E8b8D28DB40D4245E08920ffe3617C9"
+    const adminWallet = PAYGATE_WALLET
     const email = encodeURIComponent(me.email || '')
     const paygateUrl = `https://checkout.paygate.to/?wallet=${adminWallet}&amount=${n}&currency=USD&email=${email}&custom_user_id=${me.id}&custom_deposit_id=${deposit.id}`
     window.location.href = paygateUrl
