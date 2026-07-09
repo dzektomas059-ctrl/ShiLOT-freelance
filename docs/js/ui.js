@@ -2774,10 +2774,10 @@ export function viewAdminUsers(){
         '<td class="admin-balance-cell">'+fmtMoney(u.balance||0)+'</td>'+
         '<td>'+
         (isSelf ? '<span class="admin-self-label">—</span>' : '<div class="admin-actions-row">'+
-          '<button class="admin-action-btn" data-'+(isBlocked?'unban':'ban')+'="'+u.id+'">Блок<span class="action-led led-red"></span></button>'+
-          '<button class="admin-action-btn" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'">Роль<span class="action-led led-green"></span></button>'+
-          '<button class="admin-action-btn" data-'+(u.isAdmin?'removeadmin':'makeadmin')+'="'+u.id+'">Админ<span class="action-led led-purple"></span></button>'+
-          '<button class="admin-action-btn" data-resetbalance="'+u.id+'">Обнулить<span class="action-led led-orange"></span></button>'+
+          '<button class="admin-action-btn" data-'+(isBlocked?'unban':'ban')+'="'+u.id+'">Блок<span class="action-led"></span></button>'+
+          '<button class="admin-action-btn" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'">Роль<span class="action-led"></span></button>'+
+          '<button class="admin-action-btn" data-'+(u.isAdmin?'removeadmin':'makeadmin')+'="'+u.id+'">Админ<span class="action-led"></span></button>'+
+          '<button class="admin-action-btn" data-resetbalance="'+u.id+'">Обнулить<span class="action-led"></span></button>'+
         '</div>')+
         '</td></tr>';
     }).join('');
@@ -3950,39 +3950,38 @@ window.viewInfoPage = viewInfoPage;
       try { await App.moderateService(parts[0], parts[1]); toast('Статус услуги обновлён','success'); render(); }
       catch(e){ toast(e.message,'error'); }
     }; });
-    $$('[data-ban]').forEach(function(b){ b.onclick = async function(){
-      if (!confirm('Заблокировать пользователя?')) return;
-      try { await App.banUser(b.dataset.ban); toast('Пользователь заблокирован','success'); render(); }
-      catch(e){ toast(e.message,'error'); }
-    }; });
-    $$('[data-unban]').forEach(function(b){ b.onclick = async function(){
-      if (!confirm('Разблокировать пользователя?')) return;
-      try { await App.unbanUser(b.dataset.unban); toast('Пользователь разблокирован','success'); render(); }
-      catch(e){ toast(e.message,'error'); }
-    }; });
-    $$('[data-setrole]').forEach(function(b){ b.onclick = async function(){
-      var parts = b.dataset.setrole.split('|');
-      if (!confirm('Сменить роль пользователю на «'+(parts[1]==='freelancer'?'Фрилансер':'Заказчик')+'»?')) return;
-      try { await App.setUserRole(parts[0], parts[1]); toast('Роль изменена','success'); render(); }
-      catch(e){ toast(e.message,'error'); }
-    }; });
-    $$('[data-makeadmin]').forEach(function(b){ b.onclick = async function(){
-      if (!confirm('Назначить пользователя администратором?')) return;
-      try { await App.setUserAdmin(b.dataset.makeadmin, true); toast('Администратор назначен','success'); render(); }
-      catch(e){ toast(e.message,'error'); }
-    }; });
-    $$('[data-removeadmin]').forEach(function(b){ b.onclick = async function(){
-      if (!confirm('Снять права администратора?')) return;
-      try { await App.setUserAdmin(b.dataset.removeadmin, false); toast('Администратор снят','success'); render(); }
-      catch(e){ toast(e.message,'error'); }
-    }; });
-    $$('[data-resetbalance]').forEach(function(b){ b.onclick = async function(){
-      var uid = b.dataset.resetbalance;
-      var u = App.state.users.find(function(x){ return x.id === uid; });
-      if (!confirm('Вы уверены, что хотите обнулить баланс пользователя «'+(u?esc(u.name):'')+'»?')) return;
-      try { await App.resetUserBalance(uid); toast('Баланс обнулён','success'); render(); }
-      catch(e){ toast(e.message,'error'); }
-    }; });
+    document.getElementById('adminUsersWrap')?.addEventListener('click', async function(e){
+      var btn = e.target.closest('.admin-action-btn');
+      if (!btn) return;
+      if (btn.dataset.ban !== undefined){
+        if (!confirm('Заблокировать пользователя?')) return;
+        try { await App.banUser(btn.dataset.ban); toast('Пользователь заблокирован','success'); render(); }
+        catch(e){ toast(e.message,'error'); }
+      } else if (btn.dataset.unban !== undefined){
+        if (!confirm('Разблокировать пользователя?')) return;
+        try { await App.unbanUser(btn.dataset.unban); toast('Пользователь разблокирован','success'); render(); }
+        catch(e){ toast(e.message,'error'); }
+      } else if (btn.dataset.setrole !== undefined){
+        var parts = btn.dataset.setrole.split('|');
+        if (!confirm('Сменить роль пользователю на «'+(parts[1]==='freelancer'?'Фрилансер':'Заказчик')+'»?')) return;
+        try { await App.setUserRole(parts[0], parts[1]); toast('Роль изменена','success'); render(); }
+        catch(e){ toast(e.message,'error'); }
+      } else if (btn.dataset.makeadmin !== undefined){
+        if (!confirm('Назначить пользователя администратором?')) return;
+        try { await App.setUserAdmin(btn.dataset.makeadmin, true); toast('Администратор назначен','success'); render(); }
+        catch(e){ toast(e.message,'error'); }
+      } else if (btn.dataset.removeadmin !== undefined){
+        if (!confirm('Снять права администратора?')) return;
+        try { await App.setUserAdmin(btn.dataset.removeadmin, false); toast('Администратор снят','success'); render(); }
+        catch(e){ toast(e.message,'error'); }
+      } else if (btn.dataset.resetbalance !== undefined){
+        var uid = btn.dataset.resetbalance;
+        var u = App.state.users.find(function(x){ return x.id === uid; });
+        if (!confirm('Вы уверены, что хотите обнулить баланс пользователя «'+(u?esc(u.name):'')+'»?')) return;
+        try { await App.resetUserBalance(uid); toast('Баланс обнулён','success'); render(); }
+        catch(e){ toast(e.message,'error'); }
+      }
+    });
   }
 
   if (route === 'admin-complaints'){
