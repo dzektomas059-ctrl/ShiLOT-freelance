@@ -393,7 +393,7 @@ function renderTopActions(){
     e.currentTarget.disabled = true
     e.currentTarget.textContent = 'Выходим…'
     try { App.logout() } catch(_){}
-    window.location.replace((location.pathname || '/') + '#home')
+    window.location.replace('/')
     setTimeout(() => { try { window.location.reload() } catch(_){} }, 50)
   }
 }

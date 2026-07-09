@@ -3566,12 +3566,10 @@ export function bindAfterRender(route, param, params){
     if (params.chat) App.markMessagesRead(params.chat);
     var form = $('#chatForm');
     if (form){
-      var newForm = form.cloneNode(true);
-      form.replaceWith(newForm);
-      form = newForm;
       var chatAttachBtn = form.querySelector('#chatAttachBtn');
       var chatFileInputEl = form.querySelector('#chatFileInput');
-      form.addEventListener('submit', async function(e){
+      if (form._submitHandler) form.removeEventListener('submit', form._submitHandler);
+      form._submitHandler = async function(e){
         e.preventDefault();
         e.stopPropagation();
         if (window._chatSending) return;
@@ -3580,6 +3578,14 @@ export function bindAfterRender(route, param, params){
         var fileName = chatFileInputEl?.dataset?.fileName || '';
         var fileType = chatFileInputEl?.dataset?.fileType || '';
         if (!text && !imageData) return;
+        if (!imageData && !fileName){
+          var now = Date.now();
+          if (window._lastTextSend && now - window._lastTextSend < 800){
+            toast('Слишком часто. Подожди секунду.','error');
+            return;
+          }
+          window._lastTextSend = now;
+        }
         var me = App.me(); if (!me) return;
         var chats = App.chatsFor(me.id);
         var chatId = params.chat || (chats[0] && chats[0].id);
@@ -3641,16 +3647,20 @@ export function bindAfterRender(route, param, params){
           window._chatSending = false;
           form.text.focus();
         }
-      });
+      };
+      form.addEventListener('submit', form._submitHandler);
       if (chatAttachBtn) {
-        chatAttachBtn.addEventListener('click', function(e){
+        if (chatAttachBtn._clickHandler) chatAttachBtn.removeEventListener('click', chatAttachBtn._clickHandler);
+        chatAttachBtn._clickHandler = function(e){
           e.preventDefault();
           if (window._chatSending) return;
           document.getElementById('chatFileInput')?.click();
-        });
+        };
+        chatAttachBtn.addEventListener('click', chatAttachBtn._clickHandler);
       }
       if (chatFileInputEl) {
-        chatFileInputEl.addEventListener('change', async function(){
+        if (chatFileInputEl._changeHandler) chatFileInputEl.removeEventListener('change', chatFileInputEl._changeHandler);
+        chatFileInputEl._changeHandler = async function(){
           if (window._chatSending) return;
           var file = this.files[0];
           if (!file) return;
@@ -3672,26 +3682,36 @@ export function bindAfterRender(route, param, params){
           var input = document.getElementById('chatFileInput');
           if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
           this.disabled = false;
-        });
+        };
+        chatFileInputEl.addEventListener('change', chatFileInputEl._changeHandler);
       }
       var clearBtn = document.getElementById('chatPreviewClear');
       if (clearBtn) {
-        clearBtn.addEventListener('click', function(){
+        if (clearBtn._clickHandler) clearBtn.removeEventListener('click', clearBtn._clickHandler);
+        clearBtn._clickHandler = function(){
           var preview = document.getElementById('chatPreview');
           var img = document.getElementById('chatPreviewImg');
           var input = document.getElementById('chatFileInput');
           if (preview) preview.style.display = 'none';
           if (img) img.src = '';
           if (input){ input.value = ''; delete input.dataset.image; delete input.dataset.fileName; delete input.dataset.fileType; }
-        });
+        };
+        clearBtn.addEventListener('click', clearBtn._clickHandler);
       }
       var chatFormRow = form.querySelector('.chat-form');
       if (chatFormRow){
         var dragCounter = 0;
-        chatFormRow.addEventListener('dragenter', function(e){ e.preventDefault(); e.stopPropagation(); dragCounter++; chatFormRow.classList.add('drag-over'); });
-        chatFormRow.addEventListener('dragover', function(e){ e.preventDefault(); e.stopPropagation(); });
-        chatFormRow.addEventListener('dragleave', function(e){ e.preventDefault(); e.stopPropagation(); dragCounter--; if (dragCounter === 0) chatFormRow.classList.remove('drag-over'); });
-        chatFormRow.addEventListener('drop', async function(e){
+        if (chatFormRow._dragenterHandler) chatFormRow.removeEventListener('dragenter', chatFormRow._dragenterHandler);
+        chatFormRow._dragenterHandler = function(e){ e.preventDefault(); e.stopPropagation(); dragCounter++; chatFormRow.classList.add('drag-over'); };
+        chatFormRow.addEventListener('dragenter', chatFormRow._dragenterHandler);
+        if (chatFormRow._dragoverHandler) chatFormRow.removeEventListener('dragover', chatFormRow._dragoverHandler);
+        chatFormRow._dragoverHandler = function(e){ e.preventDefault(); e.stopPropagation(); };
+        chatFormRow.addEventListener('dragover', chatFormRow._dragoverHandler);
+        if (chatFormRow._dragleaveHandler) chatFormRow.removeEventListener('dragleave', chatFormRow._dragleaveHandler);
+        chatFormRow._dragleaveHandler = function(e){ e.preventDefault(); e.stopPropagation(); dragCounter--; if (dragCounter === 0) chatFormRow.classList.remove('drag-over'); };
+        chatFormRow.addEventListener('dragleave', chatFormRow._dragleaveHandler);
+        if (chatFormRow._dropHandler) chatFormRow.removeEventListener('drop', chatFormRow._dropHandler);
+        chatFormRow._dropHandler = async function(e){
           e.preventDefault(); e.stopPropagation(); chatFormRow.classList.remove('drag-over'); dragCounter = 0;
           if (window._chatSending) return;
           var file = e.dataTransfer.files[0];
@@ -3715,7 +3735,8 @@ export function bindAfterRender(route, param, params){
           var input = document.getElementById('chatFileInput');
           if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
           if (chatFileInputEl) chatFileInputEl.disabled = false;
-        });
+        };
+        chatFormRow.addEventListener('drop', chatFormRow._dropHandler);
       }
     }
 
