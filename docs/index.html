@@ -1143,6 +1143,49 @@ html[data-theme="dark"] .search input#globalSearch::placeholder{color:var(--t-mu
 [data-theme="dark"] .tile{background:#141416;border:1px solid #222;border-radius:10px;padding:18px}
 [data-theme="dark"] .tile .label{color:#8c8c8c!important}
 [data-theme="dark"] .tile .value{color:#fff!important}
+/* ---------- admin panel redesign ---------- */
+.admin-section-title{
+  font-size:13px;font-weight:600;margin:26px 0 10px;color:var(--t-muted,#888);
+  text-transform:uppercase;letter-spacing:.6px;
+}
+.admin-grid{display:grid;gap:14px}
+.admin-grid-4{grid-template-columns:repeat(4,1fr)}
+.admin-grid-2{grid-template-columns:repeat(2,1fr)}
+.admin-card{
+  background:var(--t-surface,#141416);
+  border:1px solid rgba(255,255,255,.05);
+  border-radius:12px;padding:18px;display:flex;align-items:center;gap:14px;
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+  text-decoration:none;cursor:default;
+  box-sizing:border-box;
+}
+.admin-card.linkable{cursor:pointer}
+.admin-card.linkable:hover{
+  transform:scale(1.02);
+  border-color:rgba(29,191,115,.3);
+  box-shadow:0 0 20px rgba(29,191,115,.08);
+}
+.admin-card-icon{
+  width:42px;height:42px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;color:#fff;
+}
+.admin-card-body{min-width:0}
+.admin-card-label{
+  font-size:11px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.3px;color:var(--t-muted,#888);margin-bottom:2px;
+}
+.admin-card-value{
+  font-size:24px;font-weight:800;
+  color:var(--t-text,#fff);line-height:1.1;
+}
+@media (max-width:900px){
+  .admin-grid-4{grid-template-columns:repeat(2,1fr)}
+  .admin-grid-2{grid-template-columns:1fr}
+  .admin-card{padding:14px}
+  .admin-card-value{font-size:20px}
+  .admin-card-icon{width:36px;height:36px}
+}
 [data-theme="dark"] .chat-item:hover{background:var(--t-surface-hover)}
 [data-theme="dark"] .chat-item.active{background:var(--green-l)}
 [data-theme="dark"] .list-card .title, [data-theme="dark"] .svc-card .title, [data-theme="dark"] .card h3, [data-theme="dark"] .card h4,

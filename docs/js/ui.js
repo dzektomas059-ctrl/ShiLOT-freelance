@@ -2643,30 +2643,56 @@ export function statusLabel(s){
 /* ---------- admin ---------- */
 export function viewAdmin(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
-  var pendingJobs = App.state.tasks.filter(function(t){ return t.moderationStatus === 'pending'; }).length;
-  var pendingServices = App.state.services.filter(function(s){ return s.moderationStatus === 'pending'; }).length;
   var totalUsers = App.state.users.length;
-  var pendingComplaints = App.state.complaints ? App.state.complaints.filter(function(c){ return c.status === 'pending'; }).length : '—';
-  var openDisputes = (App.state.disputes||[]).filter(function(d){ return d.status === 'open'; }).length;
+  var freelancers = App.state.users.filter(function(u){ return u.role === 'freelancer'; }).length;
+  var totalOrders = App.state.orders.length;
+  var completedOrders = App.state.orders.filter(function(o){ return o.status === 'completed'; }).length;
   var totalRevenue = App.state.orders.filter(function(o){ return o.status === 'completed'; }).reduce(function(s,o){ return s+(o.price||0); },0);
   var withdrawalsCount = App.state.withdrawals ? App.state.withdrawals.length : 0;
+  var pendingJobs = App.state.tasks.filter(function(t){ return t.moderationStatus === 'pending'; }).length;
+  var pendingServices = App.state.services.filter(function(s){ return s.moderationStatus === 'pending'; }).length;
+  var pendingComplaints = App.state.complaints ? App.state.complaints.filter(function(c){ return c.status === 'pending'; }).length : '—';
+  var openDisputes = (App.state.disputes||[]).filter(function(d){ return d.status === 'open'; }).length;
+
+  function icon(path, fill){
+    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="'+fill+'" stroke="none"><path d="'+path+'"/></svg>';
+  }
+  function card(label, value, svgPath, iconBg, link){
+    var cls = link ? 'admin-card linkable' : 'admin-card';
+    var tag = link ? 'a' : 'div';
+    var attrs = link ? ' href="'+link+'" data-link style="text-decoration:none"' : '';
+    var iconColor = iconBg || '#1DBF73';
+    return '<'+tag+' class="'+cls+'"'+attrs+'><div class="admin-card-icon" style="background:'+iconColor+'">'+
+      icon(svgPath, '#fff')+'</div><div class="admin-card-body"><div class="admin-card-label">'+label+'</div>'+
+      '<div class="admin-card-value">'+value+'</div></div></'+tag+'>';
+  }
+
   return '<div class="container">'+
     '<div class="page-title"><h1>Админ-панель</h1></div>'+
-    '<div class="metric-tiles" style="margin-bottom:16px">'+
-    '<div class="tile"><div class="label">Пользователей</div><div class="value">'+totalUsers+'</div></div>'+
-    '<div class="tile"><div class="label">Фрилансеров</div><div class="value">'+App.state.users.filter(function(u){ return u.role === 'freelancer'; }).length+'</div></div>'+
-    '<div class="tile"><div class="label">Заказов всего</div><div class="value">'+App.state.orders.length+'</div></div>'+
-    '<div class="tile"><div class="label">Выполнено</div><div class="value">'+App.state.orders.filter(function(o){ return o.status === 'completed'; }).length+'</div></div>'+
-    '<div class="tile"><div class="label">Выручка</div><div class="value">'+fmtMoney(totalRevenue)+'</div></div>'+
+
+    '<div class="admin-section-title">Статистика платформы</div>'+
+    '<div class="admin-grid admin-grid-4">'+
+      card('Пользователей', totalUsers, 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z', '#6366f1', '#admin-users')+
+      card('Фрилансеров', freelancers, 'M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM5.25 15.75a6 6 0 0112 0M15 12a3 3 0 11-6 0 3 3 0 016 0z', '#8b5cf6')+
+      card('Заказов всего', totalOrders, 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01', '#3b82f6')+
+      card('Выполнено', completedOrders, 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', '#22c55e')+
     '</div>'+
-    '<div class="metric-tiles" style="margin-bottom:16px">'+
-    '<a class="tile" href="#admin-jobs" data-link style="text-decoration:none;cursor:pointer"><div class="label">Задания на модерации</div><div class="value">'+pendingJobs+'</div></a>'+
-    '<a class="tile" href="#admin-services" data-link style="text-decoration:none;cursor:pointer"><div class="label">Услуги на модерации</div><div class="value">'+pendingServices+'</div></a>'+
-    '<a class="tile" href="#admin-complaints" data-link style="text-decoration:none;cursor:pointer"><div class="label">Жалобы</div><div class="value">'+pendingComplaints+'</div></a>'+
-    '<a class="tile" href="#admin-disputes" data-link style="text-decoration:none;cursor:pointer"><div class="label" style="color:#b45309">⚠ Споры</div><div class="value">'+openDisputes+'</div></a>'+
-    '<a class="tile" href="#admin-users" data-link style="text-decoration:none;cursor:pointer"><div class="label">Пользователи</div><div class="value">'+totalUsers+'</div></a>'+
-    '<a class="tile" href="#admin-withdrawals" data-link style="text-decoration:none;cursor:pointer"><div class="label">Выводы средств</div><div class="value">'+withdrawalsCount+'</div></a>'+
-    '</div></div>';
+
+    '<div class="admin-section-title">Финансы</div>'+
+    '<div class="admin-grid admin-grid-2">'+
+      card('Выручка', fmtMoney(totalRevenue), 'M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z', '#f59e0b')+
+      card('Выводы средств', withdrawalsCount, 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2zm12 5l-4 4m0 0l-4-4m4 4V9', '#ef4444', '#admin-withdrawals')+
+    '</div>'+
+
+    '<div class="admin-section-title">Модерация и Безопасность</div>'+
+    '<div class="admin-grid admin-grid-4">'+
+      card('Задания на модерации', pendingJobs, 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z', '#f59e0b', '#admin-jobs')+
+      card('Услуги на модерации', pendingServices, 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z', '#f59e0b', '#admin-services')+
+      card('Жалобы', pendingComplaints, 'M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z', '#ef4444', '#admin-complaints')+
+      card('Споры', openDisputes, 'M8.25 9.75h4.5a4.5 4.5 0 010 9h-4.5m2.25-15.75v15m0-15a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z', '#b45309', '#admin-disputes')+
+    '</div>'+
+
+  '</div>';
 }
 export function viewAdminJobs(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
