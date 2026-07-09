@@ -230,8 +230,8 @@ export function viewHome(){
     + '<h1 class="hero-title">Фриланс, в котором всё<br><span style="color:var(--green)">на своих местах</span></h1>'
     + '<p class="hero-sub">MiniLIT — биржа заказов и магазин услуг в одном окне. Заказчики получают исполнителей за пару кликов, фрилансеры — стабильный поток заказов и понятные правила.</p>'
     + '<div class="cta-group hero-cta">'
-    + '<a class="btn-primary btn-lg" href="#tavern" data-link>Найти задание</a>'
-    + '<a class="btn-outline btn-lg" href="#services" data-link>Посмотреть услуги</a>'
+    + '<a class="btn-primary btn-lg" href="/tavern" data-link>Найти задание</a>'
+    + '<a class="btn-outline btn-lg" href="/services" data-link>Посмотреть услуги</a>'
     + '</div></div></section>'
     + '<section class="landing-section landing-stats"><div class="container"><div class="stats-grid">'
     + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.users+'">0</span><span class="stat-label">Пользователей</span></div>'
@@ -247,7 +247,7 @@ export function viewHome(){
     + '<div class="tavern-demo-inner"><div>'
     + '<h2 style="font-size:24px;margin:0 0 12px">⚡ Таверна проектов</h2>'
     + '<p style="opacity:.7;line-height:1.6">Продвинутая биржа с коннектами. Каждый фрилансер получает <strong>50 коннектов</strong> в месяц на отклики. Трать их с умом!</p>'
-    + (me ? '<a class="btn-primary" href="#tavern" data-link style="margin-top:8px">Перейти в Таверну</a>' : '<button class="btn-outline" onclick="showRegister()" style="margin-top:8px">Присоединиться</button>')
+    + (me ? '<a class="btn-primary" href="/tavern" data-link style="margin-top:8px">Перейти в Таверну</a>' : '<button class="btn-outline" onclick="showRegister()" style="margin-top:8px">Присоединиться</button>')
     + '</div><div class="connects-scale reveal fade-right">'
     + '<span class="cs-label">Твои коннекты</span>'
     + '<div class="cs-bar"><div class="cs-fill" style="width:'+connectsPct+'%"></div></div>'
@@ -263,7 +263,7 @@ export function viewHome(){
       {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>', name:'ИИ и Нейросети', count:'6 проектов'},
       {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>', name:'Буст и Услуги', count:'4 активных задачи'},
       {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>', name:'Гейминг и Dota 2', count:'Посмотреть все'},
-    ].map(function(c) { return '<a class="category-card premium-card reveal" data-category="'+c.name+'" href="#tavern?cat='+({
+    ].map(function(c) { return '<a class="category-card premium-card reveal" data-category="'+c.name+'" href="/tavern?cat='+({
       'Код и Скрипты':'dev','Дизайн и Арт':'design','Тексты и Локализация':'text','Продвижение и Трафик':'traffic','Саунд и Видеомонтаж':'av','ИИ и Нейросети':'ai','Буст и Услуги':'boost','Гейминг и Dota 2':'gaming'
     }[c.name]||'')+'" data-link><div class="category-icon-wrapper"><svg class="category-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">'+c.svg+'</svg></div><h3 class="category-name">'+c.name+'</h3><span class="category-count">Загрузка...</span></a>';}).join('') + '</div></section>'
     + '<section class="benefits-section reveal"><h2 class="section-title">Почему именно MiniLIT?</h2><p class="section-subtitle">Создаем честную экосистему для фриланса будущего</p><div class="benefits-grid">'
@@ -274,11 +274,11 @@ export function viewHome(){
     + '<section class="landing-section final-cta"><div class="container"><div class="final-cta-inner reveal">'
     + '<h2>Готов начать?</h2>'
     + '<p>Присоединяйся к сообществу фрилансеров и заказчиков.</p>'
-    + (isGuest ? '' : '<a class="btn-primary" href="#tavern" data-link>К заданиям →</a>')
+    + (isGuest ? '' : '<a class="btn-primary" href="/tavern" data-link>К заданиям →</a>')
     + '</div></div></section>'
     + '</div>';
-  var tasksBlock = tasks.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Свежие задания</h2><a class="btn-ghost" href="#tavern" data-link>Все задания →</a></div><div class="stagger-list">' + tasks.map(function(t) { return tavernProjectCard(t, me); }).join('') + '</div>' : '';
-  var svcBlock = services.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Топ услуг</h2><a class="btn-ghost" href="#services" data-link>Все услуги →</a></div><div class="svc-grid">' + services.map(function(s) { return serviceCard(s); }).join('') + '</div>' : '';
+  var tasksBlock = tasks.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Свежие задания</h2><a class="btn-ghost" href="/tavern" data-link>Все задания →</a></div><div class="stagger-list">' + tasks.map(function(t) { return tavernProjectCard(t, me); }).join('') + '</div>' : '';
+  var svcBlock = services.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Топ услуг</h2><a class="btn-ghost" href="/services" data-link>Все услуги →</a></div><div class="svc-grid">' + services.map(function(s) { return serviceCard(s); }).join('') + '</div>' : '';
   return landing + '<div class="container">' + tasksBlock + svcBlock + '</div>';
 }
 
@@ -288,7 +288,7 @@ function tavernProjectCard(p, me){
   const authorAvi = author && author.avatar
     ? `<img class="tavern-card-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(author.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="tavern-card-avi-init" style="display:none">${initials(author.name)}</div>`
     : `<div class="tavern-card-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
-  const link = p.isJob ? `#task/${p.id}` : `#tavern?view=project&project=${p.id}`;
+  const link = p.isJob ? `/task/${p.id}` : `/tavern?view=project&project=${p.id}`;
   const daysLeft = Math.floor(Math.random() * 5) + 1;
   const hoursLeft = Math.floor(Math.random() * 24);
   const responded = me ? (
@@ -310,9 +310,9 @@ function tavernProjectCard(p, me){
       </div>
       <div class="tavern-card-desc">${esc(p.description.substring(0,200))}${p.description.length > 200 ? '…' : ''}</div>
       <div class="tavern-card-customer">
-        <a href="#profile/${p.clientId}" data-link>${authorAvi}</a>
+        <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
         <div class="tavern-card-customer-body">
-          <a class="tavern-card-customer-name" href="#profile/${p.clientId}" data-link>Покупатель: ${authorName}</a>
+          <a class="tavern-card-customer-name" href="/profile/${p.clientId}" data-link>Покупатель: ${authorName}</a>
           <div class="tavern-card-customer-stats">
             <span>Размещено проектов на бирже: ${customerOrders}</span>
             <span>Нанято: ${hireRate}%</span>
@@ -340,10 +340,10 @@ function renderTavernProjectDetail(projectId, sidebar, me){
   const isOwner = me && me.id === p.clientId;
   return `
     <div class="tavern-main">
-      <a class="btn-ghost" href="#tavern" data-link style="margin-bottom:12px;display:inline-flex;align-items:center;gap:6px">← Назад к списку</a>
+      <a class="btn-ghost" href="/tavern" data-link style="margin-bottom:12px;display:inline-flex;align-items:center;gap:6px">← Назад к списку</a>
       <div class="tavern-detail-card">
         <div class="tavern-card-head">
-          <a class="tavern-card-author" href="#profile/${p.clientId}" data-link>${authorAvatar}<span class="tavern-card-author-name">${authorName}</span></a>
+          <a class="tavern-card-author" href="/profile/${p.clientId}" data-link>${authorAvatar}<span class="tavern-card-author-name">${authorName}</span></a>
           <span class="tavern-card-cat badge">${esc(catName(p.category))}</span>
           ${p.status === 'closed' ? '<span class="badge badge-secondary">Закрыт</span>' : ''}
         </div>
@@ -372,7 +372,7 @@ function renderTavernProposalsList(projectId, proposals){
         const statusColor = pr.status === 'pending' ? '' : (pr.status === 'accepted' ? 'var(--green)' : '#ef4444');
         return `<div class="tavern-proposal-item" data-proposal="${pr.id}">
           <div class="tavern-card-author">
-            <a href="#profile/${pr.freelancerId}" data-link>${frAvatar}<span class="tavern-card-author-name">${frName}</span></a>
+            <a href="/profile/${pr.freelancerId}" data-link>${frAvatar}<span class="tavern-card-author-name">${frName}</span></a>
             <span style="color:${statusColor};font-size:13px">${pr.status === 'pending' ? 'На рассмотрении' : (pr.status === 'accepted' ? 'Принят' : 'Отклонён')}</span>
           </div>
           <div class="tavern-proposal-cover" style="white-space:pre-wrap">${esc(pr.coverLetter)}</div>
@@ -420,7 +420,7 @@ export function viewTavern(params){
       ${me && myProjects.length ? `
         <div class="tavern-my-projects">
           <h4 style="margin:16px 0 8px;font-size:14px">Мои проекты (${myProjects.length})</h4>
-          ${myProjects.slice(0,10).map(p => `<a class="tavern-my-link" href="#tavern?project=${p.id}" data-link>${esc(p.title)}</a>`).join('')}
+          ${myProjects.slice(0,10).map(p => `<a class="tavern-my-link" href="/tavern?project=${p.id}" data-link>${esc(p.title)}</a>`).join('')}
         </div>
       ` : ''}
     </div>`;
@@ -446,7 +446,7 @@ function paginationHtml(page, total, params){
   if (params.q) qs.set('q', params.q);
   if (params.min) qs.set('min', params.min);
   if (params.max) qs.set('max', params.max);
-  const base = '#tavern?' + qs.toString() + (qs.toString() ? '&' : '');
+  const base = '/tavern?' + qs.toString() + (qs.toString() ? '&' : '');
   let html = '<div class="tavern-pagination">';
   if (page > 1) html += `<a href="${base}page=${page-1}" data-link>‹</a>`;
   const range = 3;
@@ -525,7 +525,7 @@ export function viewTask(id){
   var responses = App.state.responses.filter(function(r){ return r.taskId === id; });
   var own = me && me.id === t.clientId;
   return '<div class="container">'+
-    '<a class="btn-ghost" href="#tavern" data-link>← Все задания</a>'+
+    '<a class="btn-ghost" href="/tavern" data-link>← Все задания</a>'+
     '<div class="card" style="margin-top:8px">'+
       '<div class="between" style="margin-bottom:8px">'+
         '<span class="chip">'+esc(catName(t.category))+'</span>'+
@@ -538,7 +538,7 @@ export function viewTask(id){
           aviHTML(u)+
           '<div>'+
             '<div style="font-weight:600">'+esc(u?u.name:'—')+'</div>'+
-            '<a class="small" href="#profile/'+(u?.id||'')+'" data-link>профиль заказчика</a>'+
+            '<a class="small" href="/profile/'+(u?.id||'')+'" data-link>профиль заказчика</a>'+
           '</div>'+
         '</div>'+
         '<div style="text-align:right">'+
@@ -547,7 +547,7 @@ export function viewTask(id){
           (own
             ? '<button class="btn-outline btn-sm" id="deleteTask" style="margin-top:6px">Удалить</button>'
             : '<div class="row" style="gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">'+
-                '<a class="btn-outline" href="#offer/'+t.id+'" data-link>Предложить услугу</a>'+
+                '<a class="btn-outline" href="/offer/'+t.id+'" data-link>Предложить услугу</a>'+
                 '<button class="btn-primary" id="respondCta">Откликнуться</button>'+
               '</div>')+
         '</div>'+
@@ -560,7 +560,7 @@ export function viewTask(id){
         '<div class="row" style="align-items:flex-start">'+
           aviHTML(f)+
           '<div style="flex:1">'+
-            '<div class="between"><a href="#profile/'+f.id+'" data-link><b>'+esc(f.name)+'</b></a><span class="muted small">'+fmtDateTime(r.createdAt)+'</span></div>'+
+            '<div class="between"><a href="/profile/'+f.id+'" data-link><b>'+esc(f.name)+'</b></a><span class="muted small">'+fmtDateTime(r.createdAt)+'</span></div>'+
             '<div style="margin-top:4px">'+esc(r.message)+'</div>'+
           '</div>'+
           (own ? '<button class="btn-outline btn-sm" data-msg-user="'+f.id+'">Написать</button>' : '')+
@@ -578,7 +578,7 @@ export function viewTask(id){
               aviHTML(f)+
               '<div style="flex:1;min-width:0">'+
                 '<div class="between" style="gap:8px;flex-wrap:wrap">'+
-                  '<a href="#profile/'+(f?.id||'')+'" data-link><b>'+esc(f?f.name:'—')+'</b></a>'+
+                  '<a href="/profile/'+(f?.id||'')+'" data-link><b>'+esc(f?f.name:'—')+'</b></a>'+
                   '<span class="muted small">'+fmtDateTime(p.createdAt)+'</span>'+
                 '</div>'+
                 '<div style="margin:4px 0;font-weight:600">'+esc(p.title)+'</div>'+
@@ -605,7 +605,7 @@ export function viewService(id){
   var me = App.me();
   var own = me && me.id === f.id;
   return '<div class="container">'+
-    '<a class="btn-ghost" href="#services" data-link>← Все услуги</a>'+
+    '<a class="btn-ghost" href="/services" data-link>← Все услуги</a>'+
     '<div class="card" style="margin-top:8px">'+
       '<div class="between" style="margin-bottom:8px">'+
         '<span class="chip">'+esc(catName(s.category))+'</span>'+
@@ -614,7 +614,7 @@ export function viewService(id){
       '<h1 style="margin:4px 0 8px">'+esc(s.title)+'</h1>'+
       '<p style="color:#1f2937;margin:0 0 16px">'+esc(s.description)+'</p>'+
       '<div class="between">'+
-        '<a class="row" href="#profile/'+f.id+'" data-link style="text-decoration:none">'+
+        '<a class="row" href="/profile/'+f.id+'" data-link style="text-decoration:none">'+
           aviHTML(f,'lg')+
           '<div>'+
             '<div style="font-weight:600;color:#1f2937">'+esc(f.name)+'</div>'+
@@ -721,7 +721,7 @@ export function viewProfile(id){
     </div>
     ${u.role==='freelancer' ? `
       <h2 style="margin-top:24px">Услуги (${services.length})</h2>
-      ${services.length ? `<div class="svc-grid">${services.map(serviceCard).join('')}</div>` : emptyState(own?'Вы пока не добавили услуги':'У этого фрилансера пока нет услуг', own?'<a class="btn-primary" href="#me?tab=services" data-link>Добавить услугу</a>':'')}
+      ${services.length ? `<div class="svc-grid">${services.map(serviceCard).join('')}</div>` : emptyState(own?'Вы пока не добавили услуги':'У этого фрилансера пока нет услуг', own?'<a class="btn-primary" href="/me?tab=services" data-link>Добавить услугу</a>':'')}
     `:''}
     <div class="portfolio-section">
       <div class="between" style="margin-bottom:14px">
@@ -778,7 +778,7 @@ export function viewMe(tabParam){
     <div class="page-title">
       <h1>Личный кабинет</h1>
       <div class="row" style="gap:8px">
-        <a class="btn-outline" href="#profile/${me.id}" data-link>Открыть профиль</a>
+        <a class="btn-outline" href="/profile/${me.id}" data-link>Открыть профиль</a>
         <button class="btn-primary" id="editProfile">Редактировать профиль</button>
       </div>
     </div>
@@ -973,7 +973,7 @@ export function meResponses(rs, me){
     return `<div class="list-card">
       ${aviHTML(u)}
       <div class="body">
-        <div class="title" data-go="#task/${t.id}">${esc(t.title)}</div>
+        <div class="title" data-go="/task/${t.id}">${esc(t.title)}</div>
         <div class="meta"><span>Заказчик: <b>${esc(u?u.name:'—')}</b></span><span>${fmtDateTime(r.createdAt)}</span></div>
         <div style="margin-top:6px;color:#1f2937">${esc(r.message)}</div>
       </div>
@@ -998,8 +998,8 @@ const INFO_PAGES = {
       </ul>
       <h3>Что у нас есть</h3>
       <ul>
-        <li><a href="#tavern" data-link>Таверна проектов</a> — заказчики публикуют задачи, фрилансеры откликаются.</li>
-        <li><a href="#services" data-link>Магазин услуг</a> — готовые предложения от исполнителей по фиксированной цене.</li>
+        <li><a href="/tavern" data-link>Таверна проектов</a> — заказчики публикуют задачи, фрилансеры откликаются.</li>
+        <li><a href="/services" data-link>Магазин услуг</a> — готовые предложения от исполнителей по фиксированной цене.</li>
         <li>Личный кабинет с заказами, услугами, метриками и отзывами.</li>
         <li>Realtime-чат между сторонами сделки.</li>
       </ul>
@@ -1061,8 +1061,8 @@ const INFO_PAGES = {
     body: `
       <h3>Два способа найти исполнителя</h3>
       <ol>
-        <li><b><a href="#tavern" data-link>Разместить задание</a></b> — опишите задачу, бюджет и сроки. Фрилансеры пришлют отклики, а вы выберете лучшего.</li>
-        <li><b><a href="#services" data-link>Заказать готовую услугу</a></b> — выберите карточку из магазина услуг и оплатите фиксированную цену.</li>
+        <li><b><a href="/tavern" data-link>Разместить задание</a></b> — опишите задачу, бюджет и сроки. Фрилансеры пришлют отклики, а вы выберете лучшего.</li>
+        <li><b><a href="/services" data-link>Заказать готовую услугу</a></b> — выберите карточку из магазина услуг и оплатите фиксированную цену.</li>
       </ol>
     `,
   },
@@ -1086,7 +1086,7 @@ export function viewInfo(slug){
   if (!page) return notFound('Страница не найдена');
   return `
     <div class="container info-shell">
-      <a class="info-back" href="#home" data-link>← На главную</a>
+      <a class="info-back" href="/home" data-link>← На главную</a>
       <article class="info-page card">
         <h1>${esc(page.title)}</h1>
         <p class="info-lead">${esc(page.lead)}</p>
@@ -1253,7 +1253,7 @@ function renderStandardInfoPage(container, pageKey) {
         </div>
       </div>
       <div class="info-footer-actions">
-        <a class="btn-primary" href="#tavern" onclick="event.stopPropagation();">Вернуться в Таверну</a>
+        <a class="btn-primary" href="/tavern" onclick="event.stopPropagation();">Вернуться в Таверну</a>
       </div>
     </div>
   `;
@@ -1438,7 +1438,7 @@ export function view404() {
         <div style="font-size:96px;font-weight:800;line-height:1;color:var(--green);margin-bottom:12px">404</div>
         <h1 style="font-size:24px;margin:0 0 12px">Страница не найдена</h1>
         <p style="color:var(--t-muted,#888);margin:0 0 28px;line-height:1.6">Этой страницы не существует или она была удалена.<br>Воспользуйтесь навигацией или вернитесь на главную.</p>
-        <a href="#home" class="btn-primary" data-link style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;font-size:16px">
+        <a href="/home" class="btn-primary" data-link style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;font-size:16px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
           На главную
         </a>
@@ -1557,7 +1557,7 @@ export function viewAboutPage() {
       }
     </style>
     <div class="container info-shell">
-      <a class="info-back" href="#home" data-link>← На главную</a>
+      <a class="info-back" href="/home" data-link>← На главную</a>
 
       <div class="about-hero reveal">
         <h1>О проекте MiniLIT</h1>
@@ -1648,8 +1648,8 @@ export function viewAboutPage() {
       </div>
 
       <div class="info-footer-actions reveal">
-        <a class="btn-primary" href="#tavern" data-link>Перейти к заданиям</a>
-        <a class="btn-outline" href="#services" data-link style="margin-left:10px">Магазин услуг</a>
+        <a class="btn-primary" href="/tavern" data-link>Перейти к заданиям</a>
+        <a class="btn-outline" href="/services" data-link style="margin-left:10px">Магазин услуг</a>
       </div>
     </div>
   `;
@@ -1749,7 +1749,7 @@ export function viewCareersPage() {
       }
     </style>
     <div class="container info-shell">
-      <a class="info-back" href="#home" data-link>← На главную</a>
+      <a class="info-back" href="/home" data-link>← На главную</a>
 
       <div class="careers-hero reveal">
         <h1>Строим будущее фриланса вместе</h1>
@@ -1955,7 +1955,7 @@ export function viewCasesPage() {
       }
     </style>
     <div class="container info-shell">
-      <a class="info-back" href="#home" data-link>← На главную</a>
+      <a class="info-back" href="/home" data-link>← На главную</a>
 
       <div class="cases-hero reveal">
         <h1>Истории успеха на MiniLIT</h1>
@@ -2040,8 +2040,8 @@ export function viewCasesPage() {
       </div>
 
       <div class="info-footer-actions reveal">
-        <a class="btn-primary" href="#tavern" data-link>Найти исполнителя</a>
-        <a class="btn-outline" href="#services" data-link style="margin-left:10px">Посмотреть услуги</a>
+        <a class="btn-primary" href="/tavern" data-link>Найти исполнителя</a>
+        <a class="btn-outline" href="/services" data-link style="margin-left:10px">Посмотреть услуги</a>
       </div>
     </div>
   `;
@@ -2177,7 +2177,7 @@ export function viewBookmarks(){
       <div style="margin-top:8px">${freelancers.map(x => {
         const p = x.item;
         return `<div class="card flat" style="display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:8px">
-          ${aviHTML(p)}<div style="flex:1"><a href="#profile/${p.id}" data-link style="font-weight:600;color:#1f2937">${esc(p.name)}</a>
+          ${aviHTML(p)}<div style="flex:1"><a href="/profile/${p.id}" data-link style="font-weight:600;color:#1f2937">${esc(p.name)}</a>
           <div class="muted small">${esc(p.specialization || (p.role==='client'?'Заказчик':'Фрилансер'))}</div></div>
           <button class="btn-bookmark on" data-bookmark="freelancer|${p.id}" title="Убрать из избранного">★</button>
         </div>`;
@@ -2192,7 +2192,7 @@ export function viewMessages(activeChatId){
   const chats = App.chatsFor(me.id);
   if (!chats.length){
     return `<div class="container"><div class="page-title"><h1>Сообщения</h1></div>
-      ${emptyState('У вас пока нет диалогов. Откликнитесь на задание или закажите услугу — и здесь появится переписка.', '<a class="btn-primary" href="#tavern" data-link>Перейти к Таверне</a>')}
+      ${emptyState('У вас пока нет диалогов. Откликнитесь на задание или закажите услугу — и здесь появится переписка.', '<a class="btn-primary" href="/tavern" data-link>Перейти к Таверне</a>')}
     </div>`;
   }
   const active = chats.find(c => c.id === activeChatId) || chats[0];
@@ -2232,7 +2232,7 @@ export function viewMessages(activeChatId){
             <div class="muted small">${esc(other?.specialization || (other?.role==='client'?'Заказчик':'Фрилансер'))}</div>
           </div>
           <div class="spacer"></div>
-          ${other ? `<a class="btn-outline btn-sm" href="#profile/${other.id}" data-link>Профиль</a>` : ''}
+          ${other ? `<a class="btn-outline btn-sm" href="/profile/${other.id}" data-link>Профиль</a>` : ''}
         </div>
         <div class="chat-body" id="chatBody">
           ${msgs.map(m => {
@@ -2322,7 +2322,7 @@ export function viewFreelancers(params){
 export function freelancerCard(u){
   const m = App.metrics(u.id);
   return `
-  <a class="fl-card" href="#profile/${u.id}" data-link>
+  <a class="fl-card" href="/profile/${u.id}" data-link>
     <div class="fl-avi">${u.avatar ? `<img src="${esc(u.avatar)}" alt="Аватар ${esc(u.name)}">` : `<span class="avi-initial">${esc(initials(u.name))}</span>`}</div>
     <div class="fl-body">
       <div class="fl-name">${esc(u.name)}</div>
@@ -2352,7 +2352,7 @@ export function viewOffer(taskId){
         <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
           <button class="btn-primary" id="offerLogin">Войти</button>
           <button class="btn-ghost"   id="offerRegister">Регистрация</button>
-          <a class="btn-ghost" href="#task/${t.id}" data-link>← К заданию</a>
+          <a class="btn-ghost" href="/task/${t.id}" data-link>← К заданию</a>
         </div>
       </div>
     </div>`;
@@ -2362,7 +2362,7 @@ export function viewOffer(taskId){
       <div class="offer-card offer-empty">
         <h1>Это ваше задание</h1>
         <p class="muted">Заказчик не может оставлять предложения по собственному проекту.</p>
-        <a class="btn-ghost" href="#task/${t.id}" data-link>← К заданию</a>
+        <a class="btn-ghost" href="/task/${t.id}" data-link>← К заданию</a>
       </div>
     </div>`;
   }
@@ -2371,7 +2371,7 @@ export function viewOffer(taskId){
       <div class="offer-card offer-empty">
         <h1>Только для фрилансеров</h1>
         <p class="muted">Чтобы предлагать услуги, переключите роль на «Фрилансер» в профиле.</p>
-        <a class="btn-ghost" href="#me" data-link>← В личный кабинет</a>
+        <a class="btn-ghost" href="/me" data-link>← В личный кабинет</a>
       </div>
     </div>`;
   }
@@ -2382,15 +2382,15 @@ export function viewOffer(taskId){
         <h1>Предложение уже отправлено</h1>
         <p class="muted">Вы откликнулись на это задание ${fmtDateTime(already.createdAt)}.</p>
         <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center">
-          <a class="btn-primary" href="#task/${t.id}" data-link>К заданию</a>
-          <a class="btn-ghost"   href="#me?tab=responses" data-link>Мои отклики</a>
+          <a class="btn-primary" href="/task/${t.id}" data-link>К заданию</a>
+          <a class="btn-ghost"   href="/me?tab=responses" data-link>Мои отклики</a>
         </div>
       </div>
     </div>`;
   }
   return `
   <div class="offer-shell">
-    <a class="offer-back" href="#task/${t.id}" data-link>← Назад к заданию</a>
+    <a class="offer-back" href="/task/${t.id}" data-link>← Назад к заданию</a>
     <section class="offer-card offer-project">
       <div class="offer-project-head">
         <span class="chip">${esc(catName(t.category))}</span>
@@ -2411,7 +2411,7 @@ export function viewOffer(taskId){
             ${aviHTML(client)}
             <div>
               <div style="font-weight:600">${esc(client?client.name:'—')}</div>
-              <a class="small" href="#profile/${client?.id||''}" data-link>профиль заказчика</a>
+              <a class="small" href="/profile/${client?.id||''}" data-link>профиль заказчика</a>
             </div>
           </div>
         </aside>
@@ -2503,7 +2503,7 @@ export function viewOffer(taskId){
           <div class="offer-progress-bar"><div class="offer-progress-fill" id="offProgressFill"></div></div>
         </div>
         <div class="offer-actions">
-          <a class="btn-ghost" href="#task/${t.id}" data-link>Отмена</a>
+          <a class="btn-ghost" href="/task/${t.id}" data-link>Отмена</a>
           <button id="offSubmit" class="btn-primary btn-lg" type="submit" disabled>
             <span class="offer-submit-label">Отправить предложение</span>
             <span class="offer-spinner" aria-hidden="true"></span>
@@ -2524,7 +2524,7 @@ function taskCard(t, alreadyResponded, ownTask){
   return '<article class="list-card" data-task="'+t.id+'">'+
     aviHTML(u)+
     '<div class="body">'+
-      '<h3 class="title" data-go="#task/'+t.id+'">'+esc(t.title)+'</h3>'+
+      '<h3 class="title" data-go="/task/'+t.id+'">'+esc(t.title)+'</h3>'+
       '<p class="desc">'+esc(t.description)+'</p>'+
       '<div class="meta">'+
         '<span class="chip">'+esc(catName(t.category))+'</span>'+
@@ -2550,7 +2550,7 @@ function myTaskCard(t){
   var proposals = App.proposalsForProject ? App.proposalsForProject(t.id).length : 0;
   return '<article class="list-card" data-task="'+t.id+'">'+
     '<div class="body">'+
-      '<h3 class="title" data-go="#task/'+t.id+'">'+esc(t.title)+'</h3>'+
+      '<h3 class="title" data-go="/task/'+t.id+'">'+esc(t.title)+'</h3>'+
       '<p class="desc">'+esc(t.description)+'</p>'+
       '<div class="meta">'+
         '<span class="chip">'+esc(catName(t.category))+'</span>'+
@@ -2562,7 +2562,7 @@ function myTaskCard(t){
     '<div class="right">'+
       '<div class="price">'+fmtMoney(t.budget)+'</div>'+
       '<div class="row" style="gap:6px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">'+
-        '<a class="btn-outline btn-sm" href="#task/'+t.id+'" data-link>Открыть</a>'+
+        '<a class="btn-outline btn-sm" href="/task/'+t.id+'" data-link>Открыть</a>'+
         '<button class="btn-outline btn-sm" data-delete-task="'+t.id+'">Удалить</button>'+
       '</div>'+
     '</div>'+
@@ -2572,7 +2572,7 @@ function serviceCard(s){
   var f = App.user(s.freelancerId);
   var m = f && f.id ? App.metrics(f.id) : { ratingAvg: 0, reviewsCount: 0 };
   var bookmarked = App.me() ? App.isBookmarked('service', s.id) : false;
-  return '<a class="svc-card c-'+s.category+'" data-go="#service/'+s.id+'">'+
+  return '<a class="svc-card c-'+s.category+'" data-go="/service/'+s.id+'">'+
     '<div class="svc-cover">'+esc(s.title.length>40?s.title.slice(0,40)+'…':s.title)+'</div>'+
     '<div class="svc-body">'+
       '<div class="svc-title">'+esc(s.title)+
@@ -2595,7 +2595,7 @@ function proposalCard(p){
   var f = App.user(p.freelancerId);
   return '<div class="card flat" style="margin-bottom:10px"><div class="row" style="align-items:flex-start">'+
     aviHTML(f)+
-    '<div style="flex:1"><div class="between"><a href="#profile/'+(f?f.id:'')+'" data-link><b>'+esc(f?f.name:'—')+'</b></a><span class="muted small">'+fmtDateTime(p.createdAt)+'</span></div>'+
+    '<div style="flex:1"><div class="between"><a href="/profile/'+(f?f.id:'')+'" data-link><b>'+esc(f?f.name:'—')+'</b></a><span class="muted small">'+fmtDateTime(p.createdAt)+'</span></div>'+
     '<div style="margin-top:4px">'+esc(p.coverLetter||'')+'</div>'+
     '<div class="row" style="gap:14px;margin-top:6px;color:#374151"><span><b>'+fmtMoney(p.amount)+'</b></span></div></div>'+
     '</div></div>';
@@ -2714,7 +2714,7 @@ export function viewAdminJobs(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
   var items = App.state.tasks.filter(function(t){ var s = t.moderationStatus || t.moderation_status; return s === 'pending'; }).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
   console.log('[viewAdminJobs] filtered items:', items.length, items);
-  return '<div class="container"><div class="page-title"><h1>Модерация заданий</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+  return '<div class="container"><div class="page-title"><h1>Модерация заданий</h1><a class="btn-ghost" href="/admin" data-link>← Назад</a></div>'+
     (items.length ? items.map(function(t){
       var u = App.user(t.clientId);
       return '<div class="card flat" style="margin-bottom:10px;padding:14px"><div class="between" style="gap:12px;flex-wrap:wrap">'+
@@ -2726,7 +2726,7 @@ export function viewAdminJobs(){
         '<div class="row" style="gap:6px;flex-wrap:wrap">'+
         (t.moderationStatus !== 'approved' ? '<button class="btn-primary btn-sm" data-moderate-job="'+t.id+'|approved">Одобрить</button>' : '')+
         (t.moderationStatus !== 'rejected' ? '<button class="btn-outline btn-sm" data-moderate-job="'+t.id+'|rejected">Отклонить</button>' : '')+
-        '<a class="btn-ghost btn-sm" href="#task/'+t.id+'" data-link>Открыть</a></div></div></div>';
+        '<a class="btn-ghost btn-sm" href="/task/'+t.id+'" data-link>Открыть</a></div></div></div>';
     }).join('') : emptyState('Нет заданий'))+'</div>';
 }
 
@@ -2734,7 +2734,7 @@ export function viewAdminServices(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
   var items = App.state.services.filter(function(s){ var m = s.moderationStatus || s.moderation_status; return m === 'pending'; }).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
   console.log('[viewAdminServices] filtered items:', items.length, items);
-  return '<div class="container"><div class="page-title"><h1>Модерация услуг</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+  return '<div class="container"><div class="page-title"><h1>Модерация услуг</h1><a class="btn-ghost" href="/admin" data-link>← Назад</a></div>'+
     (items.length ? items.map(function(s){
       var f = App.user(s.freelancerId);
       return '<div class="card flat" style="margin-bottom:10px;padding:14px"><div class="between" style="gap:12px;flex-wrap:wrap">'+
@@ -2746,13 +2746,13 @@ export function viewAdminServices(){
         '<div class="row" style="gap:6px;flex-wrap:wrap">'+
         (s.moderationStatus !== 'approved' ? '<button class="btn-primary btn-sm" data-moderate-service="'+s.id+'|approved">Одобрить</button>' : '')+
         (s.moderationStatus !== 'rejected' ? '<button class="btn-outline btn-sm" data-moderate-service="'+s.id+'|rejected">Отклонить</button>' : '')+
-        '<a class="btn-ghost btn-sm" href="#service/'+s.id+'" data-link>Открыть</a></div></div></div>';
+        '<a class="btn-ghost btn-sm" href="/service/'+s.id+'" data-link>Открыть</a></div></div></div>';
     }).join('') : emptyState('Нет услуг'))+'</div>';
 }
 export function viewAdminUsers(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
   var me = App.me();
-  var html = '<div class="container"><div class="page-title"><h1>Пользователи</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+  var html = '<div class="container"><div class="page-title"><h1>Пользователи</h1><a class="btn-ghost" href="/admin" data-link>← Назад</a></div>'+
     '<div id="adminUsersWrap" class="admin-table-wrapper"><table class="admin-table">'+
     '<thead><tr><th>Пользователь</th><th>Роль</th><th>Статус</th><th>Баланс</th><th>Действия</th></tr></thead>'+
     '<tbody id="adminUsersBody"><tr><td colspan="5" style="text-align:center;padding:40px;color:#6b7280">Загрузка…</td></tr></tbody></table></div></div>';
@@ -2768,20 +2768,16 @@ export function viewAdminUsers(){
       var roleDot = u.isAdmin ? '#a855f7' : u.role === 'freelancer' ? '#60a5fa' : '#34d399';
       var isSelf = u.id === me?.id;
       return '<tr>'+
-        '<td class="admin-user-cell"><a href="#profile/'+u.id+'" data-link class="admin-user-name">'+esc(u.name||'Без имени')+'</a><div class="admin-user-email">'+esc(u.email||'')+'</div></td>'+
+        '<td class="admin-user-cell"><a href="/profile/'+u.id+'" data-link class="admin-user-name">'+esc(u.name||'Без имени')+'</a><div class="admin-user-email">'+esc(u.email||'')+'</div></td>'+
         '<td><span class="admin-dot" style="background:'+roleDot+'"></span> '+roleLabel+'</td>'+
         '<td><span class="admin-dot" style="background:'+dotColor+'"></span> '+statusText+'</td>'+
         '<td class="admin-balance-cell">'+fmtMoney(u.balance||0)+'</td>'+
         '<td>'+
         (isSelf ? '<span class="admin-self-label">—</span>' : '<div class="admin-actions-row">'+
-          (isBlocked
-            ? '<button class="btn-admin-action" data-unban="'+u.id+'">Разблокировать</button>'
-            : '<button class="btn-admin-action" data-ban="'+u.id+'">Заблокировать</button>')+
-          '<button class="btn-admin-action" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'">'+(u.role==='freelancer'?'→ Заказчик':'→ Фрилансер')+'</button>'+
-          (u.isAdmin
-            ? '<button class="btn-admin-action" data-removeadmin="'+u.id+'">Снять админа</button>'
-            : '<button class="btn-admin-action" data-makeadmin="'+u.id+'">Назначить админом</button>')+
-          '<button class="btn-admin-action" data-resetbalance="'+u.id+'">Обнулить</button>'+
+          '<button class="admin-action-btn" data-'+(isBlocked?'unban':'ban')+'="'+u.id+'">Блок<span class="action-led led-red"></span></button>'+
+          '<button class="admin-action-btn" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'">Роль<span class="action-led led-green"></span></button>'+
+          '<button class="admin-action-btn" data-'+(u.isAdmin?'removeadmin':'makeadmin')+'="'+u.id+'">Админ<span class="action-led led-purple"></span></button>'+
+          '<button class="admin-action-btn" data-resetbalance="'+u.id+'">Обнулить<span class="action-led led-orange"></span></button>'+
         '</div>')+
         '</td></tr>';
     }).join('');
@@ -2790,13 +2786,13 @@ export function viewAdminUsers(){
 }
 export function viewAdminComplaints(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
-  return '<div class="container"><div class="page-title"><h1>Жалобы</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+  return '<div class="container"><div class="page-title"><h1>Жалобы</h1><a class="btn-ghost" href="/admin" data-link>← Назад</a></div>'+
     '<div id="adminComplaintsList"><div class="card" style="text-align:center;padding:30px">Загрузка…</div></div></div>';
 }
 export function viewAdminDisputes(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
   var disputes = App.state.disputes || [];
-  return '<div class="container"><div class="page-title"><h1>⚠ Арбитраж споров</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+  return '<div class="container"><div class="page-title"><h1>⚠ Арбитраж споров</h1><a class="btn-ghost" href="/admin" data-link>← Назад</a></div>'+
     '<div id="adminDisputesList">'+
     (disputes.length ? disputes.map(function(d){
       var o = App.order(d.orderId);
@@ -2827,7 +2823,7 @@ export function viewAdminDisputes(){
 }
 export function viewAdminWithdrawals(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
-  return '<div class="container"><div class="page-title"><h1>Запросы на вывод средств</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+  return '<div class="container"><div class="page-title"><h1>Запросы на вывод средств</h1><a class="btn-ghost" href="/admin" data-link>← Назад</a></div>'+
     '<div id="adminWithdrawalsList"><div class="card" style="text-align:center;padding:30px">Загрузка…</div></div></div>';
 }
 
@@ -3007,7 +3003,7 @@ export function bindOfferForm(taskId){
       }
       setProgress(100, 'Готово');
       toast('Заявка успешно отправлена', 'success');
-      setTimeout(function(){ navigate('#task/' + taskId); }, 600);
+      setTimeout(function(){ navigate('/task/' + taskId); }, 600);
     } catch(err){
       hideProgress();
       submitBtn.querySelector('.offer-submit-label').textContent = wasLabel;
@@ -3059,7 +3055,7 @@ export function openTaskForm(){
     btn.disabled = true; var oldText = btn.textContent; btn.textContent = 'Публикуем…';
     try { await App.createTask(data); incrementQuestProgress('createTask'); }
     catch(err){ btn.disabled = false; btn.textContent = oldText; toast('Ошибка: ' + (err.message||err),'error'); return; }
-    closeModal(); toast('Задание опубликовано','success'); navigate('#tavern'); render();
+    closeModal(); toast('Задание опубликовано','success'); navigate('/tavern'); render();
   });
 }
 export function openServiceForm(){
@@ -3087,7 +3083,7 @@ export function openServiceForm(){
     btn.disabled = true; var oldText = btn.textContent; btn.textContent = 'Публикуем…';
     try { await App.createService(data); }
     catch(err){ btn.disabled = false; btn.textContent = oldText; toast('Ошибка: ' + (err.message||err),'error'); return; }
-    closeModal(); toast('Услуга добавлена','success'); navigate('#services'); render();
+    closeModal(); toast('Услуга добавлена','success'); navigate('/services'); render();
   });
 }
 
@@ -3114,7 +3110,7 @@ export function openRespondForm(taskId){
     if (r && r.dup){ setErr(e.target,'message','Вы уже откликались на это задание'); return; }
     if (r && r.err){ toast('Ошибка: ' + r.err,'error'); return; }
     closeModal(); toast('Отклик отправлен. Открыт чат с заказчиком.','success');
-    if (r && r.chatId) navigate('#messages?chat=' + r.chatId);
+    if (r && r.chatId) navigate('/messages?chat=' + r.chatId);
   });
 }
 export function openOrderForm(serviceId){
@@ -3146,7 +3142,7 @@ export function openOrderForm(serviceId){
     if (r && r.err){ toast('Ошибка: ' + r.err,'error'); return; }
     incrementQuestProgress('makeOrder');
     closeModal(); toast('Заказ оформлен и оплачен через Safe Deal!','success');
-    if (r && r.chatId) navigate('#messages?chat=' + r.chatId);
+    if (r && r.chatId) navigate('/messages?chat=' + r.chatId);
   });
 }
 
@@ -3482,7 +3478,7 @@ export async function openChatWith(userId){
   var me = App.me(); if (me.id === userId){ toast('Это вы сами 🙂','error'); return; }
   try {
     var c = await App.ensureChat(me.id, userId, {});
-    navigate('#messages?chat=' + c.id);
+    navigate('/messages?chat=' + c.id);
   } catch(err){ toast('Ошибка: ' + (err.message||err),'error'); }
 }
 
@@ -3534,7 +3530,7 @@ export function bindAfterRender(route, param, params){
     $('#respondCta')?.addEventListener('click', function(){ requireAuth() && openRespondForm(param); });
     $('#deleteTask')?.addEventListener('click', async function(){
       if (!confirm('Удалить задание?')) return;
-      if (await App.deleteTask(param)){ toast('Задание удалено','success'); navigate('#tavern'); render(); }
+      if (await App.deleteTask(param)){ toast('Задание удалено','success'); navigate('/tavern'); render(); }
       else toast('Не удалось удалить','error');
     });
     $$('[data-msg-user]').forEach(function(b){ b.onclick = function(){ openChatWith(b.dataset.msgUser); }; });
@@ -3551,22 +3547,22 @@ export function bindAfterRender(route, param, params){
       var fd = new FormData(e.target);
       var u = new URLSearchParams();
       for (var entry of fd.entries()){ if (entry[1]) u.set(entry[0], entry[1]); }
-      location.hash = '#services' + (u.toString() ? '?' + u.toString() : '');
+      navigate('/services' + (u.toString() ? '?' + u.toString() : ''));
     });
-    $('#resetFilters')?.addEventListener('click', function(){ location.hash = '#services'; });
+    $('#resetFilters')?.addEventListener('click', function(){ navigate('/services'); });
   }
   if (route === 'service'){
     $('#orderCta')?.addEventListener('click', function(){ requireAuth() && openOrderForm(param); });
     $('#deleteService')?.addEventListener('click', async function(){
       if (!confirm('Удалить услугу?')) return;
-      if (await App.deleteService(param)){ toast('Услуга удалена','success'); navigate('#services'); render(); }
+      if (await App.deleteService(param)){ toast('Услуга удалена','success'); navigate('/services'); render(); }
       else toast('Не удалось удалить','error');
     });
   }
 
   if (route === 'messages'){
     $('#reqLogin')?.addEventListener('click', function(){ showLogin(); });
-    $$('.chat-item').forEach(function(el){ el.onclick = function(){ navigate('#messages?chat=' + el.dataset.chat); }; });
+    $$('.chat-item').forEach(function(el){ el.onclick = function(){ navigate('/messages?chat=' + el.dataset.chat); }; });
     if (params.chat) App.markMessagesRead(params.chat);
     var form = $('#chatForm');
     if (form){
@@ -3712,7 +3708,7 @@ export function bindAfterRender(route, param, params){
 
 window.INFO_PAGES_DATA = INFO_PAGES_DATA;
 window.viewInfoPage = viewInfoPage;
-    $('#chatBackBtn')?.addEventListener('click', function(){ navigate('#messages'); });
+    $('#chatBackBtn')?.addEventListener('click', function(){ navigate('/messages'); });
     clearUnread();
     var body = $('#chatBody'); if (body) body.scrollTop = body.scrollHeight;
     var msgInput = form ? form.text : null;
@@ -3749,7 +3745,7 @@ window.viewInfoPage = viewInfoPage;
   }
   if (route === 'me'){
     $('#editProfile')?.addEventListener('click', function(){ openEditProfile(); });
-    $$('[data-tab]').forEach(function(b){ b.onclick = function(){ navigate('#me?tab=' + b.dataset.tab); }; });
+    $$('[data-tab]').forEach(function(b){ b.onclick = function(){ navigate('/me?tab=' + b.dataset.tab); }; });
     $('#btnNewService')?.addEventListener('click', function(){
       if (App.me().role !== 'freelancer'){ toast('Услуги добавляют фрилансеры. Переключите роль в профиле.','error'); return; }
       openServiceForm();
@@ -3937,7 +3933,7 @@ window.viewInfoPage = viewInfoPage;
     var submitSearch = function(){
       var q = gs.value.trim();
       var target = (route==='services') ? 'services' : 'tavern';
-      location.hash = '#' + target + (q ? '?q=' + encodeURIComponent(q) : '');
+      navigate('/' + target + (q ? '?q=' + encodeURIComponent(q) : ''));
     };
     gs.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); submitSearch(); } };
     var sbtn = document.querySelector('.search .btn');
@@ -4068,9 +4064,9 @@ window.viewInfoPage = viewInfoPage;
       var fd = new FormData(e.target);
       var u = new URLSearchParams();
       for (var entry of fd.entries()){ if (entry[1]) u.set(entry[0], entry[1]); }
-      location.hash = '#tavern' + (u.toString() ? '?' + u.toString() : '');
+      navigate('/tavern' + (u.toString() ? '?' + u.toString() : ''));
     });
-    $('#tavernResetFilter')?.addEventListener('click', function(){ location.hash = '#tavern'; });
+    $('#tavernResetFilter')?.addEventListener('click', function(){ navigate('/tavern'); });
     $('#tavernCreateBtn')?.addEventListener('click', function(){ openTavernCreateModal(); });
     $$('[data-respond]').forEach(function(b){ b.onclick = function(e){
       e.stopPropagation();
@@ -4140,7 +4136,7 @@ function openTavernCreateModal(){
       try {
         var result = await App.createTavernProject({ title: data.title, description: data.description, category: data.category, budget: data.budget });
         btn.disabled = false; btn.textContent = 'Опубликовать';
-        toast('Проект опубликован','success'); closeModal(); navigate('#tavern?view=project&project=' + result.id); render();
+        toast('Проект опубликован','success'); closeModal(); navigate('/tavern?view=project&project=' + result.id); render();
       } catch(err){ btn.disabled = false; btn.textContent = 'Опубликовать'; toast('Ошибка: ' + (err.message||'Не удалось создать проект'),'error'); }
     });
   }

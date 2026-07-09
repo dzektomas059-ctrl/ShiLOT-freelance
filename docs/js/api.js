@@ -480,7 +480,7 @@ export const App = {
         sb.auth.onAuthStateChange(async (event, sess) => {
           if (event === 'PASSWORD_RECOVERY'){
             window._closeModal()
-            try { window.location.hash = '#home' } catch(_){}
+            try { window.navigate('/home') } catch(_){}
             setTimeout(() => window.showSetNewPassword(), 100)
             return
           }

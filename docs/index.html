@@ -1801,11 +1801,16 @@ html[data-theme="dark"] .admin-table th{color:#9ca3af}
 html[data-theme="dark"] .admin-table tbody tr{border-bottom:1px solid #2a2a30}
 html[data-theme="dark"] .admin-table tbody tr:hover{background:#18181c}
 .admin-actions-row{display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
-.btn-admin-action{display:inline-flex;align-items:center;justify-content:center;padding:4px 10px;font-size:11px;font-weight:500;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#fff;cursor:pointer;transition:all .2s ease;white-space:nowrap;font-family:inherit;line-height:1.4}
-.btn-admin-action:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
-.btn-admin-action:disabled{opacity:.4;cursor:not-allowed}
-html[data-theme="light"] .btn-admin-action{border-color:rgba(0,0,0,.12);color:#1f2937}
-html[data-theme="light"] .btn-admin-action:hover{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.2)}
+.admin-action-btn{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;font-size:11px;font-weight:500;letter-spacing:.5px;color:rgba(255,255,255,.8);background:#1c1d21;border:1px solid rgba(255,255,255,.03);border-radius:30px;box-shadow:3px 3px 6px rgba(0,0,0,.5),-2px -2px 5px rgba(255,255,255,.04);transition:all .2s ease-in-out;cursor:pointer;white-space:nowrap;font-family:inherit;line-height:1}
+.admin-action-btn:hover{color:#fff;transform:translateY(.5px);box-shadow:inset 2px 2px 4px rgba(0,0,0,.6),inset -1px -1px 3px rgba(255,255,255,.04)}
+.admin-action-btn:disabled{opacity:.4;cursor:not-allowed}
+html[data-theme="light"] .admin-action-btn{background:#e8e8ec;border-color:rgba(0,0,0,.06);color:#374151;box-shadow:3px 3px 6px rgba(0,0,0,.08),-2px -2px 5px rgba(255,255,255,.6)}
+html[data-theme="light"] .admin-action-btn:hover{color:#111;box-shadow:inset 2px 2px 4px rgba(0,0,0,.1),inset -1px -1px 3px rgba(255,255,255,.5)}
+.action-led{display:inline-block;width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.led-red{background:#ff4d4d;box-shadow:0 0 8px rgba(255,77,77,.6)}
+.led-green{background:#00e676;box-shadow:0 0 8px rgba(0,230,118,.6)}
+.led-purple{background:#af40ff;box-shadow:0 0 8px rgba(175,64,255,.6)}
+.led-orange{background:#ffb300;box-shadow:0 0 8px rgba(255,179,0,.6)}
 .admin-user-cell{min-width:160px}
 .admin-user-name{display:block;font-weight:600;color:inherit;text-decoration:none}
 html[data-theme="dark"] .admin-user-name{color:#fff}
@@ -1946,12 +1951,23 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script>
+var _spaBase = location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')
+function restoreSPAPath(){
+  var saved = sessionStorage.redirect
+  if (saved){
+    sessionStorage.removeItem('redirect')
+    history.replaceState(null, '', _spaBase + saved)
+  }
+}
+restoreSPAPath()
+</script>
 </head>
 <body>
 <a href="#app" class="skip-link" style="position:absolute;left:-9999px;z-index:9999;background:#1DBF73;color:#fff;padding:8px 16px;border-radius:0 0 6px 0;font-size:14px;font-weight:600;text-decoration:none">Перейти к содержимому</a>
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="logo" href="#home" data-link>
+    <a class="logo" href="/" data-link>
       <span class="mark">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 6v6c0 5 3.4 9.3 8 10 4.6-.7 8-5 8-10V6l-8-4zm-1 14-4-4 1.4-1.4L11 13.2l5.6-5.6L18 9l-7 7z"/></svg>
       </span>
@@ -1964,10 +1980,10 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
       </button>
     </div>
         <nav class="nav">
-      <a href="#services" data-link data-route="services">Услуги</a>
-      <a href="#tavern" data-link data-route="tavern">Таверна</a>
-      <a href="#freelancers" data-link data-route="freelancers">Фрилансерам</a>
-      <a href="#me?tab=orders" data-link data-route="me">Профиль</a>
+      <a href="/services" data-link data-route="services">Услуги</a>
+      <a href="/tavern" data-link data-route="tavern">Таверна</a>
+      <a href="/freelancers" data-link data-route="freelancers">Фрилансерам</a>
+      <a href="/me?tab=orders" data-link data-route="me">Профиль</a>
     </nav>
     <div class="theme-menu">
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему" aria-haspopup="menu" aria-expanded="false" title="Сменить тему">
@@ -1996,19 +2012,19 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 </header>
 <div class="category-bar-wrapper">
   <div class="category-bar-scroll">
-    <a href="#services?cat=gaming" class="category-link dota-category-accent" data-link>
+    <a href="/services?cat=gaming" class="category-link dota-category-accent" data-link>
       <span class="dota-dot"></span> Бустинг в Dota 2</a>
-    <a href="#about" class="category-link" data-link>О проекте</a>
-    <a href="#careers" class="category-link" data-link>Карьера</a>
-    <a href="#referral" class="category-link" data-link>Партнёрская программа</a>
-    <a href="#cases" class="category-link" data-link>Кейсы</a>
+    <a href="/about" class="category-link" data-link>О проекте</a>
+    <a href="/careers" class="category-link" data-link>Карьера</a>
+    <a href="/referral" class="category-link" data-link>Партнёрская программа</a>
+    <a href="/cases" class="category-link" data-link>Кейсы</a>
   </div>
 </div>
 <main id="app" class="app-enter"></main>
 <footer>
   <div class="foot">
     <div>
-      <a class="logo" href="#home" data-link style="margin-bottom:10px">
+      <a class="logo" href="/home" data-link style="margin-bottom:10px">
         <span class="mark">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 6v6c0 5 3.4 9.3 8 10 4.6-.7 8-5 8-10V6l-8-4z"/></svg>
         </span>
@@ -2056,24 +2072,24 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 <!-- Bottom navigation (visible on mobile when has-bn class is on <body>) -->
 <nav class="bottom-nav" id="bottomNav" aria-label="Основное меню" hidden>
   <div class="bn-row">
-    <a href="#tavern" data-bn-route="tavern" data-link aria-label="Таверна">
+    <a href="/tavern" data-bn-route="tavern" data-link aria-label="Таверна">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v18H3z"/><path d="M21 9H3M21 15H3M12 3v18"/></svg>
       <span>Таверна</span>
     </a>
-    <a href="#freelancers" data-bn-route="freelancers" data-link aria-label="Фрилансеры">
+    <a href="/freelancers" data-bn-route="freelancers" data-link aria-label="Фрилансеры">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       <span>Фрилансеры</span>
     </a>
-    <a href="#mytasks" data-bn-route="mytasks" data-link aria-label="Мои задания">
+    <a href="/mytasks" data-bn-route="mytasks" data-link aria-label="Мои задания">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       <span>Мои</span>
     </a>
-    <a href="#messages" data-bn-route="messages" data-link aria-label="Сообщения">
+    <a href="/messages" data-bn-route="messages" data-link aria-label="Сообщения">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
       <span>Чат</span>
       <span class="bn-badge" id="bnMsgBadge" data-zero="true">0</span>
     </a>
-    <a href="#me" data-bn-route="me" data-link aria-label="Профиль">
+    <a href="/me" data-bn-route="me" data-link aria-label="Профиль">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       <span>Профиль</span>
     </a>

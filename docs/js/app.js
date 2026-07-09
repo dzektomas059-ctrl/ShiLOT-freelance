@@ -20,10 +20,6 @@ export function openChatWith(userId){}
 function captureReferralCode() {
     const urlParams = new URLSearchParams(window.location.search);
     let ref = urlParams.get('ref');
-    if (!ref && window.location.hash.includes('?')) {
-        const hashParams = new URLSearchParams(window.location.hash.split('?')[1]);
-        ref = hashParams.get('ref');
-    }
     if (ref) {
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         if (uuidRegex.test(ref)) {
@@ -87,7 +83,7 @@ function scheduleRender(){
   if (App._pendingRender) return
   App._pendingRender = setTimeout(() => {
     App._pendingRender = null
-    const route = parseHash().route
+    const route = parsePath().route
     try { renderTopActions() } catch(e){}
     try { render() } catch(e){}
   }, 60)
@@ -185,9 +181,11 @@ function updateBalanceWidget(){
 
 function clearUnread(){ App.state.unread = 0; updateMessageBadge() }
 
-function parseHash(){
-  const h = location.hash.replace(/^#/, '') || 'home'
-  const [path, query=''] = h.split('?')
+function parsePath(){
+  var p = location.pathname
+  if (typeof _spaBase !== 'undefined' && p.startsWith(_spaBase)) p = p.slice(_spaBase.length)
+  p = p.replace(/^\/+/,'').replace(/\/$/,'') || 'home'
+  const [path, query=''] = p.split('?')
   const parts = path.split('/')
   const route = parts[0] || 'home'
   const param = parts[1] || ''
@@ -222,10 +220,15 @@ function setPageMeta(route){
   if (el) el.setAttribute('content', m.desc);
 }
 
-function navigate(hash){ if (location.hash !== hash) location.hash = hash; else render() }
+function navigate(path){
+  var full = typeof _spaBase !== 'undefined' ? _spaBase + '/' + path.replace(/^\//,'') : '/' + path.replace(/^\//,'')
+  full = full.replace(/\/$/,'') || (typeof _spaBase !== 'undefined' ? _spaBase : '/')
+  history.pushState(null, '', full)
+  render()
+}
 
 function render(){
-  const { route, param, params } = parseHash()
+  const { route, param, params } = parsePath()
   setPageMeta(route)
   try { if (typeof window.ym === 'function') window.ym(110543133, 'hit', window.location.href) } catch(_){}
   setActiveNav(route)
@@ -266,7 +269,7 @@ function render(){
       default:
         if (INFO_PAGES[route]){ html = viewInfo(route); if (html === '') return }
         else if (window.INFO_PAGES_DATA && window.INFO_PAGES_DATA[route]) { window.viewInfoPage(route); return }
-        else { navigate('404'); html = view404() }
+        else { history.replaceState(null, '', typeof _spaBase !== 'undefined' ? _spaBase + '/404' : '/404'); html = view404() }
     }
   } catch(e){
     html = `<div class="container"><div class="card">Ошибка: ${esc(e.message)}</div></div>`
@@ -277,7 +280,7 @@ function render(){
   app.classList.add('app-enter')
   try { bindAfterRender(route, param, params) } catch(_){}
   var _prevBase = App.state._lastBaseRoute
-  var _currBase = location.hash.replace(/^#/,'').split('?')[0].split('/')[0] || 'home'
+  var _currBase = parsePath().route || 'home'
   if (_prevBase !== _currBase) { window.scrollTo({ top: 0, behavior: 'instant' }) }
   App.state._lastBaseRoute = _currBase
 }
@@ -298,7 +301,7 @@ function renderTopActions(){
     return
   }
   root.innerHTML = `
-    <a class="nav-chat" href="#messages" data-link aria-label="Сообщения" id="msgIcon">
+    <a class="nav-chat" href="/messages" data-link aria-label="Сообщения" id="msgIcon">
       <span>Чат</span>
       <span class="chat-pill" id="msgBadge" data-zero="true">0</span>
     </a>
@@ -325,12 +328,12 @@ function renderTopActions(){
         <svg width="12" height="12" viewBox="0 0 24 24" fill="#6B7280"><path d="M7 10l5 5 5-5z"/></svg>
       </button>
       <div class="dropdown" id="userDropdown">
-        <a href="#me" data-link>Личный кабинет</a>
-        <a href="#mytasks" data-link>Мои задания</a>
-        <a href="#bookmarks" data-link>Избранное</a>
-        <a href="#profile/${me.id}" data-link>Мой профиль</a>
-        <a href="#messages" data-link>Сообщения</a>
-        ${me.isAdmin ? `<a href="#admin" data-link>Админ-панель</a>` : ''}
+        <a href="/me" data-link>Личный кабинет</a>
+        <a href="/mytasks" data-link>Мои задания</a>
+        <a href="/bookmarks" data-link>Избранное</a>
+        <a href="/profile/${me.id}" data-link>Мой профиль</a>
+        <a href="/messages" data-link>Сообщения</a>
+        ${me.isAdmin ? `<a href="/admin" data-link>Админ-панель</a>` : ''}
         <div class="divider"></div>
         <div class="status-selector-wrapper">
           <select id="user-status-select" onchange="changeUserStatus(this.value)">
@@ -589,7 +592,7 @@ function showDepositModal(tab){
             <span>${statusMap[t.status]||'—'}</span>
           </div>`
         }).join('') +
-        `<div style="text-align:center;margin-top:6px"><a href="#me?tab=transactions" data-link style="font-size:11px;color:var(--green,#1DBF73)">Смотреть всё →</a></div>`
+        `<div style="text-align:center;margin-top:6px"><a href="/me?tab=transactions" data-link style="font-size:11px;color:var(--green,#1DBF73)">Смотреть всё →</a></div>`
     } catch(_){ recentDiv.innerHTML = '' }
   }
   loadRecentOps()
@@ -780,8 +783,8 @@ window.openChatWith = openChatWith
 
 initTheme()
 $('#footYear').textContent = new Date().getFullYear()
-window.addEventListener('hashchange', () => { clearUnreadIfMessages(); render() })
-function clearUnreadIfMessages(){ if (parseHash().route === 'messages') clearUnread() }
+window.addEventListener('popstate', () => { clearUnreadIfMessages(); render() })
+function clearUnreadIfMessages(){ if (parsePath().route === 'messages') clearUnread() }
 const loaderHtml = '<div class="container" style="padding:60px 0;text-align:center;color:#9aa3af"><div style="display:inline-block;width:40px;height:40px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загружаем MiniLIT…</div></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>'
 document.getElementById('app').innerHTML = loaderHtml
 App.init()
@@ -813,9 +816,14 @@ renderTopActions = function(){ const r = _origRenderTopActions.apply(this, argum
 })()
 document.addEventListener('click', e => {
   const link = e.target.closest('[data-link]')
-  if (link){ const href = link.getAttribute('href'); if (href && href.startsWith('#')){ /* let hash change */ } }
+  if (link){
+    e.preventDefault()
+    const href = link.getAttribute('href')
+    if (href){ navigate(href.replace(/^#/,'')) }
+    return
+  }
   const go = e.target.closest('[data-go]')
-  if (go){ e.preventDefault(); navigate(go.dataset.go); return }
+  if (go){ e.preventDefault(); navigate(go.dataset.go.replace(/^#/,'')); return }
   const respond = e.target.closest('[data-respond]')
   if (respond && !respond.disabled){ e.preventDefault(); e.stopPropagation(); if (!requireAuth()) return; openRespondForm(respond.dataset.respond); return }
   const bookmark = e.target.closest('[data-bookmark]')

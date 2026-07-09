@@ -133,7 +133,7 @@ export function notFound(text){
       <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1" style="opacity:.4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14v-2m0-6h.01"/></svg>
       <h2 style="margin:16px 0 8px;color:var(--t-text,#1f2937)">Страница не найдена</h2>
       <p class="muted">${esc(text)}</p>
-      <a class="btn-primary" href="#home" data-link style="margin-top:16px">На главную</a>
+      <a class="btn-primary" href="/home" data-link style="margin-top:16px">На главную</a>
     </div>
   </div>`
 }
