@@ -302,7 +302,7 @@ function tavernProjectCard(p, me){
   return `
     <div class="tavern-card" data-project="${p.id}">
       <div class="tavern-card-top">
-        <div class="tavern-card-title-text">${esc(p.title)}</div>
+        <div class="tavern-card-title-text" data-go="${link}" style="cursor:pointer">${esc(p.title)}</div>
         <div class="tavern-card-budget">
           <span class="tavern-card-budget-label">Желаемый бюджет</span>
           <span class="tavern-card-budget-val">${fmtMoney(p.budget)}</span>
