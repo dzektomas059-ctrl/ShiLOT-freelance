@@ -8,17 +8,20 @@
     script-src 'self' 'unsafe-inline' 'unsafe-eval'
                https://unpkg.com
                https://cdn.jsdelivr.net
-               https://accounts.google.com;
+               https://accounts.google.com
+               https://mc.yandex.ru;
     style-src 'self' 'unsafe-inline'
               https://fonts.googleapis.com;
     font-src 'self'
              https://fonts.gstatic.com;
     connect-src 'self'
                 https://*.supabase.co
-                wss://*.supabase.co;
+                wss://*.supabase.co
+                https://mc.yandex.ru;
     img-src 'self' data:
             https://*.supabase.co
-            https://*.githubusercontent.com;
+            https://*.githubusercontent.com
+            https://mc.yandex.ru;
     frame-src https://accounts.google.com;
     base-uri 'self';
     form-action 'self'
@@ -42,6 +45,24 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="icon" type="image/x-icon" href="./icons/favicon.ico">
 <link rel="shortcut icon" href="./icons/favicon.ico">
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+(function(m,e,t,r,i,k,a){
+    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=110543133', 'ym');
+
+ym(110543133, 'init', {
+    clickmap:true,
+    trackLinks:true,
+    accurateTrackBounce:true,
+    webvisor:true
+});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/110543133" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
 <!-- ════════════════════════════════════ -->
 <script>
 (function(){
