@@ -43,12 +43,10 @@
 <link rel="icon" type="image/x-icon" href="./icons/favicon.ico">
 <link rel="shortcut icon" href="./icons/favicon.ico">
 <!--
+  ≡≡≡  АНАЛИТИКА (запасной блок)  ≡≡≡
+  Раскомментируйте ниже, укажите ID счётчиков.
 
-  ≡≡≡  АНАЛИТИКА  ≡≡≡
-
-  Раскомментируйте блок ниже и укажите ID счётчиков, чтобы включить:
-
-    <!-- Yandex.Metrica -->
+    [Yandex.Metrica]
     <script>
     (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
     m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
@@ -56,7 +54,7 @@
     ym(YM_COUNTER_ID, 'init', { clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:true });
     </script>
 
-    <!-- Google Analytics (gtag) -->
+    [Google Analytics (gtag)]
     <script async src="https://www.googletagmanager.com/gtag/js?id=GA_MEASUREMENT_ID"></script>
     <script>
     window.dataLayer = window.dataLayer || [];
@@ -66,11 +64,8 @@
     </script>
 
   Замените YM_COUNTER_ID и GA_MEASUREMENT_ID на реальные значения.
-
-  Если нет поддержки env-переменных сборщика — можно определить их выше:
-
+  Если нет сборщика — добавьте строку выше комментария:
     <script>var YM_COUNTER_ID = 12345678; var GA_MEASUREMENT_ID = 'G-XXXXXXXXXX';</script>
-
 -->
 
 <!-- ════════════════════════════════════ -->
