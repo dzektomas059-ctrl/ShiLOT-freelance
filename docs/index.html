@@ -833,6 +833,43 @@ html[data-theme="dark"] .balance-widget{
   font-variant-numeric:tabular-nums !important;white-space:nowrap !important;
   display:inline-block !important;line-height:1 !important;
 }
+/* ---------- custom select dropdown (replaces <select>) ---------- */
+.custom-select-wrapper{position:relative}
+.custom-select-trigger{
+  display:flex;align-items:center;justify-content:space-between;
+  width:100%;padding:10px 16px;border-radius:8px;
+  border:1px solid var(--t-line,rgba(255,255,255,.1));
+  background:var(--t-surface-2,#161618);color:var(--t-text,#fff);
+  font-size:14px;cursor:pointer;transition:border-color .2s,box-shadow .2s;
+  box-sizing:border-box;text-align:left;gap:8px;-webkit-appearance:none;appearance:none;
+}
+.custom-select-trigger:hover{border-color:var(--t-line,rgba(255,255,255,.2))}
+.custom-select-trigger:focus,.custom-select-trigger.active{
+  border-color:var(--green,#1DBF73);outline:none;
+  box-shadow:0 0 0 3px rgba(29,191,115,.15);
+}
+.cs-arrow{flex-shrink:0;transition:transform .25s;color:var(--t-muted,#888)}
+.custom-select-trigger.active .cs-arrow{transform:rotate(180deg)}
+.custom-select-options{
+  position:absolute;top:calc(100% + 6px);left:0;width:100%;z-index:100;
+  background:var(--t-surface,#1e1e21);
+  border:1px solid var(--t-line,rgba(255,255,255,.15));
+  border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.5);
+  max-height:250px;overflow-y:auto;padding:6px 0;
+  opacity:0;transform:translateY(-5px);pointer-events:none;
+  transition:opacity .2s,transform .2s;
+}
+.custom-select-options.open{opacity:1;transform:translateY(0);pointer-events:auto}
+.custom-select-option{
+  padding:10px 16px;color:var(--t-muted,#888);cursor:pointer;
+  transition:background .2s,color .2s;font-size:14px;
+}
+.custom-select-option:hover{background:rgba(29,191,115,.12);color:var(--green,#1DBF73)}
+.custom-select-option.selected{background:rgba(29,191,115,.2);color:#fff;font-weight:500}
+.custom-select-options::-webkit-scrollbar{width:4px}
+.custom-select-options::-webkit-scrollbar-track{background:transparent}
+.custom-select-options::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+.custom-select-options::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.25)}
 .connects-widget{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:8px;background:var(--t-surface-2,#f0f2f5);color:var(--green);font-weight:600;font-size:13px;flex-shrink:0;cursor:default}
 .connects-icon{font-size:14px}
 .connects-count{font-variant-numeric:tabular-nums}
@@ -1886,15 +1923,8 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 </header>
 <div class="category-bar-wrapper">
   <div class="category-bar-scroll">
-    <a href="#services?cat=design" class="category-link" data-link>Дизайн и арт</a>
-    <a href="#services?cat=dev" class="category-link" data-link>Веб и разработка</a>
     <a href="#services?cat=gaming" class="category-link dota-category-accent" data-link>
       <span class="dota-dot"></span> Бустинг в Dota 2</a>
-    <a href="#services?cat=text" class="category-link" data-link>Тексты и переводы</a>
-    <a href="#services?cat=traffic" class="category-link" data-link>Маркетинг и трафик</a>
-    <a href="#services?cat=av" class="category-link" data-link>Аудио и видео</a>
-    <a href="#services?cat=ai" class="category-link" data-link>ИИ и автоматизация</a>
-    <a href="#services?cat=boost" class="category-link" data-link>Буст и услуги</a>
     <a href="#about" class="category-link" data-link>О проекте</a>
     <a href="#careers" class="category-link" data-link>Карьера</a>
     <a href="#referral" class="category-link" data-link>Партнёрская программа</a>

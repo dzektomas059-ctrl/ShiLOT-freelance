@@ -790,6 +790,38 @@ document.addEventListener('click', e => {
   if (respond && !respond.disabled){ e.preventDefault(); e.stopPropagation(); if (!requireAuth()) return; openRespondForm(respond.dataset.respond); return }
   const bookmark = e.target.closest('[data-bookmark]')
   if (bookmark){ e.preventDefault(); e.stopPropagation(); handleBookmarkClick(bookmark); return }
+  /* custom select dropdown */
+  var csTrigger = e.target.closest('.custom-select-trigger');
+  if (csTrigger){
+    e.preventDefault(); e.stopPropagation();
+    var wrapper = csTrigger.closest('.custom-select-wrapper');
+    var panel = wrapper.querySelector('.custom-select-options');
+    var isOpen = panel.classList.contains('open');
+    document.querySelectorAll('.custom-select-options.open').forEach(function(p){ p.classList.remove('open') });
+    document.querySelectorAll('.custom-select-trigger.active').forEach(function(t){ t.classList.remove('active') });
+    if (!isOpen){ panel.classList.add('open'); csTrigger.classList.add('active') }
+    return;
+  }
+  var csOption = e.target.closest('.custom-select-option');
+  if (csOption){
+    e.preventDefault(); e.stopPropagation();
+    var wrapper = csOption.closest('.custom-select-wrapper');
+    var panel = wrapper.querySelector('.custom-select-options');
+    var hidden = wrapper.querySelector('input[type="hidden"]');
+    var trigger = wrapper.querySelector('.custom-select-trigger');
+    var value = csOption.dataset.value;
+    var label = csOption.textContent;
+    wrapper.querySelectorAll('.custom-select-option').forEach(function(o){ o.classList.remove('selected') });
+    csOption.classList.add('selected');
+    trigger.querySelector('.cs-value').textContent = label;
+    hidden.value = value;
+    panel.classList.remove('open');
+    trigger.classList.remove('active');
+    return;
+  }
+  /* close custom selects on outside click */
+  document.querySelectorAll('.custom-select-options.open').forEach(function(p){ p.classList.remove('open') });
+  document.querySelectorAll('.custom-select-trigger.active').forEach(function(t){ t.classList.remove('active') });
 })
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(function(registrations) { for(let registration of registrations) registration.unregister() })

@@ -393,13 +393,13 @@ export function viewTavern(params){
   const projects = App.tavernProjects({ category: cat, q, budgetMin: min, budgetMax: max });
   const myProjects = me ? App.tavernProjects().filter(p => p.clientId === me.id) : [];
   const connectsLeft = me ? (me.connectsRemaining ?? 50) : 0;
-  const catOptions = '<option value="">Все категории</option>' + CATS.map(c => `<option value="${c.id}" ${c.id===cat?'selected':''}>${esc(c.name)}</option>`).join('');
+  const categoryOptions = CATS.map(function(c){ return { value: c.id, label: c.name }; });
   const sidebar = `
     <div class="tavern-sidebar">
       <h3>Фильтры</h3>
       <form id="tavernFilterForm" class="tavern-filters">
         <input class="input" name="q" placeholder="Поиск по тексту" value="${esc(q)}">
-        <select class="select" name="cat" style="width:100%">${catOptions}</select>
+        ${renderCustomSelect('cat', categoryOptions, cat)}
         <div class="tavern-budget-row">
           <input class="input" name="min" type="number" min="0" placeholder="Бюджет от" value="${esc(min)}">
           <input class="input" name="max" type="number" min="0" placeholder="Бюджет до" value="${esc(max)}">
@@ -463,6 +463,26 @@ function paginationHtml(page, total, params){
 }
 
 
+/* ---------- custom select (replaces <select>) ---------- */
+export function renderCustomSelect(name, options, selectedValue, placeholder){
+  placeholder = placeholder || 'Все категории';
+  var currentLabel = placeholder;
+  var optsHtml = '<div class="custom-select-option'+(selectedValue===''?' selected':'')+'" data-value="">'+esc(placeholder)+'</div>';
+  options.forEach(function(o){
+    var sel = o.value === selectedValue ? ' selected' : '';
+    if (sel) currentLabel = o.label;
+    optsHtml += '<div class="custom-select-option'+sel+'" data-value="'+esc(o.value)+'">'+esc(o.label)+'</div>';
+  });
+  return '<div class="custom-select-wrapper" data-cs-name="'+name+'">'+
+    '<button class="custom-select-trigger" type="button">'+
+      '<span class="cs-value">'+esc(currentLabel)+'</span>'+
+      '<svg class="cs-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>'+
+    '</button>'+
+    '<div class="custom-select-options">'+optsHtml+'</div>'+
+    '<input type="hidden" name="'+name+'" value="'+esc(selectedValue||'')+'">'+
+  '</div>';
+}
+
 export function viewServices(params){
   var me = App.me();
   var cat = params.cat || '';
@@ -484,10 +504,7 @@ export function viewServices(params){
     '<div class="card">'+
       '<form id="filterForm" class="row" style="gap:12px;flex-wrap:wrap">'+
         '<input class="input" name="q" placeholder="Поиск" value="'+esc(q)+'" style="flex:1;min-width:240px">'+
-        '<select class="select" name="cat" style="width:200px">'+
-          '<option value="">Все категории</option>'+
-          CATS.map(function(c){ return '<option value="'+c.id+'"'+(c.id===cat?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+
-        '</select>'+
+        renderCustomSelect('cat', CATS.map(function(c){ return { value: c.id, label: c.name }; }), cat)+
         '<input class="input" name="min" type="number" placeholder="Цена от" value="'+esc(min)+'" style="width:140px">'+
         '<input class="input" name="max" type="number" placeholder="Цена до" value="'+esc(max)+'" style="width:140px">'+
         '<button class="btn-primary" type="submit">Применить</button>'+
