@@ -2225,7 +2225,7 @@ export function viewMessages(activeChatId){
       </div>
       <div class="chat-pane">
         <div class="chat-head">
-          <button class="chat-back" id="chatBackBtn" aria-label="Назад">←</button>
+          <button class="chat-back" id="chatBackBtn" aria-label="К диалогам">← К диалогам</button>
           ${aviHTML(other)}
           <div>
             <div class="name">${esc(other?other.name:'—')}</div>
@@ -2768,11 +2768,11 @@ export function viewAdminUsers(){
       var roleDot = u.isAdmin ? '#a855f7' : u.role === 'freelancer' ? '#60a5fa' : '#34d399';
       var isSelf = u.id === me?.id;
       return '<tr>'+
-        '<td class="admin-user-cell"><a href="/profile/'+u.id+'" data-link class="admin-user-name">'+esc(u.name||'Без имени')+'</a><div class="admin-user-email">'+esc(u.email||'')+'</div></td>'+
-        '<td><span class="admin-dot" style="background:'+roleDot+'"></span> '+roleLabel+'</td>'+
-        '<td><span class="admin-dot" style="background:'+dotColor+'"></span> '+statusText+'</td>'+
-        '<td class="admin-balance-cell">'+fmtMoney(u.balance||0)+'</td>'+
-        '<td>'+
+        '<td class="admin-user-cell" data-label="Пользователь"><a href="/profile/'+u.id+'" data-link class="admin-user-name">'+esc(u.name||'Без имени')+'</a><div class="admin-user-email">'+esc(u.email||'')+'</div></td>'+
+        '<td data-label="Роль"><span class="admin-dot" style="background:'+roleDot+'"></span> '+roleLabel+'</td>'+
+        '<td data-label="Статус"><span class="admin-dot" style="background:'+dotColor+'"></span> '+statusText+'</td>'+
+        '<td class="admin-balance-cell" data-label="Баланс">'+fmtMoney(u.balance||0)+'</td>'+
+        '<td data-label="Действия">'+
         (isSelf ? '<span class="admin-self-label">—</span>' : '<div class="admin-actions-row">'+
           '<button class="admin-action-btn" data-'+(isBlocked?'unban':'ban')+'="'+u.id+'"><span class="button-content"><span class="title">Блок</span><span class="subtitle">Статус</span></span><span class="icon"><span class="action-led"></span></span></button>'+
           '<button class="admin-action-btn" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'"><span class="button-content"><span class="title">Роль</span><span class="subtitle">Сменить</span></span><span class="icon">+</span></button>'+
