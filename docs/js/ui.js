@@ -3566,17 +3566,20 @@ export function bindAfterRender(route, param, params){
     if (params.chat) App.markMessagesRead(params.chat);
     var form = $('#chatForm');
     if (form){
-      var chatAttachBtn = document.getElementById('chatAttachBtn');
-      var chatFileInputEl = document.getElementById('chatFileInput');
-      if (form.sendBtn) {
-        var newBtn = form.sendBtn.cloneNode(true);
-        form.sendBtn.replaceWith(newBtn);
-      }
-      if (form._submitHandler) form.removeEventListener('submit', form._submitHandler);
-      form._submitHandler = async function(e){
+      var newForm = form.cloneNode(true);
+      form.replaceWith(newForm);
+      form = newForm;
+      var chatAttachBtn = form.querySelector('#chatAttachBtn');
+      var chatFileInputEl = form.querySelector('#chatFileInput');
+      form.addEventListener('submit', async function(e){
         e.preventDefault();
         e.stopPropagation();
         if (window._chatSending) return;
+        var now = Date.now();
+        if (window._lastSendTime && now - window._lastSendTime < 1000){
+          toast('Слишком часто. Подожди секунду.','error');
+          return;
+        }
         var text = form.text.value.trim();
         var imageData = chatFileInputEl?.dataset?.image || '';
         var fileName = chatFileInputEl?.dataset?.fileName || '';
@@ -3586,6 +3589,7 @@ export function bindAfterRender(route, param, params){
         var chats = App.chatsFor(me.id);
         var chatId = params.chat || (chats[0] && chats[0].id);
         if (!chatId) return;
+        window._lastSendTime = now;
         window._chatSending = true;
         form.text.disabled = true;
         form.sendBtn.disabled = true;
@@ -3595,7 +3599,7 @@ export function bindAfterRender(route, param, params){
         else if (imageData && text) text = text + ' [IMAGE_MSG]:' + imageData;
         try {
           var msg = await App.sendMessage(chatId, me.id, text, null, null, null);
-          if (!msg){ toast('Слишком часто. Подожди секунду.','error'); return; }
+          if (!msg) return;
           form.reset();
           var preview = document.getElementById('chatPreview');
           var img = document.getElementById('chatPreviewImg');
@@ -3643,22 +3647,16 @@ export function bindAfterRender(route, param, params){
           window._chatSending = false;
           form.text.focus();
         }
-      };
-      form.addEventListener('submit', form._submitHandler);
-      var attachBtn = document.getElementById('chatAttachBtn');
-      if (attachBtn) {
-        if (attachBtn._clickHandler) attachBtn.removeEventListener('click', attachBtn._clickHandler);
-        attachBtn._clickHandler = function(e){
+      });
+      if (chatAttachBtn) {
+        chatAttachBtn.addEventListener('click', function(e){
           e.preventDefault();
           if (window._chatSending) return;
           document.getElementById('chatFileInput')?.click();
-        };
-        attachBtn.addEventListener('click', attachBtn._clickHandler);
+        });
       }
-      var fileInput = document.getElementById('chatFileInput');
-      if (fileInput) {
-        if (fileInput._changeHandler) fileInput.removeEventListener('change', fileInput._changeHandler);
-        fileInput._changeHandler = async function(){
+      if (chatFileInputEl) {
+        chatFileInputEl.addEventListener('change', async function(){
           if (window._chatSending) return;
           var file = this.files[0];
           if (!file) return;
@@ -3680,36 +3678,26 @@ export function bindAfterRender(route, param, params){
           var input = document.getElementById('chatFileInput');
           if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
           this.disabled = false;
-        };
-        fileInput.addEventListener('change', fileInput._changeHandler);
+        });
       }
       var clearBtn = document.getElementById('chatPreviewClear');
       if (clearBtn) {
-        if (clearBtn._clickHandler) clearBtn.removeEventListener('click', clearBtn._clickHandler);
-        clearBtn._clickHandler = function(){
+        clearBtn.addEventListener('click', function(){
           var preview = document.getElementById('chatPreview');
           var img = document.getElementById('chatPreviewImg');
           var input = document.getElementById('chatFileInput');
           if (preview) preview.style.display = 'none';
           if (img) img.src = '';
           if (input){ input.value = ''; delete input.dataset.image; delete input.dataset.fileName; delete input.dataset.fileType; }
-        };
-        clearBtn.addEventListener('click', clearBtn._clickHandler);
+        });
       }
-      var chatFormRow = document.querySelector('.chat-form');
+      var chatFormRow = form.querySelector('.chat-form');
       if (chatFormRow){
         var dragCounter = 0;
-        if (chatFormRow._dragenterHandler) chatFormRow.removeEventListener('dragenter', chatFormRow._dragenterHandler);
-        chatFormRow._dragenterHandler = function(e){ e.preventDefault(); e.stopPropagation(); dragCounter++; chatFormRow.classList.add('drag-over'); };
-        chatFormRow.addEventListener('dragenter', chatFormRow._dragenterHandler);
-        if (chatFormRow._dragoverHandler) chatFormRow.removeEventListener('dragover', chatFormRow._dragoverHandler);
-        chatFormRow._dragoverHandler = function(e){ e.preventDefault(); e.stopPropagation(); };
-        chatFormRow.addEventListener('dragover', chatFormRow._dragoverHandler);
-        if (chatFormRow._dragleaveHandler) chatFormRow.removeEventListener('dragleave', chatFormRow._dragleaveHandler);
-        chatFormRow._dragleaveHandler = function(e){ e.preventDefault(); e.stopPropagation(); dragCounter--; if (dragCounter === 0) chatFormRow.classList.remove('drag-over'); };
-        chatFormRow.addEventListener('dragleave', chatFormRow._dragleaveHandler);
-        if (chatFormRow._dropHandler) chatFormRow.removeEventListener('drop', chatFormRow._dropHandler);
-        chatFormRow._dropHandler = async function(e){
+        chatFormRow.addEventListener('dragenter', function(e){ e.preventDefault(); e.stopPropagation(); dragCounter++; chatFormRow.classList.add('drag-over'); });
+        chatFormRow.addEventListener('dragover', function(e){ e.preventDefault(); e.stopPropagation(); });
+        chatFormRow.addEventListener('dragleave', function(e){ e.preventDefault(); e.stopPropagation(); dragCounter--; if (dragCounter === 0) chatFormRow.classList.remove('drag-over'); });
+        chatFormRow.addEventListener('drop', async function(e){
           e.preventDefault(); e.stopPropagation(); chatFormRow.classList.remove('drag-over'); dragCounter = 0;
           if (window._chatSending) return;
           var file = e.dataTransfer.files[0];
@@ -3733,8 +3721,7 @@ export function bindAfterRender(route, param, params){
           var input = document.getElementById('chatFileInput');
           if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
           if (chatFileInputEl) chatFileInputEl.disabled = false;
-        };
-        chatFormRow.addEventListener('drop', chatFormRow._dropHandler);
+        });
       }
     }
 
