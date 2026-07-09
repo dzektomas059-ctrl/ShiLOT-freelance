@@ -3568,7 +3568,12 @@ export function bindAfterRender(route, param, params){
     if (form){
       var chatAttachBtn = document.getElementById('chatAttachBtn');
       var chatFileInputEl = document.getElementById('chatFileInput');
-      form.addEventListener('submit', async function(e){
+      if (form.sendBtn) {
+        var newBtn = form.sendBtn.cloneNode(true);
+        form.sendBtn.replaceWith(newBtn);
+      }
+      if (form._submitHandler) form.removeEventListener('submit', form._submitHandler);
+      form._submitHandler = async function(e){
         e.preventDefault();
         e.stopPropagation();
         if (window._chatSending) return;
@@ -3627,6 +3632,9 @@ export function bindAfterRender(route, param, params){
           if (prevText.startsWith('[VOICE_MSG]:')) prevText = '🎤 Голосовое сообщение';
           else if (prevText.startsWith('[IMAGE_MSG]:')) prevText = '📷 Фотография';
           if (ciPrev) ciPrev.textContent = prevText.length > 50 ? prevText.slice(0,50) + '…' : prevText;
+        } catch(err) {
+          console.error(err);
+          toast('Ошибка при отправке сообщения','error');
         } finally {
           form.text.disabled = false;
           form.sendBtn.disabled = false;
@@ -3635,50 +3643,73 @@ export function bindAfterRender(route, param, params){
           window._chatSending = false;
           form.text.focus();
         }
-      });
-      document.getElementById('chatAttachBtn')?.addEventListener('click', function(e){
-        e.preventDefault();
-        if (window._chatSending) return;
-        document.getElementById('chatFileInput')?.click();
-      });
-      document.getElementById('chatFileInput')?.addEventListener('change', async function(){
-        if (window._chatSending) return;
-        var file = this.files[0];
-        if (!file) return;
-        this.disabled = true;
-        var dataUrl;
-        var isImg = file.type.startsWith('image/');
-        try {
-          if (isImg && file.size > 512000){ dataUrl = await compressAndConvertImage(file); }
-          else { dataUrl = await new Promise(function(resolve, reject){ var r = new FileReader(); r.onload = function(){ resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file); }); }
-        } catch(e){ this.disabled = false; toast('Ошибка загрузки файла','error'); return; }
-        var preview = document.getElementById('chatPreview');
-        var img = document.getElementById('chatPreviewImg');
-        var nameEl = document.getElementById('chatPreviewName');
-        if (preview){
-          preview.style.display = 'block';
-          if (isImg && img){ img.src = dataUrl; img.style.display = 'inline'; if (nameEl) nameEl.style.display = 'none'; }
-          else if (nameEl){ nameEl.textContent = '📎 ' + file.name; nameEl.style.display = 'inline'; if (img) img.style.display = 'none'; }
-        }
-        var input = document.getElementById('chatFileInput');
-        if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
-        this.disabled = false;
-      });
-      document.getElementById('chatPreviewClear')?.addEventListener('click', function(){
-        var preview = document.getElementById('chatPreview');
-        var img = document.getElementById('chatPreviewImg');
-        var input = document.getElementById('chatFileInput');
-        if (preview) preview.style.display = 'none';
-        if (img) img.src = '';
-        if (input){ input.value = ''; delete input.dataset.image; delete input.dataset.fileName; delete input.dataset.fileType; }
-      });
+      };
+      form.addEventListener('submit', form._submitHandler);
+      var attachBtn = document.getElementById('chatAttachBtn');
+      if (attachBtn) {
+        if (attachBtn._clickHandler) attachBtn.removeEventListener('click', attachBtn._clickHandler);
+        attachBtn._clickHandler = function(e){
+          e.preventDefault();
+          if (window._chatSending) return;
+          document.getElementById('chatFileInput')?.click();
+        };
+        attachBtn.addEventListener('click', attachBtn._clickHandler);
+      }
+      var fileInput = document.getElementById('chatFileInput');
+      if (fileInput) {
+        if (fileInput._changeHandler) fileInput.removeEventListener('change', fileInput._changeHandler);
+        fileInput._changeHandler = async function(){
+          if (window._chatSending) return;
+          var file = this.files[0];
+          if (!file) return;
+          this.disabled = true;
+          var dataUrl;
+          var isImg = file.type.startsWith('image/');
+          try {
+            if (isImg && file.size > 512000){ dataUrl = await compressAndConvertImage(file); }
+            else { dataUrl = await new Promise(function(resolve, reject){ var r = new FileReader(); r.onload = function(){ resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file); }); }
+          } catch(e){ this.disabled = false; toast('Ошибка загрузки файла','error'); return; }
+          var preview = document.getElementById('chatPreview');
+          var img = document.getElementById('chatPreviewImg');
+          var nameEl = document.getElementById('chatPreviewName');
+          if (preview){
+            preview.style.display = 'block';
+            if (isImg && img){ img.src = dataUrl; img.style.display = 'inline'; if (nameEl) nameEl.style.display = 'none'; }
+            else if (nameEl){ nameEl.textContent = '📎 ' + file.name; nameEl.style.display = 'inline'; if (img) img.style.display = 'none'; }
+          }
+          var input = document.getElementById('chatFileInput');
+          if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
+          this.disabled = false;
+        };
+        fileInput.addEventListener('change', fileInput._changeHandler);
+      }
+      var clearBtn = document.getElementById('chatPreviewClear');
+      if (clearBtn) {
+        if (clearBtn._clickHandler) clearBtn.removeEventListener('click', clearBtn._clickHandler);
+        clearBtn._clickHandler = function(){
+          var preview = document.getElementById('chatPreview');
+          var img = document.getElementById('chatPreviewImg');
+          var input = document.getElementById('chatFileInput');
+          if (preview) preview.style.display = 'none';
+          if (img) img.src = '';
+          if (input){ input.value = ''; delete input.dataset.image; delete input.dataset.fileName; delete input.dataset.fileType; }
+        };
+        clearBtn.addEventListener('click', clearBtn._clickHandler);
+      }
       var chatFormRow = document.querySelector('.chat-form');
       if (chatFormRow){
         var dragCounter = 0;
-        chatFormRow.addEventListener('dragenter', function(e){ e.preventDefault(); e.stopPropagation(); dragCounter++; chatFormRow.classList.add('drag-over'); });
-        chatFormRow.addEventListener('dragover', function(e){ e.preventDefault(); e.stopPropagation(); });
-        chatFormRow.addEventListener('dragleave', function(e){ e.preventDefault(); e.stopPropagation(); dragCounter--; if (dragCounter === 0) chatFormRow.classList.remove('drag-over'); });
-        chatFormRow.addEventListener('drop', async function(e){
+        if (chatFormRow._dragenterHandler) chatFormRow.removeEventListener('dragenter', chatFormRow._dragenterHandler);
+        chatFormRow._dragenterHandler = function(e){ e.preventDefault(); e.stopPropagation(); dragCounter++; chatFormRow.classList.add('drag-over'); };
+        chatFormRow.addEventListener('dragenter', chatFormRow._dragenterHandler);
+        if (chatFormRow._dragoverHandler) chatFormRow.removeEventListener('dragover', chatFormRow._dragoverHandler);
+        chatFormRow._dragoverHandler = function(e){ e.preventDefault(); e.stopPropagation(); };
+        chatFormRow.addEventListener('dragover', chatFormRow._dragoverHandler);
+        if (chatFormRow._dragleaveHandler) chatFormRow.removeEventListener('dragleave', chatFormRow._dragleaveHandler);
+        chatFormRow._dragleaveHandler = function(e){ e.preventDefault(); e.stopPropagation(); dragCounter--; if (dragCounter === 0) chatFormRow.classList.remove('drag-over'); };
+        chatFormRow.addEventListener('dragleave', chatFormRow._dragleaveHandler);
+        if (chatFormRow._dropHandler) chatFormRow.removeEventListener('drop', chatFormRow._dropHandler);
+        chatFormRow._dropHandler = async function(e){
           e.preventDefault(); e.stopPropagation(); chatFormRow.classList.remove('drag-over'); dragCounter = 0;
           if (window._chatSending) return;
           var file = e.dataTransfer.files[0];
@@ -3702,13 +3733,19 @@ export function bindAfterRender(route, param, params){
           var input = document.getElementById('chatFileInput');
           if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
           if (chatFileInputEl) chatFileInputEl.disabled = false;
-    });
-  }
-}
+        };
+        chatFormRow.addEventListener('drop', chatFormRow._dropHandler);
+      }
+    }
 
 window.INFO_PAGES_DATA = INFO_PAGES_DATA;
 window.viewInfoPage = viewInfoPage;
-    $('#chatBackBtn')?.addEventListener('click', function(){ navigate('/messages'); });
+    var backBtn = $('#chatBackBtn');
+    if (backBtn) {
+      if (backBtn._clickHandler) backBtn.removeEventListener('click', backBtn._clickHandler);
+      backBtn._clickHandler = function(){ navigate('/messages'); };
+      backBtn.addEventListener('click', backBtn._clickHandler);
+    }
     clearUnread();
     var body = $('#chatBody'); if (body) body.scrollTop = body.scrollHeight;
     var msgInput = form ? form.text : null;
