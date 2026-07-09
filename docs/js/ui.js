@@ -2774,10 +2774,10 @@ export function viewAdminUsers(){
         '<td class="admin-balance-cell">'+fmtMoney(u.balance||0)+'</td>'+
         '<td>'+
         (isSelf ? '<span class="admin-self-label">—</span>' : '<div class="admin-actions-row">'+
-          '<button class="admin-action-btn" data-'+(isBlocked?'unban':'ban')+'="'+u.id+'">Блок<span class="action-led"></span></button>'+
-          '<button class="admin-action-btn" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'">Роль<span class="action-led"></span></button>'+
-          '<button class="admin-action-btn" data-'+(u.isAdmin?'removeadmin':'makeadmin')+'="'+u.id+'">Админ<span class="action-led"></span></button>'+
-          '<button class="admin-action-btn" data-resetbalance="'+u.id+'">Обнулить<span class="action-led"></span></button>'+
+          '<button class="admin-action-btn" data-'+(isBlocked?'unban':'ban')+'="'+u.id+'"><span class="button-content"><span class="title">Блок</span><span class="subtitle">Статус</span></span><span class="icon"><span class="action-led"></span></span></button>'+
+          '<button class="admin-action-btn" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'"><span class="button-content"><span class="title">Роль</span><span class="subtitle">Сменить</span></span><span class="icon">+</span></button>'+
+          '<button class="admin-action-btn" data-'+(u.isAdmin?'removeadmin':'makeadmin')+'="'+u.id+'"><span class="button-content"><span class="title">Админ</span><span class="subtitle">'+(u.isAdmin?'Снять':'Назначить')+'</span></span><span class="icon">★</span></button>'+
+          '<button class="admin-action-btn" data-resetbalance="'+u.id+'"><span class="button-content"><span class="title">Обнулить</span><span class="subtitle">Баланс</span></span><span class="icon">↺</span></button>'+
         '</div>')+
         '</td></tr>';
     }).join('');
