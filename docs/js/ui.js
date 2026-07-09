@@ -3575,11 +3575,6 @@ export function bindAfterRender(route, param, params){
         e.preventDefault();
         e.stopPropagation();
         if (window._chatSending) return;
-        var now = Date.now();
-        if (window._lastSendTime && now - window._lastSendTime < 1000){
-          toast('Слишком часто. Подожди секунду.','error');
-          return;
-        }
         var text = form.text.value.trim();
         var imageData = chatFileInputEl?.dataset?.image || '';
         var fileName = chatFileInputEl?.dataset?.fileName || '';
@@ -3589,7 +3584,6 @@ export function bindAfterRender(route, param, params){
         var chats = App.chatsFor(me.id);
         var chatId = params.chat || (chats[0] && chats[0].id);
         if (!chatId) return;
-        window._lastSendTime = now;
         window._chatSending = true;
         form.text.disabled = true;
         form.sendBtn.disabled = true;
