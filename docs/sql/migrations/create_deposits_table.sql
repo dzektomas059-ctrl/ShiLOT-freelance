@@ -12,9 +12,12 @@ CREATE TABLE IF NOT EXISTS public.deposits (
   tx_id TEXT,
   status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'completed', 'failed', 'expired')),
   metadata JSONB DEFAULT '{}'::jsonb,
+  currency TEXT DEFAULT 'USD',
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now()
 );
+
+ALTER TABLE public.deposits ADD COLUMN IF NOT EXISTS currency TEXT DEFAULT 'USD';
 
 ALTER TABLE public.deposits ENABLE ROW LEVEL SECURITY;
 
