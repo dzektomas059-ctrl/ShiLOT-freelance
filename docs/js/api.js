@@ -1521,6 +1521,20 @@ export const App = {
     upsertById(this.state.users, fromProfile(data))
     return true
   },
+  async getAdminProfiles(){
+    const { data, error } = await sb.rpc('admin_get_profiles')
+    if (error) throw error
+    if (!data) return []
+    return data.map(fromProfile)
+  },
+  async resetUserBalance(id){
+    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    const { error } = await sb.rpc('admin_reset_balance', { target_user_id: id })
+    if (error) throw error
+    const u = this.state.users.find(x => x.id === id)
+    if (u) u.balance = 0
+    return true
+  },
   async fileComplaint(targetType, targetId, reason){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
     const { data, error } = await sb.from('complaints').insert([{

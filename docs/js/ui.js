@@ -2751,34 +2751,42 @@ export function viewAdminServices(){
 }
 export function viewAdminUsers(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
-  var users = [...App.state.users].sort(function(a,b){ return (a.name||'').localeCompare(b.name||'') || 0; });
   var me = App.me();
-  return '<div class="container"><div class="page-title"><h1>Пользователи</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
-    '<div class="admin-table-wrapper"><table class="admin-table">'+
-    '<thead><tr><th>Имя</th><th>Email</th><th>Роль</th><th>Статус</th><th>Действия</th></tr></thead>'+
-    '<tbody>'+users.map(function(u){
+  var html = '<div class="container"><div class="page-title"><h1>Пользователи</h1><a class="btn-ghost" href="#admin" data-link>← Назад</a></div>'+
+    '<div id="adminUsersWrap" class="admin-table-wrapper"><table class="admin-table">'+
+    '<thead><tr><th>Пользователь</th><th>Роль</th><th>Статус</th><th>Баланс</th><th>Действия</th></tr></thead>'+
+    '<tbody id="adminUsersBody"><tr><td colspan="5" style="text-align:center;padding:40px;color:#6b7280">Загрузка…</td></tr></tbody></table></div></div>';
+  App.getAdminProfiles().then(function(users){
+    var tbody = document.getElementById('adminUsersBody');
+    if (!tbody) return;
+    tbody.innerHTML = users.map(function(u){
       var roleLabel = u.role === 'freelancer' ? 'Фрилансер' : u.role === 'client' ? 'Заказчик' : u.role || '—';
       if (u.isAdmin) roleLabel += ' (админ)';
-      var roleClass = u.isAdmin ? 'admin' : u.role;
       var isBlocked = !!u.banned;
+      var dotColor = isBlocked ? '#ef4444' : '#22c55e';
+      var statusText = isBlocked ? 'Заблокирован' : 'Активен';
+      var roleDot = u.isAdmin ? '#a855f7' : u.role === 'freelancer' ? '#60a5fa' : '#34d399';
+      var isSelf = u.id === me?.id;
       return '<tr>'+
-        '<td class="user-name-cell"><a href="#profile/'+u.id+'" data-link>'+esc(u.name||'Без имени')+'</a></td>'+
-        '<td class="user-email-cell">'+esc(u.email)+'</td>'+
-        '<td class="user-role-cell"><span class="role-badge role-'+roleClass+'">'+roleLabel+'</span></td>'+
-        '<td class="user-status-cell"><span class="status-badge status-'+(isBlocked?'blocked':'active')+'">'+(isBlocked?'Заблокирован':'Активен')+'</span></td>'+
+        '<td class="admin-user-cell"><a href="#profile/'+u.id+'" data-link class="admin-user-name">'+esc(u.name||'Без имени')+'</a><div class="admin-user-email">'+esc(u.email||'')+'</div></td>'+
+        '<td><span class="admin-dot" style="background:'+roleDot+'"></span> '+roleLabel+'</td>'+
+        '<td><span class="admin-dot" style="background:'+dotColor+'"></span> '+statusText+'</td>'+
+        '<td class="admin-balance-cell">'+fmtMoney(u.balance||0)+'</td>'+
         '<td>'+
-        (u.id !== me?.id ? '<div class="action-buttons-group">'+
+        (isSelf ? '<span class="admin-self-label">—</span>' : '<div class="admin-actions-row">'+
           (isBlocked
-            ? '<button class="btn-admin-action btn-block" data-unban="'+u.id+'">Разблокировать</button>'
-            : '<button class="btn-admin-action btn-block" data-ban="'+u.id+'">Заблокировать</button>')+
-          '<button class="btn-admin-action btn-role" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'">→ '+(u.role==='freelancer'?'Заказчик':'Фрилансер')+'</button>'+
+            ? '<button class="btn-admin-action" data-unban="'+u.id+'">Разблокировать</button>'
+            : '<button class="btn-admin-action" data-ban="'+u.id+'">Заблокировать</button>')+
+          '<button class="btn-admin-action" data-setrole="'+u.id+'|'+(u.role==='freelancer'?'client':'freelancer')+'">'+(u.role==='freelancer'?'→ Заказчик':'→ Фрилансер')+'</button>'+
           (u.isAdmin
-            ? '<button class="btn-admin-action btn-make-admin" data-removeadmin="'+u.id+'">Снять админа</button>'
-            : '<button class="btn-admin-action btn-make-admin" data-makeadmin="'+u.id+'">Назначить админом</button>')+
-        '</div>' : '')+
+            ? '<button class="btn-admin-action" data-removeadmin="'+u.id+'">Снять админа</button>'
+            : '<button class="btn-admin-action" data-makeadmin="'+u.id+'">Назначить админом</button>')+
+          '<button class="btn-admin-action" data-resetbalance="'+u.id+'">Обнулить</button>'+
+        '</div>')+
         '</td></tr>';
-    }).join('')+
-    '</tbody></table></div></div>';
+    }).join('');
+  }).catch(function(e){ console.warn('getAdminProfiles error:', e); });
+  return html;
 }
 export function viewAdminComplaints(){
   if (!App.isAdmin()) return notFound('Доступ только администратору');
@@ -3970,6 +3978,13 @@ window.viewInfoPage = viewInfoPage;
     $$('[data-removeadmin]').forEach(function(b){ b.onclick = async function(){
       if (!confirm('Снять права администратора?')) return;
       try { await App.setUserAdmin(b.dataset.removeadmin, false); toast('Администратор снят','success'); render(); }
+      catch(e){ toast(e.message,'error'); }
+    }; });
+    $$('[data-resetbalance]').forEach(function(b){ b.onclick = async function(){
+      var uid = b.dataset.resetbalance;
+      var u = App.state.users.find(function(x){ return x.id === uid; });
+      if (!confirm('Вы уверены, что хотите обнулить баланс пользователя «'+(u?esc(u.name):'')+'»?')) return;
+      try { await App.resetUserBalance(uid); toast('Баланс обнулён','success'); render(); }
       catch(e){ toast(e.message,'error'); }
     }; });
   }
