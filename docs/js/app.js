@@ -854,6 +854,5 @@ document.addEventListener('click', e => {
   document.querySelectorAll('.custom-select-trigger.active').forEach(function(t){ t.classList.remove('active') });
 })
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(function(registrations) { for(let registration of registrations) registration.unregister() })
-  if (window.caches) { caches.keys().then(function(names) { for(let name of names) caches.delete(name) }) }
+  navigator.serviceWorker.register('./sw.js', { scope: './' });
 }
