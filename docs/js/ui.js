@@ -219,6 +219,8 @@ export function viewHome(){
     tasks: App.state.tasks.length,
     services: App.state.services.length,
     orders: App.state.orders.length,
+    freelancers: App.state.users.filter(function(u){ return u.role === 'freelancer' }).length,
+    completed: App.state.orders.filter(function(o){ return o.status === 'completed' }).length,
   };
   var isGuest = !me;
   var connectsPct = me ? Math.round((me.connectsRemaining??50)/50*100) : 0;
@@ -235,13 +237,15 @@ export function viewHome(){
     + '</div></div></section>'
     + '<section class="landing-section landing-stats"><div class="container"><div class="stats-grid">'
     + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.users+'">0</span><span class="stat-label">Пользователей</span></div>'
+    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.freelancers+'">0</span><span class="stat-label">Фрилансеров</span></div>'
     + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.tasks+'">0</span><span class="stat-label">Активных заданий</span></div>'
     + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.services+'">0</span><span class="stat-label">Услуг на витрине</span></div>'
     + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.orders+'">0</span><span class="stat-label">Сделок проведено</span></div>'
+    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.completed+'">0</span><span class="stat-label">Завершено проектов</span></div>'
     + '</div></div></section>'
     + '<section class="landing-section"><div class="container"><h2 class="reveal" style="text-align:center;font-size:28px;margin:0 0 40px">Как это работает</h2>'
     + '<div class="hiw-grid">'
-    + ['Регистрируешься за 30 секунд','Находишь задание или услугу','Договариваешься в чате','Получаешь оплату'].map(function(txt,i){return '<div class="premium-card hiw-card reveal"><div class="hiw-num">'+(i+1)+'</div><h3>'+txt+'</h3><p>Простая система без лишних шагов</p></div>';}).join('')
+    + ['Регистрируешься за 30 секунд','Находишь задание или услугу','Договариваешься в чате','Получаешь оплату','Оставляешь отзыв','Развиваешь портфолио'].map(function(txt,i){return '<div class="premium-card hiw-card reveal"><div class="hiw-num">'+(i+1)+'</div><h3>'+txt+'</h3><p>Простая система без лишних шагов</p></div>';}).join('')
     + '</div></div></section>'
     + '<section class="landing-section"><div class="container"><div class="tavern-demo reveal">'
     + '<div class="tavern-demo-inner"><div>'
