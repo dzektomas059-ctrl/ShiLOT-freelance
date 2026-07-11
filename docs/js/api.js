@@ -1,4 +1,5 @@
 import { sb, SUPABASE_URL, PAYGATE_WALLET, PLATFORM_COMMISSION } from './config.js'
+import { RealtimeManager } from './realtime.js'
 import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, safeUrl, rateLimit, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts } from './utils.js'
 
 /* cross-module helpers accessed via window to avoid circular imports */
@@ -437,12 +438,11 @@ export const App = {
     pages: { jobs: 0, proposals: 0, users: 0 },
     hasMore: { jobs: true, proposals: true, users: true },
   },
-  _channels: [],
   _pendingRender: null,
+  _gen: 0,
+  rt: null,
   _tavernProjects: [],
   _tavernProposals: [],
-  _pollTimer: null,
-  _lastMsgCount: 0,
 
   async init(){
     const loader = document.getElementById('app-loader') || document.querySelector('.loader-overlay')
@@ -476,7 +476,26 @@ export const App = {
         try { await this.ensureProfile() } catch(e) { console.warn('ensureProfile error:', e) }
         try { this._cacheProfile() } catch(_){}
       }
-      try { this.subscribeRealtime() } catch(e) { console.warn('subscribeRealtime error:', e) }
+      try {
+        this.rt = new RealtimeManager({
+          notification: p => this._onNotification(p),
+          order: p => this._onOrder(p),
+          profile: p => this._onProfile(p),
+          job: p => this._onJob(p),
+          service: p => this._onService(p),
+          review: p => this._onReview(p),
+          application: p => this._onApplication(p),
+          proposal: p => this._onProposal(p),
+          tavern_project: p => this._onTavernProject(p),
+          tavern_proposal: p => this._onTavernProposal(p),
+          chat: p => this._onChat(p),
+          message: p => this._onMessage(p),
+          complaint: p => { if (this.isAdmin()) { if (p.eventType === 'INSERT' && p.new) { upsertById(this.state.complaints, fromComplaint(p.new)); window.scheduleRender() } else if (p.eventType === 'UPDATE' && p.new) { upsertById(this.state.complaints, fromComplaint(p.new)); window.scheduleRender() } } },
+          withdrawal: p => { if (this.isAdmin()) { if (p.eventType === 'INSERT' && p.new) { upsertById(this.state.withdrawals, fromWithdrawal(p.new)); window.scheduleRender() } else if (p.eventType === 'UPDATE' && p.new) { upsertById(this.state.withdrawals, fromWithdrawal(p.new)); window.scheduleRender() } } },
+          dispute: p => { if (this.isAdmin()) { if (p.eventType === 'INSERT' && p.new) { upsertById(this.state.disputes, fromDispute(p.new)); window.scheduleRender() } else if (p.eventType === 'UPDATE' && p.new) { upsertById(this.state.disputes, fromDispute(p.new)); window.scheduleRender() } } },
+        })
+        this.rt.init(this.state.session, this.isAdmin())
+      } catch(e) { console.warn('rt.init error:', e) }
       try {
         sb.auth.onAuthStateChange(async (event, sess) => {
           if (event === 'PASSWORD_RECOVERY'){
@@ -486,7 +505,6 @@ export const App = {
             return
           }
           const newId = sess?.user?.id || null
-          try { if (sess?.access_token) sb.realtime.setAuth(sess.access_token) } catch(_){}
           if (newId !== this.state.session){
             this.state.session = newId
             if (!newId){ try { localStorage.removeItem('minilit_profile_cache') } catch(_){} }
@@ -495,7 +513,26 @@ export const App = {
               await this.ensureProfile()
               this._cacheProfile()
             }
-            await this.subscribeRealtime()
+            this._gen++
+            if (this.rt) this.rt.destroy()
+            this.rt = new RealtimeManager({
+              notification: p => this._onNotification(p),
+              order: p => this._onOrder(p),
+              profile: p => this._onProfile(p),
+              job: p => this._onJob(p),
+              service: p => this._onService(p),
+              review: p => this._onReview(p),
+              application: p => this._onApplication(p),
+              proposal: p => this._onProposal(p),
+              tavern_project: p => this._onTavernProject(p),
+              tavern_proposal: p => this._onTavernProposal(p),
+              chat: p => this._onChat(p),
+              message: p => this._onMessage(p),
+              complaint: p => { if (this.isAdmin()) { if (p.eventType === 'INSERT' && p.new) { upsertById(this.state.complaints, fromComplaint(p.new)); window.scheduleRender() } else if (p.eventType === 'UPDATE' && p.new) { upsertById(this.state.complaints, fromComplaint(p.new)); window.scheduleRender() } } },
+              withdrawal: p => { if (this.isAdmin()) { if (p.eventType === 'INSERT' && p.new) { upsertById(this.state.withdrawals, fromWithdrawal(p.new)); window.scheduleRender() } else if (p.eventType === 'UPDATE' && p.new) { upsertById(this.state.withdrawals, fromWithdrawal(p.new)); window.scheduleRender() } } },
+              dispute: p => { if (this.isAdmin()) { if (p.eventType === 'INSERT' && p.new) { upsertById(this.state.disputes, fromDispute(p.new)); window.scheduleRender() } else if (p.eventType === 'UPDATE' && p.new) { upsertById(this.state.disputes, fromDispute(p.new)); window.scheduleRender() } } },
+            })
+            this.rt.init(newId, this.isAdmin())
             window.renderTopActions()
             window.render()
             if (newId){
@@ -575,53 +612,54 @@ export const App = {
         isAdmin = myProfile?.is_admin === true
       } catch(e) { console.warn('fetchAll: admin check failed', e) }
     }
+    this._gen++
+    const gen = this._gen
     const me = this.me()
     const safeQuery = async (label, promise) => {
       try { return await promise }
       catch(e) { console.warn(`fetchAll: "${label}" query failed:`, e); return { data: [] } }
     }
     const notifPromise = (me && sessionId)
-      ? sb.from('notifications').select('*').eq('user_id', sessionId).order('created_at', { ascending: false }).limit(50)
-      : sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50)
+      ? sb.from('notifications').select('id,user_id,type,title,body,data,link,is_read,created_at').eq('user_id', sessionId).order('created_at', { ascending: false }).limit(50)
+      : Promise.resolve({ data: [] })
     const complaintsPromise = isAdmin
-      ? sb.from('complaints').select('*')
+      ? sb.from('complaints').select('id,complainant_id,target_type,target_id,reason,status,created_at')
       : Promise.resolve({ data: [] })
     const withdrawalsPromise = isAdmin
-      ? sb.from('withdrawals').select('*').order('created_at', { ascending: false }).limit(100)
+      ? sb.from('withdrawals').select('id,user_id,amount,wallet_address,status,created_at').order('created_at', { ascending: false }).limit(100)
       : Promise.resolve({ data: [] })
     const meId = sessionId
     const tavernPropsPromise = meId
-      ? sb.from('tavern_proposals').select('*').eq('freelancer_id', meId).limit(100)
+      ? sb.from('tavern_proposals').select('id,project_id,freelancer_id,cover_letter,price,status,created_at').eq('freelancer_id', meId).limit(100)
       : Promise.resolve({ data: [] })
     const disputesPromise = isAdmin
-      ? sb.from('disputes').select('*').order('created_at', { ascending: false })
+      ? sb.from('disputes').select('id,order_id,opened_by,reason,admin_decision,client_share,freelancer_share,status,created_at,resolved_at').order('created_at', { ascending: false })
       : Promise.resolve({ data: [] })
-    const [p, j, s, a, o, cc, m, r, pr, pf, nn, bk, tp, complaints, withdrawals, tavernProps, disputes] = await Promise.all([
-      safeQuery('profiles', sb.from('public_profiles').select('*').range(0, 49)),
-      safeQuery('jobs', sb.from('jobs').select('*').order('created_at', { ascending: false }).range(0, 49)),
-      safeQuery('services', sb.from('services').select('*').order('created_at', { ascending: false }).limit(100)),
-      safeQuery('applications', sb.from('applications').select('*').order('created_at', { ascending: false }).limit(100)),
-      safeQuery('orders', sb.from('orders').select('*').order('created_at', { ascending: false }).limit(100)),
-      safeQuery('chats', sb.from('chats').select('*').order('last_at', { ascending: false }).limit(100)),
-      safeQuery('messages', sb.from('messages').select('*').order('created_at', { ascending: true }).limit(100)),
-      safeQuery('reviews', sb.from('reviews').select('*').order('created_at', { ascending: false }).limit(100)),
-      safeQuery('proposals', sb.from('proposals').select('*').order('created_at', { ascending: false }).range(0, 49)),
-      safeQuery('portfolio', sb.from('portfolio').select('*').order('created_at', { ascending: false }).limit(100)),
+    const [p, j, s, a, o, cc, r, pr, pf, nn, bk, tp, complaints, withdrawals, tavernProps, disputes] = await Promise.all([
+      safeQuery('profiles', sb.from('public_profiles').select('id,name,role,avatar_url,cover_url,rating,reviews_count,orders_done,orders_total,specialization,last_seen,activity_status,banned').range(0, 49)),
+      safeQuery('jobs', sb.from('jobs').select('id,title,description,category,budget,client_id,status,moderation_status,created_at').order('created_at', { ascending: false }).range(0, 49)),
+      safeQuery('services', sb.from('services').select('id,title,description,category,price,freelancer_id,moderation_status,created_at').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('applications', sb.from('applications').select('id,job_id,freelancer_id,message,status,created_at').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('orders', sb.from('orders').select('id,service_id,client_id,freelancer_id,status,price,title,payment_proof,escrow_amount,dispute_reason,delivered_at,auto_close_days,auto_close_at,closed_at,dispute_opened_at,created_at,updated_at').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('chats', sb.from('chats').select('id,client_id,freelancer_id,job_id,order_id,last_text,last_at,created_at').order('last_at', { ascending: false }).limit(100)),
+      safeQuery('reviews', sb.from('reviews').select('id,order_id,service_id,reviewer_id,freelancer_id,target_role,stars,text,created_at').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('proposals', sb.from('proposals').select('id,task_id,freelancer_id,title,description,price,deadline,video_url,status,created_at').order('created_at', { ascending: false }).range(0, 49)),
+      safeQuery('portfolio', sb.from('portfolio').select('id,user_id,title,description,image_url,image_urls,project_url,created_at').order('created_at', { ascending: false }).limit(100)),
       safeQuery('notifications', notifPromise),
-      safeQuery('bookmarks', sb.from('bookmarks').select('*').limit(100)),
-      safeQuery('tavern_projects', sb.from('tavern_projects').select('*').eq('status','open').order('created_at', { ascending: false }).limit(100)),
+      safeQuery('bookmarks', sb.from('bookmarks').select('id,user_id,target_type,target_id,created_at').limit(100)),
+      safeQuery('tavern_projects', sb.from('tavern_projects').select('id,title,description,budget,category,client_id,status,proposal_count,created_at,closed_at').eq('status','open').order('created_at', { ascending: false }).limit(100)),
       safeQuery('complaints', complaintsPromise),
       safeQuery('withdrawals', withdrawalsPromise),
       safeQuery('tavern_proposals', tavernPropsPromise),
       safeQuery('disputes', disputesPromise),
     ])
+    if (gen !== this._gen) return
     this.state.users    = (p.data||[]).map(fromProfile)
     this.state.tasks    = (j.data||[]).map(fromJob)
     this.state.services = (s.data||[]).map(fromService)
     this.state.responses= (a.data||[]).map(fromApplication)
     this.state.orders   = (o.data||[]).map(fromOrder)
     this.state.chats    = (cc.data||[]).map(fromChat)
-    this.state.messages = (m.data||[]).map(fromMessage)
     this.state.reviews  = (r.data||[]).map(fromReview)
     this.state.proposals= (pr.data||[]).map(fromProposal)
     this.state.portfolio= (pf.data||[]).map(fromPortfolio)
@@ -772,11 +810,8 @@ export const App = {
     return { ok:true, user: this.me(), session: data.session }
   },
   async logout(){
-    this.stopMessagePolling()
-    if (this._channels && this._channels.length){
-      for (const c of this._channels){ try { sb.removeChannel(c) } catch(_){} }
-      this._channels = []
-    }
+    this._gen++
+    if (this.rt) this.rt.destroy()
     try { sb.auth.signOut({ scope: 'local' }) } catch(_){}
     try {
       for (const k of Object.keys(localStorage)){
@@ -1630,84 +1665,26 @@ export const App = {
   },
 
   /* ----- realtime ----- */
-  async subscribeRealtime(){
-    try {
-      const { data:{ session } } = await sb.auth.getSession()
-      if (session?.access_token) sb.realtime.setAuth(session.access_token)
-    } catch(_){}
-    if (this._pollTimer) {
-      clearInterval(this._pollTimer)
-      this._pollTimer = null
+  async subscribeRealtime(){},
+
+  async fetchMessages(chatId, options = {}){
+    const gen = this._gen
+    let query = sb.from('messages').select('id,chat_id,sender_id,text,image_url,file_name,file_type,client_id,delivered_at,read_at,created_at')
+      .eq('chat_id', chatId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50)
+    if (options.cursor) {
+      query = query.or(`created_at.lt.${options.cursor[0]},and(created_at.eq.${options.cursor[0]},id.lt.${options.cursor[1]})`)
     }
-    if (this._channels && this._channels.length){
-      for (const c of this._channels){ try { sb.removeChannel(c) } catch(_){} }
-      this._channels = []
-    }
-    if (!this._channels) this._channels = []
-    console.log("🔄 Подписываемся на Realtime каналы...")
-    const ch = sb.channel('public:minilit:' + Date.now())
-      .on('postgres_changes', { event:'*', schema:'public', table:'messages'  }, p => this._onMessage(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'chats'     }, p => this._onChat(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'jobs'      }, p => this._onJob(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'services'  }, p => this._onService(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'applications'}, p => this._onApplication(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'orders'    }, p => this._onOrder(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'profiles'  }, p => this._onProfile(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'reviews'   }, p => this._onReview(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'proposals' }, p => this._onProposal(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'notifications'}, p => this._onNotification(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'tavern_projects'}, p => this._onTavernProject(p))
-      .on('postgres_changes', { event:'*', schema:'public', table:'tavern_proposals'}, p => this._onTavernProposal(p))
-      .subscribe((status, err) => {
-        this._rtConnected = status === 'SUBSCRIBED'
-        console.log("📡 Realtime статус:", status)
-        if (!this._rtConnected && !this._pollTimer) {
-          setTimeout(() => { if (!this._rtConnected) this.startMessagePolling() }, 5000)
-        }
-      })
-    this._channels.push(ch)
-  },
-  startMessagePolling(){
-    if (this._pollTimer) clearInterval(this._pollTimer)
-    this._pollTimer = setInterval(() => {
-      if (this._rtConnected) return
-      if (typeof parsePath !== 'function') return
-      const route = parsePath().route
-      if (route !== 'messages' && route !== 'home') return
-      const activeChat = parsePath().params.chat
-      const chatId = activeChat || (this.chatsFor(this.me()?.id || '')?.[0]?.id)
-      if (!chatId) return
-      sb.from('messages').select('id,created_at').eq('chat_id', chatId)
-        .order('created_at', { ascending: false }).limit(1)
-        .then(({ data, error }) => {
-          if (error) return
-          if (data && data.length > 0) {
-            const newest = data[0]
-            const existing = this.state.messages.find(m => m.id === newest.id)
-            if (!existing) {
-              console.log("📡 Polling: обнаружено новое сообщение, загружаем...")
-              this.fetchMessages(chatId)
-            }
-          }
-        }).catch(() => {})
-    }, 3000)
-  },
-  stopMessagePolling(){
-    if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null }
-  },
-  async fetchMessages(chatId){
-    const { data, error } = await sb.from('messages').select('*')
-      .eq('chat_id', chatId).order('created_at', { ascending: true })
-    if (error) return
+    const { data, error } = await query
+    if (error) return { data: [], error }
+    if (gen !== this._gen) return { data: [], stale: true }
+    const msgs = (data || []).map(fromMessage).reverse()
     const existingIds = new Set(this.state.messages.map(m => m.id))
-    let added = false
-    for (const row of data || []) {
-      if (!existingIds.has(row.id)) {
-        this.state.messages.push(fromMessage(row))
-        added = true
-      }
+    let added = 0
+    for (const m of msgs) {
+      if (!existingIds.has(m.id)) { this.state.messages.push(m); existingIds.add(m.id); added++ }
     }
     if (added) { try { window.dispatchEvent(new CustomEvent('chat:fetch', { detail: { chatId } })) } catch(_){} }
+    return { data: msgs, error: null }
   },
   _onMessage(p){
     window._rtMsg = (window._rtMsg||0) + 1; window._rtLast = p

@@ -833,6 +833,7 @@ const ChatView = {
     if (this._chatId === chatId) return
     this.unmount()
     this._chatId = chatId
+    if (window.App && window.App.rt) window.App.rt.mountChat(chatId)
     this._ac = new AbortController()
     var signal = this._ac.signal
     clearUnread()
@@ -888,9 +889,11 @@ const ChatView = {
     window.addEventListener('chat:message', ChatView._onRealtimeMessage, { signal })
     window.addEventListener('chat:update-preview', ChatView._onUpdatePreview, { signal })
     window.addEventListener('chat:fetch', ChatView._onFetch, { signal })
+    App.fetchMessages(chatId)
   },
 
   unmount(){
+    if (window.App && window.App.rt) window.App.rt.unmountChat()
     if (this._ac){ this._ac.abort(); this._ac = null }
     if (this._scrollRaf){ cancelAnimationFrame(this._scrollRaf); this._scrollRaf = null }
     if (this._ro){ this._ro.disconnect(); this._ro = null }
@@ -1235,6 +1238,7 @@ document.addEventListener('click', e => {
     }
   }
 })
+window.addEventListener('pagehide', function(){ if (window.App && window.App.rt) window.App.rt.destroy() })
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { scope: './' });
 }
