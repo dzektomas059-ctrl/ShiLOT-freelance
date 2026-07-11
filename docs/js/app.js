@@ -418,9 +418,9 @@ function showDepositModal(tab){
     <form id="balForm">
       <div class="wallet-section" id="walletSection">
         <div class="form-row">
-          <label id="balAmountLabel">Сумма${activeTab === 'crypto' ? ', USD' : ', ₽'}</label>
-          <input class="input" type="number" name="amount" min="1" step="1" required
-            placeholder="1000" autocomplete="off" id="balAmount">
+          <label id="balAmountLabel">Сумма${activeTab === 'crypto' ? ', USD <span class="muted small">(мин. 2 USD)</span>' : ', ₽'}</label>
+          <input class="input" type="number" name="amount" min="2" step="1" required
+            placeholder="10" autocomplete="off" id="balAmount">
           <div class="err" data-err="amount"></div>
         </div>
         <div class="wallet-conversion" id="conversionHint">
@@ -498,7 +498,7 @@ function showDepositModal(tab){
         submitBtn.disabled = false
       }
       const label = document.getElementById('balAmountLabel')
-      label.textContent = key === 'crypto' ? 'Сумма, USD' : 'Сумма, ₽'
+      label.innerHTML = key === 'crypto' ? 'Сумма, USD <span class="muted small">(мин. 2 USD)</span>' : 'Сумма, ₽'
       balAmount.placeholder = key === 'crypto' ? '10' : '1000'
       balAmount.value = ''
       chips.innerHTML = key === 'crypto'
@@ -604,7 +604,7 @@ function showDepositModal(tab){
     const m = submitBtn.dataset.mode
     clearErrors(form)
     if (!Number.isFinite(amount) || amount <= 0){ return setErr(form,'amount','Введите положительную сумму') }
-    if (m === 'crypto' && (amount < 1 || amount > 100000)){ return setErr(form,'amount','Сумма от 1 до 100 000 USD') }
+    if (m === 'crypto' && (amount < 2 || amount > 100000)){ return setErr(form,'amount','Сумма от 2 до 100 000 USD') }
     if (m === 'withdraw' && amount > Number(me.balance||0)){ return setErr(form,'amount','Недостаточно средств') }
     const old = submitBtn.textContent
     submitBtn.disabled = true

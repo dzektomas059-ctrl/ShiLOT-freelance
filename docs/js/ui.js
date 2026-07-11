@@ -3629,7 +3629,7 @@ export function bindAfterRender(route, param, params){
             }
             bubble.innerHTML = imgHtml + fileHtml + textHtml2 + '<span class="time">' + fmtDate(msg.createdAt) + statusHtml + '</span>';
             body.appendChild(bubble);
-            body.scrollTop = body.scrollHeight;
+            body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
           }
           var ciPrev = document.querySelector('.chat-item.active .ci-prev');
           var prevText = text;
@@ -3749,7 +3749,18 @@ window.viewInfoPage = viewInfoPage;
       backBtn.addEventListener('click', backBtn._clickHandler);
     }
     clearUnread();
-    var body = $('#chatBody'); if (body) body.scrollTop = body.scrollHeight;
+    var body = $('#chatBody');
+    if (body){
+      body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
+      var chatImages = body.querySelectorAll('img:not([loaded])');
+      chatImages.forEach(function(img){
+        img.addEventListener('load', function onLoad(){
+          img.removeEventListener('load', onLoad);
+          img.setAttribute('loaded', '');
+          body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
+        });
+      });
+    }
     var msgInput = form ? form.text : null;
     if (msgInput && !document.activeElement?.closest('.chat-form')){ msgInput.focus(); }
   }

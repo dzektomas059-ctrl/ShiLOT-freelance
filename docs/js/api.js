@@ -1237,7 +1237,7 @@ export const App = {
     if (depError) throw depError
     const adminWallet = PAYGATE_WALLET
     const email = encodeURIComponent(me.email || '')
-    const paygateUrl = `https://checkout.paygate.to/?wallet=${adminWallet}&amount=${n}&currency=USD&email=${email}&custom_user_id=${me.id}&custom_deposit_id=${deposit.id}`
+    const paygateUrl = `https://checkout.paygate.to/?wallet=${adminWallet}&amount=${n}&currency=USD&email=${email}&provider=stripe&custom_user_id=${me.id}&custom_deposit_id=${deposit.id}`
     window.location.href = paygateUrl
   },
   async withdraw(amount){
@@ -1737,7 +1737,7 @@ export const App = {
       requestAnimationFrame(() => {
         const tryScroll = () => {
           const body = document.getElementById("chatBody")
-          if (body) { body.scrollTop = body.scrollHeight; return }
+          if (body) { body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' }); return }
           requestAnimationFrame(tryScroll)
         }
         tryScroll()
