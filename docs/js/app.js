@@ -611,7 +611,14 @@ function showDepositModal(tab){
       if (m === 'crypto'){ section.style.display = 'none'; cryptoStatus.style.display = 'block' }
     try {
       if (m === 'crypto'){
-        await App.initiateDeposit(amount)
+        const payment = await App.createPayGatePayment(amount)
+        const qrImg = $('#pgQr')
+        const addrInput = $('#pgAddress')
+        if (qrImg && payment.qr_code){
+          qrImg.src = payment.qr_code.indexOf('data:image') === 0 ? payment.qr_code : 'data:image/png;base64,' + payment.qr_code
+          qrImg.style.display = 'block'
+        }
+        if (addrInput) addrInput.value = payment.payin_address
         return
       } else {
         const wa = form.wallet_address ? form.wallet_address.value.trim() : ''

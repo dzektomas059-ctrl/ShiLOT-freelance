@@ -1226,19 +1226,16 @@ export const App = {
     upsertById(this.state.users, me)
     return me
   },
-  async initiateDeposit(amount){
+  async createPayGatePayment(amount, orderId){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
-    const n = Number(amount)
-    if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
-    if (n > 100000) throw new Error('Сумма не может превышать 100 000 USD')
-    const { data: deposit, error: depError } = await sb.from('deposits')
-      .insert([{ user_id: me.id, amount: n, currency: 'USD', status: 'pending' }])
-      .select().single()
-    if (depError) throw depError
-    const adminWallet = PAYGATE_WALLET
-    const email = encodeURIComponent(me.email || '')
-    const paygateUrl = `https://checkout.paygate.to/?wallet=${adminWallet}&amount=${n}&currency=USD&email=${email}&provider=stripe-eu&custom_user_id=${me.id}&custom_deposit_id=${deposit.id}`
-    window.location.href = paygateUrl
+    const token = (await sb.auth.getSession())?.data?.session?.access_token
+    if (!token) throw new Error('Сессия не найдена')
+    const body = { amount: Number(amount) }
+    if (orderId) body.order_id = orderId
+    const { data, error } = await sb.functions.invoke('paygate-create-payment', { body })
+    if (error) throw new Error(error.message || 'Ошибка создания платежа')
+    if (!data || !data.payin_address) throw new Error('Пустой ответ от PayGate')
+    return data
   },
   async withdraw(amount){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')

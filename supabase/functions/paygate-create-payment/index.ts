@@ -4,7 +4,6 @@ import { corsHeaders, handleCors } from "../_shared/cors.ts"
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
-const SITE_URL = Deno.env.get("SITE_URL") || "https://dzektomas059-ctrl.github.io/minilit-freelance"
 const PAYGATE_WALLET = Deno.env.get("PAYGATE_WALLET") || "0xE9ef98221E8b8D28DB40D4245E08920ffe3617C9"
 const PAYGATE_API = "https://api.paygate.to/crypto/polygon/usdc"
 
@@ -18,14 +17,17 @@ async function generatePayGateWallet(amountUsd: number): Promise<{
   ipnToken: string
   callbackUrl: string
 }> {
+  console.log("paygate-create-payment: converting", amountUsd, "USD to USDC")
   const convRes = await fetch(`${PAYGATE_API}/convert.php?value=${amountUsd}&from=usd`)
   const convData = await convRes.json()
   if (!convData?.value_coin) {
+    console.error("paygate-create-payment: conversion failed", convData)
     throw new Error("PAYGATE_CONVERSION_FAILED")
   }
   const refTotal = Number(convData.value_coin)
+  console.log("paygate-create-payment: converted to", refTotal, "USDC")
 
-  const callbackUrl = `${SITE_URL}/api/paygate-webhook`
+  const callbackUrl = `${SUPABASE_URL}/functions/v1/paygate-webhook`
   const walletRes = await fetch(
     `${PAYGATE_API}/wallet.php?address=${encodeURIComponent(PAYGATE_WALLET)}&callback=${encodeURIComponent(callbackUrl)}&value=${refTotal}`
   )
@@ -169,8 +171,8 @@ serve(async (req) => {
       })
     }
 
-    if (depositAmount < 1 || depositAmount > 100000) {
-      return new Response(JSON.stringify({ error: "Amount must be between 1 and 100000 USD" }), {
+    if (depositAmount < 2 || depositAmount > 100000) {
+      return new Response(JSON.stringify({ error: "Amount must be between 2 and 100000 USD" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
     }

@@ -27,9 +27,12 @@ serve(async (req) => {
       for (const [k, v] of url.searchParams) params[k] = v
     }
 
+    console.log("paygate-webhook: incoming params", JSON.stringify(params))
+
     const { address_in, txid, value, status: pgStatus, ipn_token, coin, confirmations } = params
 
     if (!address_in) {
+      console.error("paygate-webhook: missing address_in")
       return new Response(JSON.stringify({ error: "Missing address_in" }), {
         status: 400, headers: { "Content-Type": "application/json" },
       })
@@ -37,7 +40,7 @@ serve(async (req) => {
 
     const { data: payment, error: lookupError } = await supabase
       .from("paygate_payments")
-      .select("id, order_id, user_id, amount, status, payin_address, type")
+      .select("id, order_id, user_id, amount, status, payin_address, type, ipn_token")
       .eq("payin_address", address_in)
       .maybeSingle()
 
@@ -48,7 +51,23 @@ serve(async (req) => {
       })
     }
 
+    if (ipn_token && payment.ipn_token && ipn_token !== payment.ipn_token) {
+      console.error("paygate-webhook: ipn_token mismatch for payment", payment.id)
+      return new Response(JSON.stringify({ error: "Invalid ipn_token" }), {
+        status: 403, headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    if (pgStatus === "failed" || pgStatus === "expired") {
+      console.log("paygate-webhook: payment", payment.id, "marked as", pgStatus)
+      await supabase.from("paygate_payments").update({ status: pgStatus }).eq("id", payment.id)
+      return new Response(JSON.stringify({ received: true, status: pgStatus }), {
+        status: 200, headers: { "Content-Type": "application/json" },
+      })
+    }
+
     if (payment.status === "paid") {
+      console.log("paygate-webhook: payment", payment.id, "already paid (idempotent)")
       return new Response(JSON.stringify({ received: true, idempotent: true }), {
         status: 200, headers: { "Content-Type": "application/json" },
       })
@@ -57,12 +76,14 @@ serve(async (req) => {
     const minConfirmations = 1
     const confCount = Number(confirmations || 0)
     if (confCount < minConfirmations) {
+      console.log("paygate-webhook: payment", payment.id, "pending, confirmations", confCount)
       return new Response(JSON.stringify({ received: true, pending: true }), {
         status: 200, headers: { "Content-Type": "application/json" },
       })
     }
 
     const now = new Date().toISOString()
+    console.log("paygate-webhook: confirming payment", payment.id, "txid", txid, "value", value)
     const { error: updateError } = await supabase
       .from("paygate_payments")
       .update({
