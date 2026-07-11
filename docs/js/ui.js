@@ -3755,7 +3755,7 @@ window.viewInfoPage = viewInfoPage;
     clearUnread();
     var body = $('#chatBody');
     if (body){
-      body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
+      body.scrollTo({ top: body.scrollHeight, behavior: 'auto' });
       var chatImages = body.querySelectorAll('img:not([loaded])');
       chatImages.forEach(function(img){
         img.addEventListener('load', function onLoad(){

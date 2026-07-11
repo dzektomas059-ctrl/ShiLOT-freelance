@@ -1735,15 +1735,37 @@ export const App = {
           }
         }
       }
-      window.scheduleRender()
-      requestAnimationFrame(() => {
-        const tryScroll = () => {
-          const body = document.getElementById("chatBody")
-          if (body) { body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' }); return }
-          requestAnimationFrame(tryScroll)
+      const route = typeof parsePath === 'function' ? parsePath().route : ''
+      const activeChat = typeof parsePath === 'function' ? parsePath().params.chat : ''
+      const isActiveChat = route === "messages" && activeChat === m.chatId && me
+      if (isActiveChat && !document.hidden) {
+        const body = document.getElementById('chatBody')
+        if (body) {
+          if (m.senderId === me.id) {
+            body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' })
+            return
+          }
+          const isMine = m.senderId === me.id
+          const statusHtml = isMine ? '<span class="msg-status"><span class="check">\u2713</span></span>' : ''
+          const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeUrl(m.imageUrl)) + '" alt="\u0418\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435">' : ''
+          const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? '<div class="chat-file"><a href="' + esc(m.imageUrl) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : ''
+          let textHtml = ''
+          if (m.text) {
+            if (m.text.startsWith('[VOICE_MSG]:')) {
+              textHtml = '<audio src="'+esc(m.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>'
+            } else if (m.text.startsWith('[IMAGE_MSG]:')) {
+              textHtml = '<img src="'+esc(m.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="\u0412\u043b\u043e\u0436\u0435\u043d\u043d\u043e\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435">'
+            } else {
+              textHtml = esc(m.text)
+            }
+          }
+          const bubbleHtml = '<div class="bubble ' + (isMine ? 'out' : 'in') + '">' + imgHtml + fileHtml + textHtml + '<span class="time">' + fmtDate(m.createdAt) + statusHtml + '</span></div>'
+          body.insertAdjacentHTML('beforeend', bubbleHtml)
+          body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' })
+          return
         }
-        tryScroll()
-      })
+      }
+      window.scheduleRender()
     }
   },
   _onChat(p){
