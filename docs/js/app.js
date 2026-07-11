@@ -445,15 +445,21 @@ function showDepositModal(tab){
     </form>
     <div class="wallet-recent" id="walletRecent" style="margin-top:16px"></div>
     <div class="wallet-status" id="cryptoStatus" style="display:none">
-      <div id="pgQrWrap" style="text-align:center;margin:16px 0">
-        <img id="pgQr" src="" alt="QR" style="width:180px;height:180px;border-radius:12px;display:none">
+      <div id="pgSkeleton">
+        <div class="skel skel-sq"></div>
+        <div class="skel skel-addr-bar"></div>
       </div>
-      <p id="pgAddressLabel" style="font-size:13px;color:var(--gray);margin-bottom:4px">Отправьте USDC на этот адрес (Polygon):</p>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-        <input class="input" id="pgAddress" readonly style="flex:1;font-family:monospace;font-size:13px;background:var(--bg2);cursor:text;user-select:all">
-        <button class="wallet-chip" id="pgCopyBtn" type="button" title="Копировать">📋</button>
+      <div id="pgContent" style="display:none">
+        <div id="pgQrWrap" style="text-align:center;margin:16px 0">
+          <img id="pgQr" src="" alt="QR" style="width:180px;height:180px;border-radius:12px;display:none">
+        </div>
+        <p id="pgAddressLabel" style="font-size:13px;color:var(--gray);margin-bottom:4px">Отправьте USDC на этот адрес (Polygon):</p>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+          <input class="input" id="pgAddress" readonly style="flex:1;font-family:monospace;font-size:13px;background:var(--bg2);cursor:text;user-select:all">
+          <button class="wallet-chip" id="pgCopyBtn" type="button" title="Копировать" disabled>📋</button>
+        </div>
+        <p style="font-size:12px;color:var(--gray);text-align:center;line-height:1.5">💡 После отправки средства поступят на баланс автоматически в течение нескольких минут.</p>
       </div>
-      <p style="font-size:12px;color:var(--gray);text-align:center;line-height:1.5">💡 После отправки средства поступят на баланс автоматически в течение нескольких минут.</p>
     </div>
   `, 'wallet-modal')
   $('#modalRoot [data-close]').onclick = closeModal;
@@ -612,13 +618,19 @@ function showDepositModal(tab){
     try {
       if (m === 'crypto'){
         const payment = await App.createPayGatePayment(amount)
+        const pgSkeleton = $('#pgSkeleton')
+        const pgContent = $('#pgContent')
         const qrImg = $('#pgQr')
         const addrInput = $('#pgAddress')
+        const copyBtn = $('#pgCopyBtn')
+        if (pgSkeleton) pgSkeleton.style.display = 'none'
+        if (pgContent) pgContent.style.display = 'block'
         if (qrImg && payment.qr_code){
           qrImg.src = payment.qr_code.indexOf('data:image') === 0 ? payment.qr_code : 'data:image/png;base64,' + payment.qr_code
           qrImg.style.display = 'block'
         }
         if (addrInput) addrInput.value = payment.payin_address
+        if (copyBtn) copyBtn.disabled = false
         return
       } else {
         const wa = form.wallet_address ? form.wallet_address.value.trim() : ''
@@ -868,6 +880,19 @@ document.addEventListener('click', e => {
   /* close custom selects on outside click */
   document.querySelectorAll('.custom-select-options.open').forEach(function(p){ p.classList.remove('open') });
   document.querySelectorAll('.custom-select-trigger.active').forEach(function(t){ t.classList.remove('active') });
+  /* copy wallet address */
+  const copyBtn = e.target.closest('#pgCopyBtn')
+  if (copyBtn){
+    const addrInput = document.querySelector('#pgAddress')
+    if (addrInput && addrInput.value){
+      const clean = addrInput.value.replace(/\s+/g,'').replace(/[\(\)]/g,'').trim()
+      navigator.clipboard.writeText(clean).then(function(){
+        const orig = copyBtn.textContent
+        copyBtn.textContent = '✅'
+        setTimeout(function(){ copyBtn.textContent = orig }, 1500)
+      }).catch(function(err){ console.error('Copy failed:', err) })
+    }
+  }
 })
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { scope: './' });
