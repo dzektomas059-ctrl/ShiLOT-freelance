@@ -1237,7 +1237,7 @@ export const App = {
     if (depError) throw depError
     const adminWallet = PAYGATE_WALLET
     const email = encodeURIComponent(me.email || '')
-    const paygateUrl = `https://checkout.paygate.to/?wallet=${adminWallet}&amount=${n}&currency=USD&email=${email}&provider=stripe&custom_user_id=${me.id}&custom_deposit_id=${deposit.id}`
+    const paygateUrl = `https://checkout.paygate.to/?wallet=${adminWallet}&amount=${n}&currency=USD&email=${email}&provider=stripe-eu&custom_user_id=${me.id}&custom_deposit_id=${deposit.id}`
     window.location.href = paygateUrl
   },
   async withdraw(amount){
