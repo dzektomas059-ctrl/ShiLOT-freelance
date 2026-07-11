@@ -1,4 +1,4 @@
-var CACHE = 'minilit-v2'
+var CACHE = 'minilit-v3'
 var PRECACHE = [
   './',
   './index.html',

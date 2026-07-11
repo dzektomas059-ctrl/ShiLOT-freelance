@@ -611,6 +611,268 @@ footer{background:#fff;border-top:1px solid var(--line);margin-top:32px}
 .upload-progress{height:4px;background:#eef2f7;border-radius:2px;margin-top:6px;overflow:hidden;display:none}
 .upload-progress.show{display:block}
 .upload-progress .bar{height:100%;background:var(--green);transition:width .15s}
+/* ---------- wallet payment resume card ---------- */
+:root {
+  --wallet-resume-bg: linear-gradient(145deg, #f7fff9 0%, #effbf3 100%);
+  --wallet-resume-border: rgba(29, 191, 115, .22);
+  --wallet-resume-title: #18211c;
+  --wallet-resume-text: #526158;
+  --wallet-resume-muted: #738078;
+  --wallet-resume-inner: rgba(255, 255, 255, .72);
+  --wallet-resume-shadow: 0 10px 30px rgba(16, 24, 40, .08);
+}
+[data-theme="dark"] {
+  --wallet-resume-bg: linear-gradient(145deg, #171b18 0%, #121513 100%);
+  --wallet-resume-border: rgba(47, 211, 129, .18);
+  --wallet-resume-title: #f4f7f5;
+  --wallet-resume-text: #a7b0aa;
+  --wallet-resume-muted: #77817a;
+  --wallet-resume-inner: rgba(255, 255, 255, .035);
+  --wallet-resume-shadow: 0 14px 34px rgba(0, 0, 0, .36), inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+.wallet-payment-resume {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  width: 100%;
+  margin: 14px 0 16px;
+  padding: 15px;
+  overflow: hidden;
+  color: var(--wallet-resume-title);
+  background: var(--wallet-resume-bg);
+  border: 1px solid var(--wallet-resume-border);
+  border-radius: 16px;
+  box-shadow: var(--wallet-resume-shadow);
+  user-select: none;
+  animation: walletResumeIn 200ms ease;
+}
+@keyframes walletResumeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wallet-payment-resume { animation: none; }
+  .wallet-payment-resume * { transition: none !important; }
+}
+.wallet-payment-resume::before {
+  content: "";
+  position: absolute;
+  top: -70px;
+  right: -55px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: rgba(29, 191, 115, .10);
+  filter: blur(10px);
+  pointer-events: none;
+}
+[data-theme="dark"] .wallet-payment-resume::before {
+  background: rgba(29, 191, 115, .04);
+}
+.wallet-payment-resume__icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: rgba(29, 191, 115, .10);
+  border: 1px solid rgba(29, 191, 115, .22);
+  color: #1DBF73;
+}
+[data-theme="dark"] .wallet-payment-resume__icon {
+  color: #35d786;
+  background: rgba(29, 191, 115, .09);
+  border-color: rgba(53, 215, 134, .17);
+}
+.wallet-payment-resume__icon svg {
+  width: 20px;
+  height: 20px;
+}
+.wallet-payment-resume__body { flex: 1; min-width: 0; }
+.wallet-payment-resume__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.wallet-payment-resume__title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--wallet-resume-title);
+}
+.wallet-payment-resume__status {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 183, 0, .09);
+  border: 1px solid rgba(245, 183, 0, .16);
+  color: #b58a2a;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .wallet-payment-resume__status {
+  color: #e7c55c;
+}
+.wallet-payment-resume__description {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--wallet-resume-text);
+  margin: 5px 0 11px;
+}
+.wallet-payment-resume__details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.wallet-payment-resume__detail-item {
+  background: var(--wallet-resume-inner);
+  border: 1px solid var(--wallet-resume-border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  min-width: 0;
+}
+.wallet-payment-resume__detail-label {
+  display: block;
+  font-size: 10px;
+  color: var(--wallet-resume-muted);
+}
+.wallet-payment-resume__detail-value {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.wallet-payment-resume__amount-value { color: #1DBF73; }
+[data-theme="dark"] .wallet-payment-resume__amount-value { color: #35d786; }
+.wallet-payment-resume__timer-value { color: var(--wallet-resume-title); }
+.wallet-payment-resume__timer-value.is-warning { color: #e7c55c; }
+.wallet-payment-resume__timer-value.is-expired { color: #f2a4a4; }
+.wallet-payment-resume__actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 0;
+}
+.wallet-payment-resume__continue {
+  flex: 1;
+  min-height: 42px;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  background: #1DBF73;
+  color: #fff;
+  transition: background .15s;
+}
+.wallet-payment-resume__continue:hover { background: #159b5b; }
+.wallet-payment-resume__continue:focus-visible { outline: 2px solid #1DBF73; outline-offset: 2px; }
+.wallet-payment-resume__continue:disabled { opacity: .5; cursor: not-allowed; }
+[data-theme="dark"] .wallet-payment-resume__continue {
+  color: #0f1115;
+}
+.wallet-payment-resume__cancel {
+  flex: 0 0 auto;
+  min-height: 42px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--wallet-resume-muted);
+  background: transparent;
+  border: 1px solid var(--wallet-resume-border);
+  transition: background .15s, color .15s, border-color .15s;
+}
+.wallet-payment-resume__cancel:hover {
+  color: #f2a4a4;
+  background: rgba(239, 68, 68, .07);
+  border-color: rgba(239, 68, 68, .16);
+}
+.wallet-payment-resume__cancel:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+.wallet-payment-resume__cancel:disabled { opacity: .5; cursor: not-allowed; }
+.wallet-payment-resume__warning {
+  font-size: 11px;
+  color: var(--wallet-resume-muted);
+  margin: 10px 0 0;
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.wallet-payment-resume__warning svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--wallet-resume-muted);
+}
+/* confirm cancel state */
+.wallet-payment-resume-confirm-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--wallet-resume-title);
+  margin-bottom: 4px;
+}
+.wallet-payment-resume-confirm-text {
+  font-size: 12px;
+  color: var(--wallet-resume-text);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.wallet-payment-resume-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+.wallet-payment-resume-confirm-back {
+  flex: 1;
+  min-height: 42px;
+  border: 1px solid var(--wallet-resume-border);
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--wallet-resume-title);
+  background: var(--wallet-resume-inner);
+}
+.wallet-payment-resume-confirm-back:hover { opacity: .8; }
+.wallet-payment-resume-confirm-yes {
+  flex: 1;
+  min-height: 42px;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  background: #ef4444;
+  color: #fff;
+}
+.wallet-payment-resume-confirm-yes:hover { background: #dc2626; }
+.wallet-payment-resume-confirm-yes:disabled { opacity: .5; cursor: not-allowed; }
+.wallet-payment-resume-error {
+  font-size: 12px;
+  color: #ef4444;
+  margin-top: 8px;
+}
+@media (max-width: 480px) {
+  .wallet-payment-resume { padding: 13px; gap: 10px; }
+  .wallet-payment-resume__details { grid-template-columns: 1fr; }
+  .wallet-payment-resume__actions { display: grid; grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .wallet-payment-resume__icon { width: 38px; height: 38px; }
+  .wallet-payment-resume__icon svg { width: 18px; height: 18px; }
+  .wallet-payment-resume { padding: 12px; }
+}
 /* Pre-mobile guard: legacy desktop layout uses fixed 1200px sections.
    Mobile overrides at the end of this stylesheet take care of <=900px. */
 /* ===========================================================

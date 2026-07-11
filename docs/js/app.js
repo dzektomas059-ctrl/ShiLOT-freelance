@@ -476,14 +476,11 @@ function showDepositModal(tab){
     `<button type="button" class="wallet-tab ${t.key === activeTab ? 'active' : ''}" data-tab="${t.key}">${t.icon} ${t.label}</button>`
   ).join('')
   const titleText = activeTab === 'withdraw' ? 'Вывод средств' : 'Пополнение баланса'
-  var storedPaymentId = localStorage.getItem('pg_deposit_pending')
-  var storedPaymentData = null
-  if (storedPaymentId) { try { var _sd = localStorage.getItem('pg_payment_' + storedPaymentId); if (_sd) storedPaymentData = JSON.parse(_sd) } catch(_){} }
   openModal(`
     <button class="close" data-close>&times;</button>
     <h2 id="walletModalTitle">${titleText}</h2>
     <p class="sub">Баланс: <b>${fmtAmount(me.balance)} ₽</b></p>
-    ${storedPaymentData ? '<p id="pgRecoveryBanner" style="background:#f0fdf4;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:8px">✅ Есть неоплаченный платёж. Откройте вкладку «Криптовалюта» для продолжения.</p>' : ''}
+    <div id="walletResumeContainer"></div>
     <div class="wallet-tabs">${tabHtml}</div>
     <form id="balForm">
       <div class="wallet-section" id="walletSection">
@@ -568,7 +565,6 @@ function showDepositModal(tab){
     section.style.transform = 'translateY(8px)'
     setTimeout(() => {
       const isWd = key === 'withdraw'
-      const isPaid = !isWd && storedPaymentData
       const title = document.getElementById('walletModalTitle')
       if (title) title.textContent = isWd ? 'Вывод средств' : 'Пополнение баланса'
       const walletRow = $('#withdrawWalletRow')
@@ -603,7 +599,7 @@ function showDepositModal(tab){
       } else if (!isWd && footerHint && footerHint.matches('p:last-child')){
         footerHint.remove()
       }
-      if (isPaid && !isWd) recoveryExistingPayment()
+      if (!isWd) checkPendingResume()
       section.style.opacity = '1'
       section.style.transform = 'translateY(0)'
       loadRecentOps()
@@ -680,6 +676,7 @@ function showDepositModal(tab){
     } catch(_){ recentDiv.innerHTML = '' }
   }
   loadRecentOps()
+  setTimeout(() => checkPendingResume(), 0)
 
   form.addEventListener('submit', async e => {
     e.preventDefault()
@@ -718,33 +715,142 @@ function showDepositModal(tab){
     }
   })
 
-  function recoveryExistingPayment(){
-    if (!storedPaymentData || !storedPaymentId) return
-    cryptoStatus.style.display = 'block'
-    pgContent.style.display = 'none'
-    pgSkeleton.style.display = 'block'
-    var recoveryBanner = $('#pgRecoveryBanner')
-    if (recoveryBanner) recoveryBanner.style.display = 'none'
-    section.style.display = 'none'
-    ;(async function(){
-      try {
-        var { data: pm } = await sb.from('paygate_payments').select('id, status, payin_address, quoted_usdc_amount, expires_at').eq('id', storedPaymentId).single()
-        if (pm && pm.status === 'pending' && (!pm.expires_at || new Date(pm.expires_at) > new Date())){
-          if (pgAddress) pgAddress.value = pm.payin_address || ''
-          if (pgCopyBtn) pgCopyBtn.disabled = false
-          if (pgAmountLine) pgAmountLine.innerHTML = 'Сумма: <b>' + (pm.quoted_usdc_amount || '—') + ' USDC</b> · Сеть: <b>Polygon</b>'
-          if (pgExpiryLine && pm.expires_at) pgExpiryLine.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(pm.expires_at).getTime())
-          pgSkeleton.style.display = 'none'
-          pgContent.style.display = 'block'
-        } else {
-          try { localStorage.removeItem('pg_deposit_pending'); try { localStorage.removeItem('pg_payment_' + storedPaymentId) } catch(_){} } catch(_){}
-          storedPaymentData = null; storedPaymentId = null
-          cryptoStatus.style.display = 'none'; section.style.display = 'block'
-        }
-      } catch(_){
-        pgSkeleton.style.display = 'none'; cryptoStatus.style.display = 'none'; section.style.display = 'block'
+  let _resumeTimer = null
+  let _resumePayment = null
+
+  async function checkPendingResume(){
+    const container = $('#walletResumeContainer')
+    if (!container) return
+    const pendingId = localStorage.getItem('pg_deposit_pending')
+    if (!pendingId) { container.innerHTML = ''; return }
+    try {
+      const { data: pm } = await sb.from('paygate_payments')
+        .select('id, status, payin_address, quoted_usdc_amount, source_amount, source_currency, exchange_rate, coin, network, expires_at, created_at')
+        .eq('id', pendingId).single()
+      if (pm && pm.status === 'pending' && (!pm.expires_at || new Date(pm.expires_at) > new Date())) {
+        _resumePayment = pm
+        buildResumeCard(container, pm)
+      } else {
+        try { localStorage.removeItem('pg_deposit_pending'); try { localStorage.removeItem('pg_payment_' + pendingId) } catch(_){} } catch(_){}
+        container.innerHTML = ''
       }
-    })()
+    } catch(_){ container.innerHTML = '' }
+  }
+
+  function buildResumeCard(container, pm){
+    const expiresMs = pm.expires_at ? new Date(pm.expires_at).getTime() : 0
+    const nowMs = Date.now()
+    const remaining = Math.max(0, expiresMs - nowMs)
+    container.innerHTML = resumeCardHTML(pm, remaining)
+    const continueBtn = document.getElementById('continuePendingPayment')
+    const cancelBtn = document.getElementById('cancelPendingPayment')
+    if (continueBtn) continueBtn.onclick = () => openExistingPayment(pm)
+    if (cancelBtn) cancelBtn.onclick = () => showCancelConfirm(pm, container)
+    if (_resumeTimer) clearInterval(_resumeTimer)
+    _resumeTimer = setInterval(() => {
+      const timerEl = document.getElementById('pendingPaymentTimer')
+      if (!timerEl) { clearInterval(_resumeTimer); _resumeTimer = null; return }
+      const left = Math.max(0, expiresMs - Date.now())
+      const mins = Math.floor(left / 60000)
+      const secs = Math.floor((left % 60000) / 1000)
+      if (left <= 0) {
+        timerEl.textContent = 'Истёк'
+        timerEl.className = 'wallet-payment-resume__timer-value is-expired'
+        clearInterval(_resumeTimer)
+        _resumeTimer = null
+        return
+      }
+      timerEl.textContent = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0')
+      timerEl.className = 'wallet-payment-resume__timer-value' + (mins < 1 ? ' is-warning' : '')
+    }, 1000)
+  }
+
+  function resumeCardHTML(pm, remaining){
+    const mins = Math.floor(remaining / 60000)
+    const secs = Math.floor((remaining % 60000) / 1000)
+    const timerText = remaining > 0 ? String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0') : 'Истёк'
+    const timerCls = remaining <= 0 ? ' is-expired' : (mins < 1 ? ' is-warning' : '')
+    return '<div class="wallet-payment-resume" id="walletPaymentResume">' +
+      '<div class="wallet-payment-resume__icon" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+          '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' +
+        '</svg>' +
+      '</div>' +
+      '<div class="wallet-payment-resume__body">' +
+        '<div class="wallet-payment-resume__top">' +
+          '<strong class="wallet-payment-resume__title">Платёж ожидает оплаты</strong>' +
+          '<span class="wallet-payment-resume__status">Ожидает</span>' +
+        '</div>' +
+        '<p class="wallet-payment-resume__description">Переведите точную сумму USDC на созданный адрес.</p>' +
+        '<div class="wallet-payment-resume__details">' +
+          '<div class="wallet-payment-resume__detail-item">' +
+            '<span class="wallet-payment-resume__detail-label">К оплате</span>' +
+            '<b class="wallet-payment-resume__detail-value wallet-payment-resume__amount-value" id="pendingPaymentAmount">' + (pm.quoted_usdc_amount || '—') + ' USDC</b>' +
+          '</div>' +
+          '<div class="wallet-payment-resume__detail-item">' +
+            '<span class="wallet-payment-resume__detail-label">Осталось</span>' +
+            '<b class="wallet-payment-resume__detail-value' + timerCls + '" id="pendingPaymentTimer">' + timerText + '</b>' +
+          '</div>' +
+        '</div>' +
+        '<div class="wallet-payment-resume__actions" id="resumeActions">' +
+          '<button type="button" class="wallet-payment-resume__continue" id="continuePendingPayment">Продолжить оплату</button>' +
+          '<button type="button" class="wallet-payment-resume__cancel" id="cancelPendingPayment">Отменить заявку</button>' +
+        '</div>' +
+        '<p class="wallet-payment-resume__warning">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>' +
+          'Если вы уже отправили USDC, дождитесь подтверждения сети.' +
+        '</p>' +
+      '</div>' +
+    '</div>'
+  }
+
+  function openExistingPayment(pm){
+    section.style.display = 'none'
+    cryptoStatus.style.display = 'block'
+    pgSkeleton.style.display = 'none'
+    pgContent.style.display = 'block'
+    if (pgAddress) pgAddress.value = pm.payin_address || ''
+    if (pgCopyBtn) pgCopyBtn.disabled = false
+    if (pgAmountLine) pgAmountLine.innerHTML = 'Сумма: <b>' + (pm.quoted_usdc_amount || '—') + ' USDC</b> · Сеть: <b>Polygon</b>'
+    if (pgExpiryLine && pm.expires_at) pgExpiryLine.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(pm.expires_at).getTime())
+  }
+
+  function showCancelConfirm(pm, container){
+    container.innerHTML =
+      '<div class="wallet-payment-resume" id="walletPaymentResume">' +
+        '<div class="wallet-payment-resume__body">' +
+          '<div class="wallet-payment-resume-confirm-title">Отменить заявку?</div>' +
+          '<p class="wallet-payment-resume-confirm-text">Если перевод уже отправлен, лучше дождаться подтверждения сети.</p>' +
+          '<div class="wallet-payment-resume-confirm-actions">' +
+            '<button type="button" class="wallet-payment-resume-confirm-back" id="cancelConfirmBack">Назад</button>' +
+            '<button type="button" class="wallet-payment-resume-confirm-yes" id="cancelConfirmYes">Да, отменить</button>' +
+          '</div>' +
+          '<div class="wallet-payment-resume-error" id="cancelError"></div>' +
+        '</div>' +
+      '</div>'
+    document.getElementById('cancelConfirmBack').onclick = () => buildResumeCard(container, pm)
+    document.getElementById('cancelConfirmYes').onclick = async () => {
+      const yesBtn = document.getElementById('cancelConfirmYes')
+      const backBtn = document.getElementById('cancelConfirmBack')
+      yesBtn.disabled = true
+      backBtn.disabled = true
+      yesBtn.textContent = 'Отменяем…'
+      try {
+        const { error } = await sb.from('paygate_payments').update({ status: 'cancelled' }).eq('id', pm.id)
+        if (error) throw error
+        try { localStorage.removeItem('pg_deposit_pending'); try { localStorage.removeItem('pg_payment_' + pm.id) } catch(_){} } catch(_){}
+        if (_resumeTimer) { clearInterval(_resumeTimer); _resumeTimer = null }
+        container.innerHTML = ''
+        section.style.display = 'block'
+        toast('Заявка на пополнение отменена', 'success')
+      } catch(err) {
+        const errEl = document.getElementById('cancelError')
+        if (errEl) errEl.textContent = err?.message || 'Ошибка отмены'
+        yesBtn.disabled = false
+        backBtn.disabled = false
+        yesBtn.textContent = 'Да, отменить'
+      }
+    }
   }
 }
 
