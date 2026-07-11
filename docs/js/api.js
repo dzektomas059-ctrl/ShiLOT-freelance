@@ -1632,6 +1632,10 @@ export const App = {
       const { data:{ session } } = await sb.auth.getSession()
       if (session?.access_token) sb.realtime.setAuth(session.access_token)
     } catch(_){}
+    if (this._pollTimer) {
+      clearInterval(this._pollTimer)
+      this._pollTimer = null
+    }
     if (this._channels && this._channels.length){
       for (const c of this._channels){ try { sb.removeChannel(c) } catch(_){} }
       this._channels = []
@@ -1652,12 +1656,13 @@ export const App = {
       .on('postgres_changes', { event:'*', schema:'public', table:'tavern_projects'}, p => this._onTavernProject(p))
       .on('postgres_changes', { event:'*', schema:'public', table:'tavern_proposals'}, p => this._onTavernProposal(p))
       .subscribe((status, err) => {
-        window._rtStatus = status; window._rtErr = err
         this._rtConnected = status === 'SUBSCRIBED'
-        console.log("📡 Realtime статус канала:", status, err)
+        console.log("📡 Realtime статус:", status)
+        if (!this._rtConnected && !this._pollTimer) {
+          setTimeout(() => { if (!this._rtConnected) this.startMessagePolling() }, 5000)
+        }
       })
     this._channels.push(ch)
-    this.startMessagePolling()
   },
   startMessagePolling(){
     if (this._pollTimer) clearInterval(this._pollTimer)

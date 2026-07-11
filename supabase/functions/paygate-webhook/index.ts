@@ -92,6 +92,7 @@ serve(async (req) => {
         paid_at: now,
       })
       .eq("id", payment.id)
+      .eq("status", "pending")
 
     if (updateError) {
       console.error("paygate-webhook: failed to update payment status", updateError)
