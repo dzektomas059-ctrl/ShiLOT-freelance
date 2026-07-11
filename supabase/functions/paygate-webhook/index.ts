@@ -32,7 +32,6 @@ serve(async (req) => {
     const { address_in, txid, value, status: pgStatus, ipn_token, coin, confirmations } = params
 
     if (!address_in) {
-      console.error("paygate-webhook: missing address_in")
       return new Response(JSON.stringify({ error: "Missing address_in" }), {
         status: 400, headers: { "Content-Type": "application/json" },
       })
@@ -40,7 +39,7 @@ serve(async (req) => {
 
     const { data: payment, error: lookupError } = await supabase
       .from("paygate_payments")
-      .select("id, order_id, user_id, amount, status, payin_address, type, ipn_token")
+      .select("id, order_id, user_id, amount, status, payin_address, type, ipn_token, coin, network")
       .eq("payin_address", address_in)
       .maybeSingle()
 
@@ -51,8 +50,9 @@ serve(async (req) => {
       })
     }
 
-    if (ipn_token && payment.ipn_token && ipn_token !== payment.ipn_token) {
-      console.error("paygate-webhook: ipn_token mismatch for payment", payment.id)
+    // P0-1: MANDATORY ipn_token check — reject if any token mismatch
+    if (!ipn_token || !payment.ipn_token || ipn_token !== payment.ipn_token) {
+      console.error("paygate-webhook: ipn_token missing or mismatch for payment", payment.id)
       return new Response(JSON.stringify({ error: "Invalid ipn_token" }), {
         status: 403, headers: { "Content-Type": "application/json" },
       })
@@ -73,6 +73,7 @@ serve(async (req) => {
       })
     }
 
+    // Require minimum confirmations
     const minConfirmations = 1
     const confCount = Number(confirmations || 0)
     if (confCount < minConfirmations) {
@@ -82,115 +83,33 @@ serve(async (req) => {
       })
     }
 
-    const now = new Date().toISOString()
-    console.log("paygate-webhook: confirming payment", payment.id, "txid", txid, "value", value)
-    const { error: updateError } = await supabase
-      .from("paygate_payments")
-      .update({
-        status: "paid",
-        txid: txid || "",
-        paid_at: now,
-      })
-      .eq("id", payment.id)
-      .eq("status", "pending")
+    // Delegate to atomic SECURITY DEFINER RPC (FOR UPDATE row lock + balance/order in one tx)
+    const actualValue = Number(value || 0)
+    const { data: rpcResult, error: rpcError } = await supabase.rpc("confirm_paygate_payment", {
+      p_payment_id: payment.id,
+      p_txid: txid || "",
+      p_actual_value: actualValue,
+      p_coin: coin || "usdc",
+      p_network: payment.network || "polygon",
+    })
 
-    if (updateError) {
-      console.error("paygate-webhook: failed to update payment status", updateError)
-      return new Response(JSON.stringify({ error: "Failed to update payment" }), {
+    if (rpcError) {
+      console.error("paygate-webhook: RPC failed", rpcError)
+      return new Response(JSON.stringify({ error: "Failed to confirm payment" }), {
         status: 500, headers: { "Content-Type": "application/json" },
       })
     }
 
-    const paidAmount = Number(payment.amount)
-
-    if (payment.type === "deposit") {
-      const { error: rpcError } = await supabase.rpc("increment_balance", {
-        p_user_id: payment.user_id,
-        p_amount: paidAmount,
-      })
-
-      if (rpcError) {
-        console.error("paygate-webhook: increment_balance failed", rpcError)
-        return new Response(JSON.stringify({ error: "Failed to credit balance" }), {
-          status: 500, headers: { "Content-Type": "application/json" },
-        })
-      }
-
-      const { error: notifError } = await supabase.from("notifications").insert({
-        user_id: payment.user_id,
-        type: "system",
-        title: "Баланс пополнен",
-        body: `Ваш баланс пополнен на $${paidAmount} USDC через PayGate.`,
-        link: "#me",
-      })
-
-      if (notifError) {
-        console.error("paygate-webhook: notification insert failed", notifError)
-      }
-
-      return new Response(JSON.stringify({ received: true }), {
-        status: 200, headers: { "Content-Type": "application/json" },
+    const result = rpcResult as Record<string, unknown>
+    if (!result?.ok) {
+      console.error("paygate-webhook: RPC returned error", result)
+      return new Response(JSON.stringify({ error: result?.error || "Unknown error" }), {
+        status: 400, headers: { "Content-Type": "application/json" },
       })
     }
 
-    // Order payment
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .select("id, price, client_id, freelancer_id, title")
-      .eq("id", payment.order_id)
-      .single()
-
-    if (orderError || !order) {
-      console.error("paygate-webhook: order not found for payment", payment.id, orderError)
-      return new Response(JSON.stringify({ error: "Order not found" }), {
-        status: 404, headers: { "Content-Type": "application/json" },
-      })
-    }
-
-    const { error: orderUpdateError } = await supabase
-      .from("orders")
-      .update({
-        status: "paid_escrow",
-        escrow_amount: order.price,
-        payment_proof: `paygate:${payment.id}:${txid || ""}`,
-        updated_at: now,
-      })
-      .eq("id", order.id)
-
-    if (orderUpdateError) {
-      console.error("paygate-webhook: order update failed", orderUpdateError)
-      return new Response(JSON.stringify({ error: "Failed to update order" }), {
-        status: 500, headers: { "Content-Type": "application/json" },
-      })
-    }
-
-    const { error: notifError1 } = await supabase.from("notifications").insert({
-      user_id: order.freelancer_id,
-      type: "order",
-      title: "Заказ оплачен через Safe Deal",
-      body: `Заказ «${order.title}» оплачен. Средства в холде. Можете приступать к работе.`,
-      data: { orderId: order.id, amount: order.price },
-      link: "#me?tab=orders",
-    })
-
-    if (notifError1) {
-      console.error("paygate-webhook: freelancer notification failed", notifError1)
-    }
-
-    const { error: notifError2 } = await supabase.from("notifications").insert({
-      user_id: order.client_id,
-      type: "order",
-      title: "Оплата подтверждена",
-      body: `Ваш платёж за «${order.title}» подтверждён. Средства в холде до завершения работы.`,
-      data: { orderId: order.id, amount: order.price },
-      link: "#me?tab=orders",
-    })
-
-    if (notifError2) {
-      console.error("paygate-webhook: client notification failed", notifError2)
-    }
-
-    return new Response(JSON.stringify({ received: true }), {
+    console.log("paygate-webhook: payment", payment.id, "confirmed", result)
+    return new Response(JSON.stringify({ received: true, ...result }), {
       status: 200, headers: { "Content-Type": "application/json" },
     })
 

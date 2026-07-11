@@ -1378,11 +1378,12 @@ export const App = {
     try {
       const user = this.state.users.find(u => u.id === userId)
       if (user && user.notifPrefs && user.notifPrefs[type] === false) return
-      const { error } = await sb.from('notifications').insert([{
-        user_id: userId, type, title, body,
-        data: data || null,
-        link: link || null,
-      }])
+      const { data: { session } } = await sb.auth.getSession()
+      if (!session?.access_token) return
+      const { error } = await sb.rpc('create_system_notification', {
+        p_user_id: userId, p_type: type, p_title: title,
+        p_body: body, p_data: data || null, p_link: link || null,
+      })
       if (error) console.warn('notify err:', error.message)
     } catch(e){ console.warn('notify exception:', e) }
   },

@@ -64,6 +64,29 @@ Deno.serve(async (req) => {
       return json({ error: "Invalid email address" }, 400);
     }
 
+    // P0-11: Restrict send-email to known users only (prevent open relay)
+    // Allow only if authorized via WEBHOOK_SECRET (DB trigger) or if the user
+    // is sending an email to their own address on file.
+    if (authorized && expected && auth?.startsWith("Bearer ") && auth.slice(7) === expected) {
+      // System-triggered email (e.g. from DB trigger) — allowed for any valid recipient
+    } else {
+      // Frontend call: sender can only email their own verified address
+      const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+      const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+      const adminClient = createClient(supabaseUrl, supabaseServiceKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const token = auth?.slice(7) || "";
+      const { data: { user: authedUser } } = await adminClient.auth.getUser(token);
+
+      if (!authedUser?.email) {
+        return json({ error: "Cannot send: user email not found" }, 403);
+      }
+      if (authedUser.email.toLowerCase() !== to.toLowerCase()) {
+        return json({ error: "Cannot send email to another address" }, 403);
+      }
+    }
+
     const transporter = nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,

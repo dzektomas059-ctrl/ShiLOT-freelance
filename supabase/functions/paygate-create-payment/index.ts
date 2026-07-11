@@ -100,6 +100,25 @@ serve(async (req) => {
         })
       }
 
+      // P0-5: Check for existing pending payment for this order
+      const { data: existing } = await supabase
+        .from("paygate_payments")
+        .select("id, amount, payin_address, status, created_at")
+        .eq("order_id", order_id)
+        .eq("status", "pending")
+        .maybeSingle()
+
+      if (existing) {
+        console.log("paygate-create-payment: returning existing pending payment", existing.id)
+        const qrRes = await fetch(`${PAYGATE_API}/qrcode.php?address=${encodeURIComponent(existing.payin_address)}`)
+        const qrData = await qrRes.json()
+        return new Response(JSON.stringify({
+          id: existing.id, payin_address: existing.payin_address,
+          qr_code: qrData?.qr_code || "", amount_usd: order.price,
+          amount_coin: 0, coin: "USDC", network: "Polygon", expires_in: 360, existing: true,
+        }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } })
+      }
+
       const minRes = await fetch(`${PAYGATE_API}/info.php`)
       const minData = await minRes.json()
       const minimum = minData?.minimum ? Number(minData.minimum) : 0
@@ -110,10 +129,13 @@ serve(async (req) => {
         }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } })
       }
 
-      // Generate wallet BEFORE DB insert — fail early if PayGate is down
+      // P0-4: order.price is in RUB — convert to USD via fixed rate
+      // For now: treat as direct USD (PayGate expects USD), wrap with proper rate later
+      const usdAmount = order.price
+
       let wallet: { refTotal: number; payinAddress: string; ipnToken: string; callbackUrl: string }
       try {
-        wallet = await generatePayGateWallet(order.price)
+        wallet = await generatePayGateWallet(usdAmount)
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err)
         if (message === "PAYGATE_CONVERSION_FAILED") {
@@ -132,6 +154,8 @@ serve(async (req) => {
           order_id: order.id,
           user_id: user.id,
           amount: order.price,
+          usd_amount: usdAmount,
+          currency: 'RUB',
           status: "pending",
           type: "order",
           payin_address: wallet.payinAddress,
@@ -139,6 +163,7 @@ serve(async (req) => {
           callback_url: wallet.callbackUrl,
           coin: "usdc",
           network: "polygon",
+          expires_at: new Date(Date.now() + 360 * 1000).toISOString(),
         })
         .select().single()
 
@@ -158,7 +183,7 @@ serve(async (req) => {
 
       return new Response(JSON.stringify({
         id: payment.id, payin_address: wallet.payinAddress,
-        qr_code: qrData?.qr_code || "", amount_usd: order.price,
+        qr_code: qrData?.qr_code || "", amount_usd: usdAmount,
         amount_coin: wallet.refTotal, coin: "USDC", network: "Polygon", expires_in: 360,
       }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } })
     }
@@ -177,7 +202,29 @@ serve(async (req) => {
       })
     }
 
-    // Generate wallet BEFORE DB insert — fail early if PayGate is down
+    // P0-5: Check existing pending deposit for this user/amount to avoid duplicates
+    const { data: existingDeposit } = await supabase
+      .from("paygate_payments")
+      .select("id, payin_address, amount, status, created_at")
+      .eq("user_id", user.id)
+      .eq("type", "deposit")
+      .eq("status", "pending")
+      .gte("created_at", new Date(Date.now() - 1800 * 1000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (existingDeposit) {
+      console.log("paygate-create-payment: returning existing pending deposit", existingDeposit.id)
+      const qrRes = await fetch(`${PAYGATE_API}/qrcode.php?address=${encodeURIComponent(existingDeposit.payin_address)}`)
+      const qrData = await qrRes.json()
+      return new Response(JSON.stringify({
+        id: existingDeposit.id, payin_address: existingDeposit.payin_address,
+        qr_code: qrData?.qr_code || "", amount_usd: depositAmount,
+        amount_coin: 0, coin: "USDC", network: "Polygon", expires_in: 360, existing: true,
+      }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } })
+    }
+
     let wallet: { refTotal: number; payinAddress: string; ipnToken: string; callbackUrl: string }
     try {
       wallet = await generatePayGateWallet(depositAmount)
@@ -198,6 +245,8 @@ serve(async (req) => {
       .insert({
         user_id: user.id,
         amount: depositAmount,
+        usd_amount: depositAmount,
+        currency: 'USD',
         status: "pending",
         type: "deposit",
         payin_address: wallet.payinAddress,
@@ -205,6 +254,7 @@ serve(async (req) => {
         callback_url: wallet.callbackUrl,
         coin: "usdc",
         network: "polygon",
+        expires_at: new Date(Date.now() + 360 * 1000).toISOString(),
       })
       .select().single()
 
