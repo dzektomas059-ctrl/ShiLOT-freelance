@@ -185,11 +185,10 @@ function parsePath(){
   var p = location.pathname
   if (typeof _spaBase !== 'undefined' && p.startsWith(_spaBase)) p = p.slice(_spaBase.length)
   p = p.replace(/^\/+/,'').replace(/\/$/,'') || 'home'
-  const [path, query=''] = p.split('?')
-  const parts = path.split('/')
+  const parts = p.split('/')
   const route = parts[0] || 'home'
   const param = parts[1] || ''
-  const params = Object.fromEntries(new URLSearchParams(query))
+  const params = Object.fromEntries(new URLSearchParams(location.search))
   return { route, param, params }
 }
 
