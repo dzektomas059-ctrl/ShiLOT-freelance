@@ -2156,16 +2156,33 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>
-var _spaBase = location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')
+var _spaBase = (function(){
+  try {
+    var b = sessionStorage.getItem('spaBase')
+    if (b !== null) { sessionStorage.removeItem('spaBase'); return b }
+  } catch(_){}
+  return location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')
+})()
 function restoreSPAPath(){
-  var saved = sessionStorage.redirect
+  var saved = sessionStorage.getItem('redirect')
   if (saved){
     sessionStorage.removeItem('redirect')
-    if (typeof _spaBase !== 'undefined' && saved.startsWith(_spaBase)) saved = saved.slice(_spaBase.length)
+    if (saved.startsWith(_spaBase)) saved = saved.slice(_spaBase.length)
     history.replaceState(null, '', _spaBase + saved)
   }
 }
 restoreSPAPath()
+;(function(){
+  try {
+    if (sessionStorage.getItem('hashMigrated')) return
+    var h = location.hash
+    if (h && h.length > 1 && !h.startsWith('#app') && !h.startsWith('#nav') && !h.startsWith('#foot') && !h.startsWith('#access_token')) {
+      var route = h.slice(1).replace(/^\//, '')
+      sessionStorage.setItem('hashMigrated', '1')
+      history.replaceState(null, '', _spaBase + '/' + route)
+    }
+  } catch(_){}
+})()
 </script>
 </head>
 <body>

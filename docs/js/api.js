@@ -75,6 +75,7 @@ export const fromChat = c => c && ({
 export const fromMessage = m => m && ({
   id:m.id, chatId:m.chat_id, senderId:m.sender_id, text:m.text||'',
   imageUrl:m.image_url||'', fileName:m.file_name||'', fileType:m.file_type||'',
+  clientId:m.client_id||'',
   read: !!m.read,
   deliveredAt: m.delivered_at ? Date.parse(m.delivered_at) : null,
   readAt: m.read_at ? Date.parse(m.read_at) : null,
@@ -1086,7 +1087,8 @@ export const App = {
     if (!t && !imageUrl && !fileName) return null
     if (t.length > 5000) return null
     if (!rateLimit('msg:'+senderId, 2, 1000)) return null
-    const payload = { chat_id: chatId, sender_id: senderId }
+    const clientId = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2))
+    const payload = { chat_id: chatId, sender_id: senderId, client_id: clientId }
     if (t) payload.text = t
     if (imageUrl) payload.image_url = imageUrl
     if (fileName) payload.file_name = fileName
@@ -1705,7 +1707,7 @@ export const App = {
         added = true
       }
     }
-    if (added) { window.scheduleRender() }
+    if (added) { try { window.dispatchEvent(new CustomEvent('chat:fetch', { detail: { chatId } })) } catch(_){} }
   },
   _onMessage(p){
     window._rtMsg = (window._rtMsg||0) + 1; window._rtLast = p
@@ -1714,10 +1716,15 @@ export const App = {
       if (!this.state.messages.find(x => x.id === m.id)) {
         this.state.messages.push(m)
       }
+      const chat = this.chat(m.chatId)
+      if (chat) {
+        const displayText = m.text ? (m.text.startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : m.text.startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : m.text.slice(0,60)) : (m.imageUrl ? '[Фото]' : (m.fileName ? '[Файл: '+m.fileName+']' : '[Файл]'))
+        chat.lastText = displayText
+        chat.lastAt = m.createdAt
+      }
       const me = this.me()
       const isFromOther = me && m.senderId !== me.id
       if (isFromOther){
-        const chat = this.chat(m.chatId)
         if (chat && (chat.clientId === me.id || chat.freelancerId === me.id)){
           if (!m.deliveredAt) this.markMessageDelivered(m.id)
           const route = typeof parsePath === 'function' ? parsePath().route : ''
@@ -1740,33 +1747,12 @@ export const App = {
       const activeChat = typeof parsePath === 'function' ? parsePath().params.chat : ''
       const isActiveChat = route === "messages" && activeChat === m.chatId && me
       if (isActiveChat && !document.hidden) {
-        const body = document.getElementById('chatBody')
-        if (body) {
-          if (m.senderId === me.id) {
-            body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' })
-            return
-          }
-          const isMine = m.senderId === me.id
-          const statusHtml = isMine ? '<span class="msg-status"><span class="check">\u2713</span></span>' : ''
-          const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeUrl(m.imageUrl)) + '" alt="\u0418\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435">' : ''
-          const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? '<div class="chat-file"><a href="' + esc(m.imageUrl) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : ''
-          let textHtml = ''
-          if (m.text) {
-            if (m.text.startsWith('[VOICE_MSG]:')) {
-              textHtml = '<audio src="'+esc(m.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>'
-            } else if (m.text.startsWith('[IMAGE_MSG]:')) {
-              textHtml = '<img src="'+esc(m.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="\u0412\u043b\u043e\u0436\u0435\u043d\u043d\u043e\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435">'
-            } else {
-              textHtml = esc(m.text)
-            }
-          }
-          const bubbleHtml = '<div class="bubble ' + (isMine ? 'out' : 'in') + '">' + imgHtml + fileHtml + textHtml + '<span class="time">' + fmtDate(m.createdAt) + statusHtml + '</span></div>'
-          body.insertAdjacentHTML('beforeend', bubbleHtml)
-          body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' })
-          return
-        }
+        try { window.dispatchEvent(new CustomEvent('chat:message', { detail: { message: m, chatId: m.chatId } })) } catch(_){}
+        return
       }
-      window.scheduleRender()
+      if (isFromOther) {
+        try { window.dispatchEvent(new CustomEvent('chat:update-preview', { detail: { chatId: m.chatId } })) } catch(_){}
+      }
     }
   },
   _onChat(p){

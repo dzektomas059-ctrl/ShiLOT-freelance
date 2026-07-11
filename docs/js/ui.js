@@ -2239,30 +2239,7 @@ export function viewMessages(activeChatId){
           ${other ? `<a class="btn-outline btn-sm" href="/profile/${other.id}" data-link>Профиль</a>` : ''}
         </div>
         <div class="chat-body" id="chatBody">
-          ${msgs.map(m => {
-            const isMine = m.senderId === me.id;
-            let statusHtml = '';
-            if (isMine){
-              if (m.readAt) statusHtml = '<span class="msg-status"><span class="check read">✓✓</span></span>';
-              else if (m.deliveredAt) statusHtml = '<span class="msg-status"><span class="check done">✓✓</span></span>';
-              else statusHtml = '<span class="msg-status"><span class="check">✓</span></span>';
-            }
-            const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? `<img class="chat-img" src="${esc(safeUrl(m.imageUrl))}" alt="Изображение в чате">` : '';
-            const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? `<div class="chat-file"><a href="${esc(m.imageUrl)}" download="${esc(m.fileName)}" class="chat-file-link">📎 ${esc(m.fileName)}</a></div>` : '';
-            var textHtml = '';
-            if (m.text){
-              if (m.text.startsWith('[VOICE_MSG]:')){
-                textHtml = '<audio src="'+esc(m.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
-              } else if (m.text.startsWith('[IMAGE_MSG]:')){
-                textHtml = '<img src="'+esc(m.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="Вложенное изображение">';
-              } else {
-                textHtml = esc(m.text);
-              }
-            }
-            return `<div class="bubble ${isMine?'out':'in'}">
-              ${imgHtml}${fileHtml}${textHtml}<span class="time">${fmtDate(m.createdAt)}${statusHtml}</span>
-            </div>`;
-          }).join('')}
+          ${renderChatMessagesBody(msgs, me)}
         </div>
         <form class="chat-form" id="chatForm">
           <div class="chat-form-inner">
@@ -2287,6 +2264,38 @@ export function viewMessages(activeChatId){
       </div>
     </div>
   </div>`;
+}
+
+function renderChatMessagesBody(msgs, me){
+  return msgs.map(m => {
+    const isMine = m.senderId === me.id;
+    let statusHtml = '';
+    if (isMine){
+      if (m.readAt) statusHtml = '<span class="msg-status"><span class="check read">\u2713\u2713</span></span>';
+      else if (m.deliveredAt) statusHtml = '<span class="msg-status"><span class="check done">\u2713\u2713</span></span>';
+      else statusHtml = '<span class="msg-status"><span class="check">\u2713</span></span>';
+    }
+    const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeUrl(m.imageUrl)) + '" alt="\u0418\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435">' : '';
+    const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? '<div class="chat-file"><a href="' + esc(m.imageUrl) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : '';
+    var textHtml = '';
+    if (m.text){
+      if (m.text.startsWith('[VOICE_MSG]:')){
+        textHtml = '<audio src="'+esc(m.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
+      } else if (m.text.startsWith('[IMAGE_MSG]:')){
+        textHtml = '<img src="'+esc(m.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="\u0412\u043b\u043e\u0436\u0435\u043d\u043d\u043e\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435">';
+      } else {
+        textHtml = esc(m.text);
+      }
+    }
+    return '<div class="bubble ' + (isMine ? 'out' : 'in') + '">' + imgHtml + fileHtml + textHtml + '<span class="time">' + fmtDate(m.createdAt) + statusHtml + '</span></div>';
+  }).join('');
+}
+
+export function renderChatMessages(chatId){
+  const me = App.me();
+  if (!me) return '';
+  const msgs = App.messagesIn(chatId);
+  return renderChatMessagesBody(msgs, me);
 }
 export function viewFreelancers(params){
   const me = App.me();
@@ -3566,207 +3575,8 @@ export function bindAfterRender(route, param, params){
 
   if (route === 'messages'){
     $('#reqLogin')?.addEventListener('click', function(){ showLogin(); });
-    $$('.chat-item').forEach(function(el){ el.onclick = function(){ navigate('/messages?chat=' + el.dataset.chat); }; });
     if (params.chat) App.markMessagesRead(params.chat);
-    var form = $('#chatForm');
-    if (form){
-      var chatAttachBtn = form.querySelector('#chatAttachBtn');
-      var chatFileInputEl = form.querySelector('#chatFileInput');
-      if (form._submitHandler) form.removeEventListener('submit', form._submitHandler);
-      form._submitHandler = async function(e){
-        e.preventDefault();
-        e.stopPropagation();
-        if (window._chatSending) return;
-        var text = form.text.value.trim();
-        var imageData = chatFileInputEl?.dataset?.image || '';
-        var fileName = chatFileInputEl?.dataset?.fileName || '';
-        var fileType = chatFileInputEl?.dataset?.fileType || '';
-        if (!text && !imageData) return;
-        if (!imageData && !fileName){
-          var now = Date.now();
-          if (window._lastTextSend && now - window._lastTextSend < 800){
-            toast('Слишком часто. Подожди секунду.','error');
-            return;
-          }
-          window._lastTextSend = now;
-        }
-        var me = App.me(); if (!me) return;
-        var chats = App.chatsFor(me.id);
-        var chatId = params.chat || (chats[0] && chats[0].id);
-        if (!chatId) return;
-        window._chatSending = true;
-        form.text.disabled = true;
-        form.sendBtn.disabled = true;
-        if (chatAttachBtn) chatAttachBtn.disabled = true;
-        form.sendBtn.textContent = '⏳';
-        if (imageData && !text) text = '[IMAGE_MSG]:' + imageData;
-        else if (imageData && text) text = text + ' [IMAGE_MSG]:' + imageData;
-        try {
-          var msg = await App.sendMessage(chatId, me.id, text, null, null, null);
-          if (!msg) return;
-          form.reset();
-          var preview = document.getElementById('chatPreview');
-          var img = document.getElementById('chatPreviewImg');
-          var nameEl = document.getElementById('chatPreviewName');
-          if (preview){ preview.style.display = 'none'; if(img)img.src=''; if(img)img.style.display='none'; if(nameEl){nameEl.textContent='';nameEl.style.display='none';} }
-          if (chatFileInputEl){ chatFileInputEl.value = ''; delete chatFileInputEl.dataset.image; delete chatFileInputEl.dataset.fileName; delete chatFileInputEl.dataset.fileType; }
-          incrementQuestProgress('sendChat');
-          incrementQuestProgress('writeFirstMsg');
-          var body = document.getElementById('chatBody');
-          if (body){
-            var isMine = msg.senderId === me.id;
-            var statusHtml = '<span class="msg-status"><span class="check">✓</span></span>';
-            var bubble = document.createElement('div');
-            bubble.className = 'bubble ' + (isMine ? 'out' : 'in');
-            var isImage = msg.imageUrl && (!msg.fileType || msg.fileType.startsWith('image/'));
-            var imgHtml = msg.imageUrl && isImage ? '<img class="chat-img" src="' + esc(safeUrl(msg.imageUrl)) + '" alt="Изображение в чате">' : '';
-            var fileHtml = msg.fileName && (!msg.imageUrl || (msg.fileType && !isImage)) ? '<div class="chat-file"><a href="' + esc(msg.imageUrl) + '" download="' + escapeHTML(msg.fileName) + '" class="chat-file-link">📎 ' + escapeHTML(msg.fileName) + '</a></div>' : '';
-            var textHtml2 = '';
-            if (msg.text){
-              if (msg.text.startsWith('[VOICE_MSG]:')){
-                textHtml2 = '<audio src="'+escapeHTML(msg.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
-              } else if (msg.text.startsWith('[IMAGE_MSG]:')){
-                textHtml2 = '<img src="'+escapeHTML(msg.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="Вложенное изображение">';
-              } else {
-                textHtml2 = escapeHTML(msg.text);
-              }
-            }
-            bubble.innerHTML = imgHtml + fileHtml + textHtml2 + '<span class="time">' + fmtDate(msg.createdAt) + statusHtml + '</span>';
-            body.appendChild(bubble);
-            body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
-          }
-          var ciPrev = document.querySelector('.chat-item.active .ci-prev');
-          var prevText = text;
-          if (prevText.startsWith('[VOICE_MSG]:')) prevText = '🎤 Голосовое сообщение';
-          else if (prevText.startsWith('[IMAGE_MSG]:')) prevText = '📷 Фотография';
-          if (ciPrev) ciPrev.textContent = prevText.length > 50 ? prevText.slice(0,50) + '…' : prevText;
-        } catch(err) {
-          console.error(err);
-          toast('Ошибка при отправке сообщения','error');
-        } finally {
-          form.text.disabled = false;
-          form.sendBtn.disabled = false;
-          if (chatAttachBtn) chatAttachBtn.disabled = false;
-          form.sendBtn.textContent = 'Отправить';
-          window._chatSending = false;
-          form.text.focus();
-        }
-      };
-      form.addEventListener('submit', form._submitHandler);
-      if (chatAttachBtn) {
-        if (chatAttachBtn._clickHandler) chatAttachBtn.removeEventListener('click', chatAttachBtn._clickHandler);
-        chatAttachBtn._clickHandler = function(e){
-          e.preventDefault();
-          if (window._chatSending) return;
-          document.getElementById('chatFileInput')?.click();
-        };
-        chatAttachBtn.addEventListener('click', chatAttachBtn._clickHandler);
-      }
-      if (chatFileInputEl) {
-        if (chatFileInputEl._changeHandler) chatFileInputEl.removeEventListener('change', chatFileInputEl._changeHandler);
-        chatFileInputEl._changeHandler = async function(){
-          if (window._chatSending) return;
-          var file = this.files[0];
-          if (!file) return;
-          this.disabled = true;
-          var dataUrl;
-          var isImg = file.type.startsWith('image/');
-          try {
-            if (isImg && file.size > 512000){ dataUrl = await compressAndConvertImage(file); }
-            else { dataUrl = await new Promise(function(resolve, reject){ var r = new FileReader(); r.onload = function(){ resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file); }); }
-          } catch(e){ this.disabled = false; toast('Ошибка загрузки файла','error'); return; }
-          var preview = document.getElementById('chatPreview');
-          var img = document.getElementById('chatPreviewImg');
-          var nameEl = document.getElementById('chatPreviewName');
-          if (preview){
-            preview.style.display = 'block';
-            if (isImg && img){ img.src = dataUrl; img.style.display = 'inline'; if (nameEl) nameEl.style.display = 'none'; }
-            else if (nameEl){ nameEl.textContent = '📎 ' + file.name; nameEl.style.display = 'inline'; if (img) img.style.display = 'none'; }
-          }
-          var input = document.getElementById('chatFileInput');
-          if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
-          this.disabled = false;
-        };
-        chatFileInputEl.addEventListener('change', chatFileInputEl._changeHandler);
-      }
-      var clearBtn = document.getElementById('chatPreviewClear');
-      if (clearBtn) {
-        if (clearBtn._clickHandler) clearBtn.removeEventListener('click', clearBtn._clickHandler);
-        clearBtn._clickHandler = function(){
-          var preview = document.getElementById('chatPreview');
-          var img = document.getElementById('chatPreviewImg');
-          var input = document.getElementById('chatFileInput');
-          if (preview) preview.style.display = 'none';
-          if (img) img.src = '';
-          if (input){ input.value = ''; delete input.dataset.image; delete input.dataset.fileName; delete input.dataset.fileType; }
-        };
-        clearBtn.addEventListener('click', clearBtn._clickHandler);
-      }
-      var chatFormRow = form.querySelector('.chat-form');
-      if (chatFormRow){
-        var dragCounter = 0;
-        if (chatFormRow._dragenterHandler) chatFormRow.removeEventListener('dragenter', chatFormRow._dragenterHandler);
-        chatFormRow._dragenterHandler = function(e){ e.preventDefault(); e.stopPropagation(); dragCounter++; chatFormRow.classList.add('drag-over'); };
-        chatFormRow.addEventListener('dragenter', chatFormRow._dragenterHandler);
-        if (chatFormRow._dragoverHandler) chatFormRow.removeEventListener('dragover', chatFormRow._dragoverHandler);
-        chatFormRow._dragoverHandler = function(e){ e.preventDefault(); e.stopPropagation(); };
-        chatFormRow.addEventListener('dragover', chatFormRow._dragoverHandler);
-        if (chatFormRow._dragleaveHandler) chatFormRow.removeEventListener('dragleave', chatFormRow._dragleaveHandler);
-        chatFormRow._dragleaveHandler = function(e){ e.preventDefault(); e.stopPropagation(); dragCounter--; if (dragCounter === 0) chatFormRow.classList.remove('drag-over'); };
-        chatFormRow.addEventListener('dragleave', chatFormRow._dragleaveHandler);
-        if (chatFormRow._dropHandler) chatFormRow.removeEventListener('drop', chatFormRow._dropHandler);
-        chatFormRow._dropHandler = async function(e){
-          e.preventDefault(); e.stopPropagation(); chatFormRow.classList.remove('drag-over'); dragCounter = 0;
-          if (window._chatSending) return;
-          var file = e.dataTransfer.files[0];
-          if (!file) return;
-          var chatFileInputEl = document.getElementById('chatFileInput');
-          if (chatFileInputEl) chatFileInputEl.disabled = true;
-          var dataUrl;
-          var isImg = file.type.startsWith('image/');
-          try {
-            if (isImg && file.size > 512000){ dataUrl = await compressAndConvertImage(file); }
-            else { dataUrl = await new Promise(function(resolve, reject){ var r = new FileReader(); r.onload = function(){ resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file); }); }
-          } catch(e){ if (chatFileInputEl) chatFileInputEl.disabled = false; toast('Ошибка загрузки','error'); return; }
-          var preview = document.getElementById('chatPreview');
-          var img = document.getElementById('chatPreviewImg');
-          var nameEl = document.getElementById('chatPreviewName');
-          if (preview){
-            preview.style.display = 'block';
-            if (isImg && img){ img.src = dataUrl; img.style.display = 'inline'; if (nameEl) nameEl.style.display = 'none'; }
-            else if (nameEl){ nameEl.textContent = '📎 ' + file.name; nameEl.style.display = 'inline'; if (img) img.style.display = 'none'; }
-          }
-          var input = document.getElementById('chatFileInput');
-          if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type; }
-          if (chatFileInputEl) chatFileInputEl.disabled = false;
-        };
-        chatFormRow.addEventListener('drop', chatFormRow._dropHandler);
-      }
-    }
-
-window.INFO_PAGES_DATA = INFO_PAGES_DATA;
-window.viewInfoPage = viewInfoPage;
-    var backBtn = $('#chatBackBtn');
-    if (backBtn) {
-      if (backBtn._clickHandler) backBtn.removeEventListener('click', backBtn._clickHandler);
-      backBtn._clickHandler = function(){ navigate('/messages'); };
-      backBtn.addEventListener('click', backBtn._clickHandler);
-    }
-    clearUnread();
-    var body = $('#chatBody');
-    if (body){
-      body.scrollTo({ top: body.scrollHeight, behavior: 'auto' });
-      var chatImages = body.querySelectorAll('img:not([loaded])');
-      chatImages.forEach(function(img){
-        img.addEventListener('load', function onLoad(){
-          img.removeEventListener('load', onLoad);
-          img.setAttribute('loaded', '');
-          body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
-        });
-      });
-    }
-    var msgInput = form ? form.text : null;
-    if (msgInput && !document.activeElement?.closest('.chat-form')){ msgInput.focus(); }
+    if (typeof ChatView !== 'undefined') ChatView.mount(params.chat);
   }
 
   if (route === 'profile'){

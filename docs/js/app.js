@@ -1,7 +1,7 @@
 import { sb } from './config.js'
 import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce } from './utils.js'
-import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors } from './api.js'
-import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, view404 } from './ui.js'
+import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, compressAndConvertImage } from './api.js'
+import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, view404, renderChatMessages } from './ui.js'
 import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.js'
 
 
@@ -168,7 +168,7 @@ function renderNotificationDropdown(){
       const link = el.dataset.nlink
       if (nid) await App.markNotificationRead(nid)
       dd.classList.remove('open')
-      if (link) navigate(link)
+      if (link) navigate(link.replace(/^#/,''))
     }
   })
 }
@@ -219,11 +219,15 @@ function setPageMeta(route){
   if (el) el.setAttribute('content', m.desc);
 }
 
-function navigate(path){
+function navigate(path, opts){
   if (typeof path === 'number'){ history.go(path); return }
+  if (typeof opts === 'boolean') opts = { replace: opts }
+  opts = opts || {}
   var full = typeof _spaBase !== 'undefined' ? _spaBase + '/' + path.replace(/^\//,'') : '/' + path.replace(/^\//,'')
   full = full.replace(/\/$/,'') || (typeof _spaBase !== 'undefined' ? _spaBase : '/')
-  history.pushState(null, '', full)
+  if (full === location.href.replace(location.origin, '').split('#')[0]) return
+  if (opts.replace){ history.replaceState(null, '', full) }
+  else { history.pushState(null, '', full) }
   render()
 }
 
@@ -236,6 +240,13 @@ function render(){
   document.body.classList.toggle('is-offer', route === 'offer')
   document.body.classList.toggle('in-chat', route === 'messages')
   document.body.classList.toggle('chat-open', route === 'messages' && !!params.chat)
+  var _prevBase = App.state._lastBaseRoute
+  if (_prevBase !== route) { window.scrollTo({ top: 0, behavior: 'instant' }) }
+  App.state._lastBaseRoute = route
+  if (route === 'me' && _prevBase === 'me' && App.me()) {
+    switchMeTab(params.tab)
+    return
+  }
   const app = $('#app')
   let html = ''
   try {
@@ -279,10 +290,61 @@ function render(){
   void app.offsetWidth
   app.classList.add('app-enter')
   try { bindAfterRender(route, param, params) } catch(_){}
-  var _prevBase = App.state._lastBaseRoute
-  var _currBase = parsePath().route || 'home'
-  if (_prevBase !== _currBase) { window.scrollTo({ top: 0, behavior: 'instant' }) }
-  App.state._lastBaseRoute = _currBase
+}
+
+function switchMeTab(tab){
+  var valid = ['orders','services','tasks','responses','transactions']
+  var me = App.me()
+  if (!tab || !valid.includes(tab)) tab = (me && me.role === 'freelancer') ? 'services' : 'orders'
+  $$('.tab').forEach(function(t){ t.classList.toggle('active', t.dataset.tab === tab) })
+  var ct = $('#tabContent')
+  if (!ct) return
+  var myOrders = App.state.orders.filter(function(o){ return o.clientId === me.id || o.freelancerId === me.id })
+  var myServices = App.state.services.filter(function(s){ return s.freelancerId === me.id })
+  var myTasks = App.state.tasks.filter(function(t){ return t.clientId === me.id })
+  var myResponses = App.state.responses.filter(function(r){ return r.freelancerId === me.id })
+  var html = ''
+  if (tab === 'orders')       html = meOrders(myOrders, me)
+  else if (tab === 'services')  html = meServices(myServices, me)
+  else if (tab === 'tasks')     html = meTasks(myTasks, me)
+  else if (tab === 'responses') html = meResponses(myResponses, me)
+  else if (tab === 'transactions') html = '<div id="myTransactions"><div class="muted" style="text-align:center;padding:20px">Загрузка...</div></div>'
+  ct.innerHTML = html
+  if (tab === 'transactions') App.renderTransactions?.()
+  if (!ct._meDelegated){
+    ct._meDelegated = true
+    ;['click','change'].forEach(function(ev){
+      ct.addEventListener(ev, function(e){
+        var b = e.target.closest('[data-status]'); if (b){ e.preventDefault(); (async function(){
+          var parts = b.dataset.status.split('|');
+          if (await App.setOrderStatus(parts[0], parts[1])){ toast('Статус обновлён','success'); render(); }
+        })(); return }
+        b = e.target.closest('[data-accept]'); if (b){ e.preventDefault(); b.disabled = true; (async function(){
+          try { if (await App.acceptWork(b.dataset.accept)){ toast('Заказ принят! Средства переведены исполнителю за вычетом комиссии ' + Math.round(PLATFORM_COMMISSION * 100) + '%.','success'); render(); } }
+          catch(e2){ toast('Ошибка: ' + e2.message, 'error'); }
+          finally { b.disabled = false; }
+        })(); return }
+        b = e.target.closest('[data-deliver]'); if (b){ e.preventDefault(); b.disabled = true; (async function(){
+          try { if (await App.markOrderDone(b.dataset.deliver)) render(); }
+          finally { b.disabled = false; }
+        })(); return }
+        b = e.target.closest('[data-review]'); if (b){ e.preventDefault(); var parts = b.dataset.review.split('|'); openReviewForm(parts[0], parts[1] || 'freelancer'); return }
+        b = e.target.closest('[data-msg-user]'); if (b){ e.preventDefault(); openChatWith(b.dataset.msgUser); return }
+        b = e.target.closest('[data-pay]'); if (b){ e.preventDefault(); openPaymentModal(b.dataset.pay); return }
+        b = e.target.closest('[data-dispute]'); if (b){ e.preventDefault(); openDisputeModal(b.dataset.dispute); return }
+        b = e.target.closest('[data-timer]'); if (b){ e.preventDefault(); (async function(){
+          var orderId = b.dataset.timer;
+          var key = 'timer_' + orderId;
+          var activeEntryId = localStorage.getItem(key);
+          try {
+            if (activeEntryId){ await App.stopTimer(activeEntryId); localStorage.removeItem(key); toast('Таймер остановлен','success'); }
+            else { var entry = await App.startTimer(orderId); localStorage.setItem(key, entry.id); toast('Таймер запущен','success'); }
+            render();
+          } catch(e2){ toast('Ошибка таймера','error'); }
+        })(); return }
+      })
+    })
+  }
 }
 
 function setActiveNav(route){
@@ -758,6 +820,288 @@ function handleBookmarkClick(el){
 
 window.handleBookmarkClick = handleBookmarkClick
 
+const ChatView = {
+  _chatId: null,
+  _ac: null,
+  _scrollRaf: null,
+  _ro: null,
+  _newMsgTimer: null,
+  _pendingSend: null,
+
+  mount(chatId){
+    if (!chatId) { this.unmount(); return }
+    if (this._chatId === chatId) return
+    this.unmount()
+    this._chatId = chatId
+    this._ac = new AbortController()
+    var signal = this._ac.signal
+    clearUnread()
+    var form = document.getElementById('chatForm')
+    if (form){
+      form.addEventListener('submit', this._onSubmit.bind(this), { signal })
+      var attachBtn = document.getElementById('chatAttachBtn')
+      if (attachBtn){
+        attachBtn.addEventListener('click', function(e){ e.preventDefault(); if (ChatView._pendingSend) return; document.getElementById('chatFileInput')?.click(); }, { signal })
+      }
+      var fileInput = document.getElementById('chatFileInput')
+      if (fileInput){
+        fileInput.addEventListener('change', ChatView._onFileChange, { signal })
+      }
+      var clearBtn = document.getElementById('chatPreviewClear')
+      if (clearBtn){
+        clearBtn.addEventListener('click', ChatView._onClearPreview, { signal })
+      }
+      var chatFormRow = form.querySelector('.chat-form')
+      if (chatFormRow){
+        chatFormRow._dragCounter = 0
+        chatFormRow.addEventListener('dragenter', function(e){ e.preventDefault(); e.stopPropagation(); chatFormRow._dragCounter++; chatFormRow.classList.add('drag-over'); }, { signal })
+        chatFormRow.addEventListener('dragover', function(e){ e.preventDefault(); e.stopPropagation(); }, { signal })
+        chatFormRow.addEventListener('dragleave', function(e){ e.preventDefault(); e.stopPropagation(); chatFormRow._dragCounter--; if (chatFormRow._dragCounter <= 0) chatFormRow.classList.remove('drag-over'); }, { signal })
+        chatFormRow.addEventListener('drop', function(e){ ChatView._onDrop(e, chatFormRow); }, { signal })
+      }
+    }
+    var items = document.querySelector('.chat-items')
+    if (items){
+      items.addEventListener('click', function(e){
+        var item = e.target.closest('.chat-item')
+        if (item && item.dataset.chat && item.dataset.chat !== ChatView._chatId){ navigate('/messages?chat=' + item.dataset.chat) }
+      }, { signal })
+    }
+    var backBtn = document.getElementById('chatBackBtn')
+    if (backBtn){
+      backBtn.addEventListener('click', function(){ navigate('/messages'); }, { signal })
+    }
+    var body = document.getElementById('chatBody')
+    if (body){
+      ChatView._scrollToBottom('auto')
+      body.addEventListener('scroll', ChatView._onBodyScroll, { signal })
+      ChatView._ro = new ResizeObserver(function(){ if (ChatView._shouldAutoScroll()) ChatView._scrollToBottom('auto') })
+      ChatView._ro.observe(body)
+    }
+    var input = form ? form.text : null
+    if (input){
+      input.addEventListener('focus', function(){
+        setTimeout(function(){ if (ChatView._shouldAutoScroll()) ChatView._scrollToBottom('auto') }, 300)
+      }, { signal })
+      if (!document.activeElement?.closest('.chat-form')) input.focus()
+    }
+    window.addEventListener('chat:message', ChatView._onRealtimeMessage, { signal })
+    window.addEventListener('chat:update-preview', ChatView._onUpdatePreview, { signal })
+    window.addEventListener('chat:fetch', ChatView._onFetch, { signal })
+  },
+
+  unmount(){
+    if (this._ac){ this._ac.abort(); this._ac = null }
+    if (this._scrollRaf){ cancelAnimationFrame(this._scrollRaf); this._scrollRaf = null }
+    if (this._ro){ this._ro.disconnect(); this._ro = null }
+    if (this._newMsgTimer){ clearTimeout(this._newMsgTimer); this._newMsgTimer = null }
+    this._chatId = null
+    this._pendingSend = null
+  },
+
+  updateMessages(){
+    var body = document.getElementById('chatBody')
+    if (!body || !this._chatId) return
+    var scrollTop = body.scrollTop
+    var dist = body.scrollHeight - scrollTop - body.clientHeight
+    var wasNearBottom = dist <= 80
+    body.innerHTML = renderChatMessages(this._chatId)
+    if (wasNearBottom){
+      ChatView._scrollToBottom('auto')
+    } else {
+      body.scrollTop = scrollTop
+      ChatView._showNewMsgBtn()
+    }
+  },
+
+  _onSubmit(e){
+    e.preventDefault()
+    e.stopPropagation()
+    if (this._pendingSend) return
+    var form = document.getElementById('chatForm')
+    if (!form) return
+    var text = form.text.value.trim()
+    var fileInput = document.getElementById('chatFileInput')
+    var imageData = fileInput?.dataset?.image || ''
+    var fileName = fileInput?.dataset?.fileName || ''
+    var fileType = fileInput?.dataset?.fileType || ''
+    if (!text && !imageData) return
+    if (!imageData && !fileName){
+      var now = Date.now()
+      if (window._lastTextSend && now - window._lastTextSend < 800){ toast('Слишком часто. Подожди секунду.','error'); return }
+      window._lastTextSend = now
+    }
+    var me = App.me(); if (!me) return
+    if (!this._chatId) return
+    this._pendingSend = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2))
+    form.sendBtn.disabled = true
+    form.sendBtn.textContent = '\u23F3'
+    if (imageData && !text) text = '[IMAGE_MSG]:' + imageData
+    else if (imageData && text) text = text + ' [IMAGE_MSG]:' + imageData
+    App.sendMessage(this._chatId, me.id, text, null, null, null).then(function(msg){
+      if (!msg) return
+      form.reset()
+      var preview = document.getElementById('chatPreview')
+      var previewImg = document.getElementById('chatPreviewImg')
+      var previewName = document.getElementById('chatPreviewName')
+      if (preview) preview.style.display = 'none'
+      if (previewImg){ previewImg.src = ''; previewImg.style.display = 'none' }
+      if (previewName){ previewName.textContent = ''; previewName.style.display = 'none' }
+      if (fileInput){ fileInput.value = ''; delete fileInput.dataset.image; delete fileInput.dataset.fileName; delete fileInput.dataset.fileType }
+      incrementQuestProgress('sendChat')
+      incrementQuestProgress('writeFirstMsg')
+      ChatView.updateMessages()
+      ChatView._scrollToBottom('auto')
+      ChatView._updateChatPreview(text)
+    }).catch(function(err){
+      console.error(err)
+      toast('Ошибка при отправке сообщения','error')
+    }).finally(function(){
+      ChatView._pendingSend = null
+      if (form.sendBtn){ form.sendBtn.disabled = false; form.sendBtn.textContent = 'Отправить' }
+      if (form.text) form.text.focus()
+    })
+  },
+
+  _updateChatPreview(rawText){
+    var prev = document.querySelector('.chat-item.active .ci-prev')
+    if (!prev) return
+    var t = rawText
+    if (t.startsWith('[VOICE_MSG]:')) t = '\uD83C\uDFA4 \u0413\u043e\u043b\u043e\u0441\u043e\u0432\u043e\u0435 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435'
+    else if (t.startsWith('[IMAGE_MSG]:')) t = '\uD83D\uDCF7 \u0424\u043e\u0442\u043e\u0433\u0440\u0430\u0444\u0438\u044f'
+    prev.textContent = t.length > 50 ? t.slice(0,50) + '\u2026' : t
+  },
+
+  _onRealtimeMessage(e){
+    var m = e.detail.message
+    if (!m || m.chatId !== ChatView._chatId) return
+    var me = App.me()
+    if (m.senderId === me?.id){
+      ChatView._updateChatPreview(m.text)
+    } else {
+      ChatView.updateMessages()
+    }
+  },
+
+  _onUpdatePreview(e){
+    if (e.detail.chatId !== ChatView._chatId) return
+    var item = document.querySelector('.chat-item[data-chat="' + e.detail.chatId + '"]')
+    if (!item) return
+    var chat = App.chat(e.detail.chatId)
+    if (chat){
+      var prev = item.querySelector('.ci-prev')
+      var date = item.querySelector('.ci-date')
+      var t = chat.lastText || '\u2014'
+      if (t.startsWith('[VOICE_MSG]:')) t = '\uD83C\uDFA4 \u0413\u043e\u043b\u043e\u0441\u043e\u0432\u043e\u0435 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435'
+      else if (t.startsWith('[IMAGE_MSG]:')) t = '\uD83D\uDCF7 \u0424\u043e\u0442\u043e\u0433\u0440\u0430\u0444\u0438\u044f'
+      if (prev) prev.textContent = t.length > 50 ? t.slice(0,50) + '\u2026' : t
+      if (date) date.textContent = fmtDate(chat.lastAt || chat.createdAt)
+    }
+  },
+
+  _onFetch(e){
+    if (e.detail.chatId === ChatView._chatId) ChatView.updateMessages()
+  },
+
+  _onBodyScroll(){
+    var body = document.getElementById('chatBody')
+    if (!body) return
+    var btn = document.getElementById('chatNewMsgBtn')
+    if (body.scrollHeight - body.scrollTop - body.clientHeight <= 80){
+      if (btn) btn.style.display = 'none'
+    }
+  },
+
+  _shouldAutoScroll(){
+    var body = document.getElementById('chatBody')
+    if (!body) return false
+    return body.scrollHeight - body.scrollTop - body.clientHeight <= 80
+  },
+
+  _showNewMsgBtn(){
+    var btn = document.getElementById('chatNewMsgBtn')
+    if (!btn){
+      btn = document.createElement('button')
+      btn.id = 'chatNewMsgBtn'
+      btn.className = 'chat-new-msg-btn'
+      btn.textContent = '\u2193 \u041D\u043E\u0432\u044B\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F'
+      btn.onclick = function(){ ChatView._scrollToBottom('smooth'); btn.style.display = 'none' }
+      var pane = document.querySelector('.chat-pane')
+      if (pane) pane.appendChild(btn)
+    }
+    btn.style.display = 'block'
+    if (this._newMsgTimer) clearTimeout(this._newMsgTimer)
+    this._newMsgTimer = setTimeout(function(){ if (btn) btn.style.display = 'none' }, 5000)
+  },
+
+  _scrollToBottom(behavior){
+    if (this._scrollRaf) cancelAnimationFrame(this._scrollRaf)
+    this._scrollRaf = requestAnimationFrame(function(){
+      var body = document.getElementById('chatBody')
+      if (body) body.scrollTo({ top: body.scrollHeight, behavior: behavior })
+      ChatView._scrollRaf = null
+    })
+  },
+}
+
+ChatView._onFileChange = async function(){
+  if (ChatView._pendingSend) return
+  var file = this.files[0]
+  if (!file) return
+  this.disabled = true
+  var dataUrl, isImg = file.type.startsWith('image/')
+  try {
+    if (isImg && file.size > 512000){ dataUrl = await compressAndConvertImage(file) }
+    else { dataUrl = await new Promise(function(resolve, reject){ var r = new FileReader(); r.onload = function(){ resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file); }) }
+  } catch(e){ this.disabled = false; toast('Ошибка загрузки файла','error'); return }
+  var preview = document.getElementById('chatPreview')
+  var img = document.getElementById('chatPreviewImg')
+  var nameEl = document.getElementById('chatPreviewName')
+  if (preview){
+    preview.style.display = 'block'
+    if (isImg && img){ img.src = dataUrl; img.style.display = 'inline'; if (nameEl) nameEl.style.display = 'none' }
+    else if (nameEl){ nameEl.textContent = '\uD83D\uDCCE ' + file.name; nameEl.style.display = 'inline'; if (img) img.style.display = 'none' }
+  }
+  var input = document.getElementById('chatFileInput')
+  if (input){ input.dataset.image = dataUrl; input.dataset.fileName = file.name; input.dataset.fileType = file.type }
+  this.disabled = false
+}
+
+ChatView._onClearPreview = function(){
+  var preview = document.getElementById('chatPreview')
+  var img = document.getElementById('chatPreviewImg')
+  var input = document.getElementById('chatFileInput')
+  if (preview) preview.style.display = 'none'
+  if (img) img.src = ''
+  if (input){ input.value = ''; delete input.dataset.image; delete input.dataset.fileName; delete input.dataset.fileType }
+}
+
+ChatView._onDrop = async function(e, chatFormRow){
+  e.preventDefault(); e.stopPropagation(); chatFormRow.classList.remove('drag-over'); chatFormRow._dragCounter = 0
+  if (ChatView._pendingSend) return
+  var file = e.dataTransfer.files[0]
+  if (!file) return
+  var input = document.getElementById('chatFileInput')
+  if (input) input.disabled = true
+  var dataUrl, isImg = file.type.startsWith('image/')
+  try {
+    if (isImg && file.size > 512000){ dataUrl = await compressAndConvertImage(file) }
+    else { dataUrl = await new Promise(function(resolve, reject){ var r = new FileReader(); r.onload = function(){ resolve(r.result); }; r.onerror = reject; r.readAsDataURL(file); }) }
+  } catch(e){ if (input) input.disabled = false; toast('Ошибка загрузки','error'); return }
+  var preview = document.getElementById('chatPreview')
+  var img = document.getElementById('chatPreviewImg')
+  var nameEl = document.getElementById('chatPreviewName')
+  if (preview){
+    preview.style.display = 'block'
+    if (isImg && img){ img.src = dataUrl; img.style.display = 'inline'; if (nameEl) nameEl.style.display = 'none' }
+    else if (nameEl){ nameEl.textContent = '\uD83D\uDCCE ' + file.name; nameEl.style.display = 'inline'; if (img) img.style.display = 'none' }
+  }
+  var fileInput = document.getElementById('chatFileInput')
+  if (fileInput){ fileInput.dataset.image = dataUrl; fileInput.dataset.fileName = file.name; fileInput.dataset.fileType = file.type }
+  if (input) input.disabled = false
+}
+
+window.ChatView = ChatView
 window.App = App; window.sb = sb
 window.playNotificationSound = playNotificationSound
 window.claimQuestReward = claimQuestReward
@@ -826,8 +1170,6 @@ renderTopActions = function(){ const r = _origRenderTopActions.apply(this, argum
     const vv = window.visualViewport
     const kbd = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop))
     document.documentElement.style.setProperty('--kbd', kbd + 'px')
-    const body = document.querySelector('.chat-body')
-    if (body && kbd > 80) body.scrollTop = body.scrollHeight
   }
   window.visualViewport.addEventListener('resize', apply)
   window.visualViewport.addEventListener('scroll', apply)

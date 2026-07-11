@@ -18,8 +18,10 @@
     { "src": "./icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Таверна",     "short_name": "Таверна",     "url": "./#tavern",    "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Мои задания", "short_name": "Мои задания", "url": "./mytasks",    "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Сообщения",   "short_name": "Чат",         "url": "./messages",   "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Таверна",     "short_name": "Таверна",     "url": "./tavern",          "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Мои задания", "short_name": "Мои задания", "url": "./mytasks",          "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Сообщения",   "short_name": "Чат",         "url": "./messages",         "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Профиль",     "short_name": "Профиль",     "url": "./me",               "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Услуги",      "short_name": "Услуги",      "url": "./services",         "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }
