@@ -3611,6 +3611,17 @@ export function bindAfterRender(route, param, params){
   if (route === 'messages'){
     $('#reqLogin')?.addEventListener('click', function(){ showLogin(); });
     if (params.chat) App.markMessagesRead(params.chat);
+    if (params.chat){
+      var chatForm = document.getElementById('chatForm');
+      if (chatForm){
+        chatForm.addEventListener('submit', function(e){
+          e.preventDefault();
+          if (typeof ChatView !== 'undefined' && ChatView._onSubmit){
+            ChatView._onSubmit(e);
+          }
+        });
+      }
+    }
     if (typeof ChatView !== 'undefined') ChatView.mount(params.chat);
   }
 
