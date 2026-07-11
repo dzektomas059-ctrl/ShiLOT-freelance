@@ -471,21 +471,25 @@ function showDepositModal(tab){
     `<button type="button" class="wallet-tab ${t.key === activeTab ? 'active' : ''}" data-tab="${t.key}">${t.icon} ${t.label}</button>`
   ).join('')
   const titleText = activeTab === 'withdraw' ? 'Вывод средств' : 'Пополнение баланса'
+  var storedPaymentId = localStorage.getItem('pg_deposit_pending')
+  var storedPaymentData = null
+  if (storedPaymentId) { try { var _sd = localStorage.getItem('pg_payment_' + storedPaymentId); if (_sd) storedPaymentData = JSON.parse(_sd) } catch(_){} }
   openModal(`
     <button class="close" data-close>&times;</button>
     <h2 id="walletModalTitle">${titleText}</h2>
     <p class="sub">Баланс: <b>${fmtAmount(me.balance)} ₽</b></p>
+    ${storedPaymentData ? '<p id="pgRecoveryBanner" style="background:#f0fdf4;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:8px">✅ Есть неоплаченный платёж. Откройте вкладку «Криптовалюта» для продолжения.</p>' : ''}
     <div class="wallet-tabs">${tabHtml}</div>
     <form id="balForm">
       <div class="wallet-section" id="walletSection">
         <div class="form-row">
-          <label id="balAmountLabel">Сумма${activeTab === 'crypto' ? ', USD <span class="muted small">(мин. 2 USD)</span>' : ', ₽'}</label>
+          <label id="balAmountLabel">Сумма${activeTab === 'crypto' ? ', ₽ <span class="muted small">(мин. 180 ₽)</span>' : ', ₽'}</label>
           <input class="input" type="number" name="amount" min="2" step="1" required
-            placeholder="10" autocomplete="off" id="balAmount">
+            placeholder="180" autocomplete="off" id="balAmount">
           <div class="err" data-err="amount"></div>
         </div>
         <div class="wallet-conversion" id="conversionHint">
-          ${activeTab === 'crypto' ? '≈ 0.00 USDC к оплате' : '≈ 0.00 USDC (Polygon) после обработки'}
+          ${activeTab === 'crypto' ? '≈ 0.00 USDC к оплате (курс 90 ₽/USD)' : '≈ 0.00 USDC (Polygon) после обработки'}
         </div>
         <div id="withdrawWalletRow" class="form-row" style="display:${activeTab === 'withdraw' ? 'block' : 'none'}">
           <label>Адрес кошелька USDC (Polygon)</label>
@@ -495,7 +499,7 @@ function showDepositModal(tab){
         </div>
         <div class="wallet-chips" id="balChips">
           ${activeTab === 'crypto'
-            ? [10,25,50,100].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${v} USD</button>`).join('')
+            ? [180,450,900,1800].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
             : [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
         </div>
         <button class="wallet-btn wallet-btn-secondary" type="submit" data-mode="${activeTab === 'crypto' ? 'crypto' : 'withdraw'}" id="walletSubmit">
@@ -511,15 +515,14 @@ function showDepositModal(tab){
         <div class="skel skel-addr-bar"></div>
       </div>
       <div id="pgContent" style="display:none">
-        <div id="pgQrWrap" style="text-align:center;margin:16px 0">
-          <img id="pgQr" src="" alt="QR" style="width:180px;height:180px;border-radius:12px;display:none">
-        </div>
         <p id="pgAddressLabel" style="font-size:13px;color:var(--gray);margin-bottom:4px">Отправьте USDC на этот адрес (Polygon):</p>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
           <input class="input" id="pgAddress" readonly style="flex:1;font-family:monospace;font-size:13px;background:var(--bg2);cursor:text;user-select:all">
           <button class="wallet-chip" id="pgCopyBtn" type="button" title="Копировать" disabled>📋</button>
         </div>
-        <p style="font-size:12px;color:var(--gray);text-align:center;line-height:1.5">💡 После отправки средства поступят на баланс автоматически в течение нескольких минут.</p>
+        <p style="font-size:12px;color:var(--gray);line-height:1.5" id="pgAmountLine">Сумма: — USDC · Сеть: Polygon</p>
+        <p style="font-size:12px;color:var(--gray);line-height:1.5" id="pgExpiryLine"></p>
+        <p style="font-size:12px;color:var(--gray);text-align:center;line-height:1.5;margin-top:8px">💡 После отправки средства поступят на баланс автоматически в течение нескольких минут.</p>
       </div>
     </div>
   `, 'wallet-modal')
@@ -527,6 +530,12 @@ function showDepositModal(tab){
   const form = $('#balForm')
   const section = $('#walletSection')
   const cryptoStatus = $('#cryptoStatus')
+  const pgSkeleton = $('#pgSkeleton')
+  const pgContent = $('#pgContent')
+  const pgAddress = $('#pgAddress')
+  const pgCopyBtn = $('#pgCopyBtn')
+  const pgAmountLine = $('#pgAmountLine')
+  const pgExpiryLine = $('#pgExpiryLine')
   const balAmount = $('#balAmount')
   const conversionHint = $('#conversionHint')
   const chips = $('#balChips')
@@ -538,7 +547,7 @@ function showDepositModal(tab){
       const isCrypto = Array.from(document.querySelectorAll('.wallet-tab.active')).some(b => b.dataset.tab === 'crypto')
       const isWd = Array.from(document.querySelectorAll('.wallet-tab.active')).some(b => b.dataset.tab === 'withdraw')
       if (isCrypto){
-        conversionHint.textContent = `≈ ${(n / USDC_RATE).toFixed(2)} USDC к оплате`
+        conversionHint.textContent = `≈ ${(n / USDC_RATE).toFixed(2)} USDC к оплате (курс 90 ₽/USD)`
         conversionHint.style.display = 'block'
       } else if (isWd){
         conversionHint.textContent = `≈ ${(n / USDC_RATE).toFixed(2)} USDC (Polygon) после обработки`
@@ -554,6 +563,7 @@ function showDepositModal(tab){
     section.style.transform = 'translateY(8px)'
     setTimeout(() => {
       const isWd = key === 'withdraw'
+      const isPaid = !isWd && storedPaymentData
       const title = document.getElementById('walletModalTitle')
       if (title) title.textContent = isWd ? 'Вывод средств' : 'Пополнение баланса'
       const walletRow = $('#withdrawWalletRow')
@@ -565,11 +575,11 @@ function showDepositModal(tab){
         submitBtn.disabled = false
       }
       const label = document.getElementById('balAmountLabel')
-      label.innerHTML = key === 'crypto' ? 'Сумма, USD <span class="muted small">(мин. 2 USD)</span>' : 'Сумма, ₽'
-      balAmount.placeholder = key === 'crypto' ? '10' : '1000'
+      label.innerHTML = key === 'crypto' ? 'Сумма, ₽ <span class="muted small">(мин. 180 ₽)</span>' : 'Сумма, ₽'
+      balAmount.placeholder = key === 'crypto' ? '180' : '1000'
       balAmount.value = ''
       chips.innerHTML = key === 'crypto'
-        ? [10,25,50,100].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${v} USD</button>`).join('')
+        ? [180,450,900,1800].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
         : [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
       submitBtn.dataset.mode = key === 'crypto' ? 'crypto' : 'withdraw'
       submitBtn.textContent = key === 'crypto' ? 'Пополнить' : 'Отправить запрос'
@@ -588,6 +598,7 @@ function showDepositModal(tab){
       } else if (!isWd && footerHint && footerHint.matches('p:last-child')){
         footerHint.remove()
       }
+      if (isPaid && !isWd) recoveryExistingPayment()
       section.style.opacity = '1'
       section.style.transform = 'translateY(0)'
       loadRecentOps()
@@ -671,7 +682,7 @@ function showDepositModal(tab){
     const m = submitBtn.dataset.mode
     clearErrors(form)
     if (!Number.isFinite(amount) || amount <= 0){ return setErr(form,'amount','Введите положительную сумму') }
-    if (m === 'crypto' && (amount < 2 || amount > 100000)){ return setErr(form,'amount','Сумма от 2 до 100 000 USD') }
+    if (m === 'crypto' && (amount < 180 || amount > 9000000)){ return setErr(form,'amount','Сумма от 180 до 9 000 000 ₽') }
     if (m === 'withdraw' && amount > Number(me.balance||0)){ return setErr(form,'amount','Недостаточно средств') }
     const old = submitBtn.textContent
     submitBtn.disabled = true
@@ -679,19 +690,12 @@ function showDepositModal(tab){
     try {
       if (m === 'crypto'){
         const payment = await App.createPayGatePayment(amount)
-        const pgSkeleton = $('#pgSkeleton')
-        const pgContent = $('#pgContent')
-        const qrImg = $('#pgQr')
-        const addrInput = $('#pgAddress')
-        const copyBtn = $('#pgCopyBtn')
-        if (pgSkeleton) pgSkeleton.style.display = 'none'
+        try { localStorage.setItem('pg_deposit_pending', payment.id) } catch(_){}
         if (pgContent) pgContent.style.display = 'block'
-        if (qrImg && payment.qr_code){
-          qrImg.src = payment.qr_code.indexOf('data:image') === 0 ? payment.qr_code : 'data:image/png;base64,' + payment.qr_code
-          qrImg.style.display = 'block'
-        }
-        if (addrInput) addrInput.value = payment.payin_address
-        if (copyBtn) copyBtn.disabled = false
+        if (pgAddress) pgAddress.value = payment.payin_address
+        if (pgCopyBtn) pgCopyBtn.disabled = false
+        if (pgAmountLine) pgAmountLine.innerHTML = 'Сумма: <b>' + (payment.quoted_usdc_amount || '—') + ' USDC</b> · Сеть: <b>Polygon</b>'
+        if (pgExpiryLine && payment.expires_at) pgExpiryLine.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(payment.expires_at).getTime())
         return
       } else {
         const wa = form.wallet_address ? form.wallet_address.value.trim() : ''
@@ -708,6 +712,35 @@ function showDepositModal(tab){
       submitBtn.disabled = false; submitBtn.textContent = old
     }
   })
+
+  function recoveryExistingPayment(){
+    if (!storedPaymentData || !storedPaymentId) return
+    cryptoStatus.style.display = 'block'
+    pgContent.style.display = 'none'
+    pgSkeleton.style.display = 'block'
+    var recoveryBanner = $('#pgRecoveryBanner')
+    if (recoveryBanner) recoveryBanner.style.display = 'none'
+    section.style.display = 'none'
+    ;(async function(){
+      try {
+        var { data: pm } = await sb.from('paygate_payments').select('id, status, payin_address, quoted_usdc_amount, expires_at').eq('id', storedPaymentId).single()
+        if (pm && pm.status === 'pending' && (!pm.expires_at || new Date(pm.expires_at) > new Date())){
+          if (pgAddress) pgAddress.value = pm.payin_address || ''
+          if (pgCopyBtn) pgCopyBtn.disabled = false
+          if (pgAmountLine) pgAmountLine.innerHTML = 'Сумма: <b>' + (pm.quoted_usdc_amount || '—') + ' USDC</b> · Сеть: <b>Polygon</b>'
+          if (pgExpiryLine && pm.expires_at) pgExpiryLine.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(pm.expires_at).getTime())
+          pgSkeleton.style.display = 'none'
+          pgContent.style.display = 'block'
+        } else {
+          try { localStorage.removeItem('pg_deposit_pending'); try { localStorage.removeItem('pg_payment_' + storedPaymentId) } catch(_){} } catch(_){}
+          storedPaymentData = null; storedPaymentId = null
+          cryptoStatus.style.display = 'none'; section.style.display = 'block'
+        }
+      } catch(_){
+        pgSkeleton.style.display = 'none'; cryptoStatus.style.display = 'none'; section.style.display = 'block'
+      }
+    })()
+  }
 }
 
 const THEME_KEYS = ['light','dark','auto']

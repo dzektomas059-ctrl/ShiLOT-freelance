@@ -3318,12 +3318,13 @@ export async function openPaymentModal(orderId){
     (!enough ? '<button class="btn-outline btn-block" id="depositPayBtn" style="margin-top:8px">Пополнить и оплатить</button>' : '')+
     '</div>'+
     '<div data-pay-section="paygate" style="display:none">'+
-    '<p style="font-size:13px;color:var(--gray)">Оплатите <b>'+fmtMoney(o.price)+'</b> в USDC (сеть Polygon). После отправки нажмите «Проверить оплату».</p>'+
+    '<p style="font-size:13px;color:var(--gray)">Сумма: <b>'+fmtMoney(o.price)+'</b> · Конвертация по курсу 90 ₽/USD · Итоговая сумма в USDC будет рассчитана сервером</p>'+
     '<div id="paygateInfo" style="background:#f0fdf4;padding:16px;border-radius:8px;margin:12px 0;text-align:center;display:none">'+
     '<p style="font-size:14px;font-weight:600;margin-bottom:8px">Отправьте USDC на этот адрес:</p>'+
-    '<div id="paygateWallet" style="font-size:13px;background:var(--bg);padding:10px;border-radius:6px;word-break:break-all;font-family:monospace"></div>'+
-    '<div id="paygateQr" style="margin:12px 0"></div>'+
-    '<p class="muted small">Сеть: <b>Polygon</b> · Только USDC</p></div>'+
+    '<div id="paygateWallet" style="font-size:13px;background:var(--bg);padding:10px;border-radius:6px;word-break:break-all;font-family:monospace;user-select:all;cursor:text"></div>'+
+    '<div style="margin:8px 0"><button id="paygateCopyBtn" class="wallet-chip" type="button" title="Копировать адрес">📋 Копировать</button></div>'+
+    '<p class="muted small" id="paygateAmountLine">Сеть: <b>Polygon</b> · Только USDC</p>'+
+    '<p class="muted small" id="paygateExpiry" style="margin-top:4px"></p></div>'+
     '<button class="btn-primary btn-block" id="paygateStartBtn">💳 Оплатить USDC</button>'+
     '<button class="btn-outline btn-block" id="paygateCheckBtn" style="display:none;margin-top:8px">🔄 Проверить оплату</button>'+
     '</div>');
@@ -3365,26 +3366,59 @@ export async function openPaymentModal(orderId){
   }
   var paygateStartBtn = $('#paygateStartBtn');
   var paygateCheckBtn = $('#paygateCheckBtn');
+  var paygateCopyBtn = $('#paygateCopyBtn');
   var paygateInfo = $('#paygateInfo');
   var paygateWallet = $('#paygateWallet');
-  var paygateQr = $('#paygateQr');
-  var paygatePaymentId = null;
+  var paygateAmountLine = $('#paygateAmountLine');
+  var paygateExpiry = $('#paygateExpiry');
+  var paygatePaymentId = localStorage.getItem('pg_pay_order_' + orderId);
+  var existingPaymentData = null;
+  if (paygatePaymentId) {
+    try { var stored = localStorage.getItem('pg_payment_' + paygatePaymentId); if (stored) existingPaymentData = JSON.parse(stored); } catch(_){}
+  }
+  if (existingPaymentData && existingPaymentData.expires_at && new Date(existingPaymentData.expires_at) > new Date()){
+    paygateStartBtn.disabled = true;
+    paygateStartBtn.textContent = '⏳ Восстанавливаем платёж…';
+    (async function(){
+      try {
+        var { data: pm } = await sb.from('paygate_payments').select('id, status, payin_address, quoted_usdc_amount, expires_at').eq('id', paygatePaymentId).single();
+        if (pm && pm.status === 'pending'){
+          paygatePaymentId = pm.id;
+          paygateWallet.textContent = pm.payin_address || '—';
+          if (pm.quoted_usdc_amount) paygateAmountLine.textContent = 'Сумма: <b>' + pm.quoted_usdc_amount + ' USDC</b> · Сеть: <b>Polygon</b>';
+          if (pm.expires_at) paygateExpiry.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(pm.expires_at).getTime());
+          paygateInfo.style.display = 'block';
+          paygateStartBtn.textContent = '✅ Платёж восстановлен';
+          paygateCheckBtn.style.display = 'block';
+          return;
+        }
+      } catch(_){}
+      paygateStartBtn.disabled = false;
+      paygateStartBtn.textContent = '💳 Оплатить USDC';
+      localStorage.removeItem('pg_pay_order_' + orderId);
+    })();
+  }
   if (paygateStartBtn){
     paygateStartBtn.onclick = async function(){
+      if (paygateStartBtn.disabled) return;
       paygateStartBtn.disabled = true; paygateStartBtn.textContent = 'Создаём платёж…';
       try {
-        var { data, error } = await sb.functions.invoke('paygate-create-payment', { body: { order_id: orderId } });
-        if (error || !data) throw new Error((error && error.message) || 'Ошибка создания платежа');
+        var data = await App.createPayGatePayment(null, orderId);
         paygatePaymentId = data.id;
+        try { localStorage.setItem('pg_pay_order_' + orderId, data.id); } catch(_){}
         paygateWallet.textContent = data.payin_address || '—';
-        if (data.qr_code) {
-          var qrSrc = data.qr_code.indexOf('data:image') === 0 ? data.qr_code : 'data:image/png;base64,' + data.qr_code;
-          paygateQr.innerHTML = '<img src="'+esc(qrSrc)+'" style="width:160px;height:160px;border-radius:8px" alt="QR">';
-        }
+        if (data.quoted_usdc_amount) paygateAmountLine.innerHTML = 'Сумма: <b>' + data.quoted_usdc_amount + ' USDC</b> · Сеть: <b>Polygon</b>';
+        if (data.expires_at) paygateExpiry.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(data.expires_at).getTime());
         paygateInfo.style.display = 'block';
         paygateStartBtn.textContent = '✅ Платёж создан';
         paygateCheckBtn.style.display = 'block';
       } catch(e){ toast('Ошибка: ' + (e.message||'Не удалось создать платёж'), 'error'); paygateStartBtn.disabled = false; paygateStartBtn.textContent = '💳 Оплатить USDC'; }
+    };
+  }
+  if (paygateCopyBtn){
+    paygateCopyBtn.onclick = function(){
+      var addr = paygateWallet ? paygateWallet.textContent : '';
+      if (addr && addr !== '—'){ navigator.clipboard.writeText(addr).then(function(){ toast('Адрес скопирован','success'); }).catch(function(){}) }
     };
   }
   if (paygateCheckBtn){
@@ -3392,8 +3426,9 @@ export async function openPaymentModal(orderId){
       if (!paygatePaymentId){ toast('Сначала создайте платёж','error'); return; }
       paygateCheckBtn.disabled = true; paygateCheckBtn.textContent = 'Проверяем…';
       try {
-        var { data: pm } = await sb.from('paygate_payments').select('id, status, amount').eq('id', paygatePaymentId).single();
+        var { data: pm } = await sb.from('paygate_payments').select('id, status').eq('id', paygatePaymentId).single();
         if (pm && pm.status === 'paid'){
+          try { localStorage.removeItem('pg_pay_order_' + orderId); try { localStorage.removeItem('pg_payment_' + paygatePaymentId) } catch(_){} } catch(_){}
           closeModal(); toast('Оплата получена! Заказ в работе.','success'); render();
         } else {
           toast('Оплата ещё не получена. Отправьте USDC на указанный адрес.','info');

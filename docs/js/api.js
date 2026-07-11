@@ -1267,11 +1267,20 @@ export const App = {
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
     const token = (await sb.auth.getSession())?.data?.session?.access_token
     if (!token) throw new Error('Сессия не найдена')
+    const idempotencyKey = crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2))
     const body = { amount: Number(amount) }
     if (orderId) body.order_id = orderId
-    const { data, error } = await sb.functions.invoke('paygate-create-payment', { body })
+    const { data, error } = await sb.functions.invoke('paygate-create-payment', {
+      body,
+      headers: { 'Idempotency-Key': idempotencyKey },
+    })
     if (error) throw new Error(error.message || 'Ошибка создания платежа')
     if (!data || !data.payin_address) throw new Error('Пустой ответ от PayGate')
+    if (data.existing) {
+      try { localStorage.setItem('pg_idempotent_' + idempotencyKey, JSON.stringify({ id: data.id, expires_at: data.expires_at, ts: Date.now() })) } catch(_){}
+    } else {
+      try { localStorage.setItem('pg_payment_' + data.id, JSON.stringify({ id: data.id, key: idempotencyKey, expires_at: data.expires_at, ts: Date.now() })) } catch(_){}
+    }
     return data
   },
   async withdraw(amount){
