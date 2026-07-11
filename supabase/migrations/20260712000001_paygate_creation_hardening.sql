@@ -6,6 +6,8 @@ ALTER TABLE paygate_payments ADD COLUMN IF NOT EXISTS source_currency text DEFAU
 ALTER TABLE paygate_payments ADD COLUMN IF NOT EXISTS quoted_usdc_amount numeric;
 ALTER TABLE paygate_payments ADD COLUMN IF NOT EXISTS exchange_rate numeric;
 ALTER TABLE paygate_payments ADD COLUMN IF NOT EXISTS idempotency_key text;
+ALTER TABLE paygate_payments ADD COLUMN IF NOT EXISTS usd_amount numeric;
+ALTER TABLE paygate_payments ADD COLUMN IF NOT EXISTS expires_at timestamptz;
 
 -- Constraints (NOT VALID so existing rows are not re-checked)
 DO $$
@@ -31,10 +33,14 @@ DROP INDEX IF EXISTS idx_paygate_idempotency;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_paygate_idempotency
   ON paygate_payments (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 
--- Ensure existing partial unique index for pending order payments exists
+-- Prevent double-creation of pending payments for the same order
 DROP INDEX IF EXISTS idx_paygate_order_pending;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_paygate_order_pending
   ON paygate_payments (order_id) WHERE status = 'pending';
+
+-- Prevent txid reuse cross-payment
+CREATE UNIQUE INDEX IF NOT EXISTS idx_paygate_txid
+  ON paygate_payments (txid) WHERE txid IS NOT NULL AND txid <> '';
 
 -- RPC to expire overdue pending payments
 CREATE OR REPLACE FUNCTION public.expire_paygate_payments()
@@ -171,3 +177,4 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.expire_paygate_payments TO service_role;
+GRANT EXECUTE ON FUNCTION public.confirm_paygate_payment TO service_role;

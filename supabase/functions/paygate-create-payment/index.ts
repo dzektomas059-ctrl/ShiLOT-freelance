@@ -6,7 +6,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
 const PAYGATE_WALLET = Deno.env.get("PAYGATE_WALLET") || "0xE9ef98221E8b8D28DB40D4245E08920ffe3617C9"
 const PAYGATE_API = "https://api.paygate.to/crypto/polygon/usdc"
-const EXCHANGE_RATE = 90
+const EXCHANGE_RATE = Number(Deno.env.get("EXCHANGE_RATE")) || 90
 const PAYMENT_TTL_SECONDS = 600
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
@@ -18,19 +18,32 @@ function isValidUUID(s: string): boolean {
 }
 
 async function fetchPayGate(url: string, label: string, timeoutMs = 12000): Promise<any> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  let res: Response
   try {
-    const res = await fetch(url, { signal: controller.signal })
-    clearTimeout(timer)
-    if (!res.ok) throw new Error(label + ": HTTP " + res.status)
-    const data = await res.json()
-    return data
+    res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) })
   } catch (err) {
-    clearTimeout(timer)
-    if (err instanceof DOMException && err.name === "AbortError") throw new Error(label + ": TIMEOUT")
+    if (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      throw new Error(label + ": TIMEOUT")
+    }
     throw err
   }
+  if (!res.ok) {
+    throw new Error(label + ": HTTP " + res.status)
+  }
+  const ct = res.headers.get("content-type") || ""
+  if (!ct.includes("application/json")) {
+    throw new Error(label + ": INVALID_CONTENT_TYPE")
+  }
+  let data: any
+  try {
+    data = await res.json()
+  } catch (_) {
+    throw new Error(label + ": INVALID_JSON")
+  }
+  if (data === null || typeof data !== "object") {
+    throw new Error(label + ": EMPTY_RESPONSE")
+  }
+  return data
 }
 
 async function generatePayGateWallet(amountUsd: number): Promise<{
@@ -43,7 +56,7 @@ async function generatePayGateWallet(amountUsd: number): Promise<{
     PAYGATE_API + "/convert.php?value=" + amountUsd + "&from=usd",
     "convert"
   )
-  if (!convData || typeof convData.value_coin === "undefined") {
+  if (typeof convData.value_coin === "undefined") {
     console.error("paygate-create-payment: conversion failed", convData)
     throw new Error("PAYGATE_CONVERSION_FAILED")
   }
@@ -59,8 +72,8 @@ async function generatePayGateWallet(amountUsd: number): Promise<{
       "&callback=" + encodeURIComponent(callbackUrl) + "&value=" + refTotal,
     "wallet"
   )
-  if (!walletData || !walletData.address_in) {
-    throw new Error(walletData?.error || "PAYGATE_WALLET_FAILED")
+  if (!walletData.address_in) {
+    throw new Error("PAYGATE_WALLET_FAILED")
   }
   if (!walletData.ipn_token) {
     console.error("paygate-create-payment: empty ipn_token from PayGate")
@@ -217,7 +230,7 @@ serve(async (req) => {
     let minimum = 0
     try {
       const infoData = await fetchPayGate(PAYGATE_API + "/info.php", "info")
-      if (infoData && typeof infoData.minimum !== "undefined") minimum = Number(infoData.minimum)
+      if (typeof infoData.minimum !== "undefined") minimum = Number(infoData.minimum)
     } catch (_) {
       // non-critical, fallback to 0
     }
@@ -288,13 +301,6 @@ serve(async (req) => {
       })
     }
 
-    if (order_id) {
-      await supabase.from("orders").update({
-        payment_proof: "paygate:" + payment.id,
-        updated_at: now.toISOString(),
-      }).eq("id", order_id)
-    }
-
     const currentGen = now.toISOString()
     return new Response(JSON.stringify({
       id: payment.id,
@@ -307,6 +313,7 @@ serve(async (req) => {
       network: "Polygon",
       expires_at: expiresAt,
       created_at: currentGen,
+      // no qr_code — client builds QR from payin_address
     }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } })
 
   } catch (err) {

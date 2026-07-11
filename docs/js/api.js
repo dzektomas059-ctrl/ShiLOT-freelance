@@ -1251,24 +1251,28 @@ export const App = {
     return fromProfile(data)
   },
   async deposit(amount){
-    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
-    const n = Math.round(Number(amount))
-    if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
-    if (n > 1_000_000) throw new Error('Слишком большая сумма за один раз')
-    const { data, error } = await sb.rpc('increment_user_balance', {
-      user_id_arg: me.id, amount_arg: n,
-    })
-    if (error) throw error
-    me.balance = (me.balance || 0) + n
-    upsertById(this.state.users, me)
-    return me
+    return this.createPayGatePayment(Number(amount))
   },
   async createPayGatePayment(amount, orderId){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
     const token = (await sb.auth.getSession())?.data?.session?.access_token
     if (!token) throw new Error('Сессия не найдена')
+    const n = Math.round(Number(amount))
+    if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
+    const pendingKey = 'pg_deposit_pending'
+    const existingPendingId = (() => { try { return localStorage.getItem(pendingKey) } catch(_){ return null } })()
+    if (existingPendingId) {
+      try {
+        const { data: existing } = await sb.from('paygate_payments')
+          .select('id, status, expires_at, payin_address, quoted_usdc_amount, source_amount, source_currency, exchange_rate, coin, network, created_at')
+          .eq('id', existingPendingId).single()
+        if (existing && existing.status === 'pending' && (!existing.expires_at || new Date(existing.expires_at) > new Date())) {
+          return { ...existing, existing: true, payin_address: existing.payin_address }
+        }
+      } catch(_){}
+    }
     const idempotencyKey = crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2))
-    const body = { amount: Number(amount) }
+    const body = { amount: n }
     if (orderId) body.order_id = orderId
     const { data, error } = await sb.functions.invoke('paygate-create-payment', {
       body,
@@ -1276,11 +1280,7 @@ export const App = {
     })
     if (error) throw new Error(error.message || 'Ошибка создания платежа')
     if (!data || !data.payin_address) throw new Error('Пустой ответ от PayGate')
-    if (data.existing) {
-      try { localStorage.setItem('pg_idempotent_' + idempotencyKey, JSON.stringify({ id: data.id, expires_at: data.expires_at, ts: Date.now() })) } catch(_){}
-    } else {
-      try { localStorage.setItem('pg_payment_' + data.id, JSON.stringify({ id: data.id, key: idempotencyKey, expires_at: data.expires_at, ts: Date.now() })) } catch(_){}
-    }
+    try { localStorage.setItem('pg_payment_' + data.id, JSON.stringify({ id: data.id, key: idempotencyKey, expires_at: data.expires_at, ts: Date.now() })) } catch(_){}
     return data
   },
   async withdraw(amount){
@@ -1288,15 +1288,14 @@ export const App = {
     const n = Math.round(Number(amount))
     if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
     if (n > Number(me.balance||0)) throw new Error('Недостаточно средств на балансе')
-    const { data, error } = await sb.rpc('atomic_withdraw', {
-      p_user_id: me.id, p_amount: n,
+    const { data, error } = await sb.rpc('request_withdrawal', {
+      p_amount: n, p_wallet_address: '',
     })
     if (error) throw error
-    if (data === false) throw new Error('Недостаточно средств на балансе')
     const newBal = Number((me.balance||0)) - n
     me.balance = newBal
     upsertById(this.state.users, me)
-    return me
+    return data
   },
   async confirmOrderPayment(orderId){
     const me = this.me(); if (!me) return false
@@ -1346,8 +1345,6 @@ export const App = {
       p_amount: n, p_wallet_address: walletAddress.trim(),
     })
     if (error) throw error
-    me.balance = (me.balance || 0) - n
-    upsertById(this.state.users, me)
     return data
   },
   async uploadFile(bucket, profileField, file){
@@ -1634,24 +1631,26 @@ export const App = {
   },
   async approveWithdrawal(id){
     if (!this.isAdmin()) throw new Error('Доступ только администратору')
-    const { error } = await sb.from('withdrawals').update({ status: 'completed' }).eq('id', id)
+    const { data, error } = await sb.rpc('approve_withdrawal', { p_withdrawal_id: id })
     if (error) throw error
+    const w = this.state.withdrawals.find(x => x.id === id)
+    if (w) w.status = 'completed'
+    const me = this.me()
+    if (w && w.userId !== me.id){
+      this.createNotification(w.userId, 'system', 'Вывод средств подтверждён',
+        `Ваш запрос на вывод ${w.amount}₽ подтверждён и обработан.`)
+    }
     return true
   },
   async rejectWithdrawal(id){
     if (!this.isAdmin()) throw new Error('Доступ только администратору')
-    const { data: w, error } = await sb.from('withdrawals').select('*').eq('id', id).single()
-    if (!error && w){
-      const { data: prof } = await sb.from('profiles').select('balance').eq('id', w.user_id).single()
-      if (prof){
-        const newBal = Number(prof.balance||0) + w.amount
-        await sb.from('profiles').update({ balance: newBal }).eq('id', w.user_id)
-        const updated = this.user(w.user_id)
-        if (updated){ updated.balance = newBal }
-      }
-      await sb.from('withdrawals').update({ status: 'rejected' }).eq('id', id)
-      this.createNotification(w.user_id, 'system', 'Вывод отклонён',
-        `Запрос на вывод ${w.amount}₽ отклонён. Средства возвращены на баланс.`)
+    const { data, error } = await sb.rpc('reject_withdrawal', { p_withdrawal_id: id })
+    if (error) throw error
+    const w = this.state.withdrawals.find(x => x.id === id)
+    if (w) w.status = 'rejected'
+    if (w){
+      this.createNotification(w.userId, 'system', 'Вывод отклонён',
+        `Запрос на вывод ${w.amount}₽ отклонён.`)
     }
     return true
   },

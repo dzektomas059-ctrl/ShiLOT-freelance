@@ -31,31 +31,36 @@ captureReferralCode();
 window.addEventListener('hashchange', captureReferralCode);
 
 let _audioCtx = null
+let _audioUnlocked = false
 function ensureAudioReady(){
-  try {
-    _audioCtx = _audioCtx || new (window.AudioContext || window.webkitAudioContext)()
+  if (_audioCtx) {
     if (_audioCtx.state === 'suspended') _audioCtx.resume()
-  } catch(_){}
-}
-;(function armAudioUnlock(){
-  const handler = () => {
-    ensureAudioReady()
-    document.removeEventListener('click', handler, true)
-    document.removeEventListener('keydown', handler, true)
-    document.removeEventListener('touchstart', handler, true)
+    return _audioCtx
   }
-  document.addEventListener('click', handler, true)
-  document.addEventListener('keydown', handler, true)
-  document.addEventListener('touchstart', handler, true)
-})()
+  try {
+    _audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+    if (!_audioUnlocked) {
+      const unlock = () => {
+        if (_audioCtx && _audioCtx.state === 'suspended') _audioCtx.resume()
+        _audioUnlocked = true
+        document.removeEventListener('click', unlock, true)
+        document.removeEventListener('keydown', unlock, true)
+        document.removeEventListener('touchstart', unlock, true)
+      }
+      document.addEventListener('click', unlock, true)
+      document.addEventListener('keydown', unlock, true)
+      document.addEventListener('touchstart', unlock, true)
+    }
+    return _audioCtx
+  } catch(_){ return null }
+}
 function playNotificationSound(){
   try {
     if (localStorage.getItem('minilit_sound_muted') === '1') return
   } catch(_){}
   try { if (navigator.vibrate) navigator.vibrate(200) } catch(_){}
   try {
-    ensureAudioReady()
-    const ctx = _audioCtx; if (!ctx) return
+    const ctx = ensureAudioReady(); if (!ctx) return
     const now = ctx.currentTime
     const master = ctx.createGain()
     master.gain.value = 0.18
@@ -462,7 +467,7 @@ function renderTopActions(){
 function showDepositModal(tab){
   const me = App.me(); if (!me){ toast('Войдите в аккаунт','error'); showLogin(); return }
   const activeTab = tab || 'crypto'
-  const USDC_RATE = 90
+  const USDC_RATE = window._paygateRate || 90
   const tabs = [
     { key:'crypto',  label:'Криптовалюта', icon:'₿' },
     { key:'withdraw', label:'Вывести', icon:'📤' },
