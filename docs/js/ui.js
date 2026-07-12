@@ -3372,7 +3372,7 @@ export async function openPaymentModal(orderId){
     '<div id="paygateInfo" style="background:#f0fdf4;padding:16px;border-radius:8px;margin:12px 0;text-align:center;display:none">'+
     '<p style="font-size:14px;font-weight:600;margin-bottom:8px">Отправьте USDC на этот адрес:</p>'+
     '<div id="paygateWallet" style="font-size:13px;background:var(--bg);padding:10px;border-radius:6px;word-break:break-all;font-family:monospace;user-select:all;cursor:text"></div>'+
-    '<div id="paygateQrWrap" style="text-align:center;margin:12px 0;display:none"><img id="paygateQr" style="border-radius:12px;background:#fff;padding:8px;max-width:180px" alt="QR Code"></div>'+
+    '<div id="paygateQrWrap" style="text-align:center;margin:12px 0;display:none"><img id="paygateQr" style="border-radius:12px;background:#fff;padding:8px;max-width:180px;width:100%;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code"></div>'+
     '<div style="margin:8px 0"><button id="paygateCopyBtn" class="wallet-chip" type="button" title="Копировать адрес">📋 Копировать</button></div>'+
     '<p class="muted small" id="paygateAmountLine">Сеть: <b>Polygon</b> · Только USDC</p>'+
     '<p class="muted small" id="paygateExpiry" style="margin-top:4px"></p></div>'+

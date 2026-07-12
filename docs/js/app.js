@@ -528,7 +528,7 @@ function showDepositModal(tab){
         <div class="skel skel-addr-bar"></div>
       </div>
       <div id="pgContent" style="display:none">
-        <div id="pgQrWrap" style="text-align:center;margin:12px 0;display:none"><img id="pgQr" style="border-radius:12px;background:#fff;padding:8px;max-width:180px" alt="QR Code"></div>
+        <div id="pgQrWrap" style="text-align:center;margin:12px 0;display:none"><img id="pgQr" style="border-radius:12px;background:#fff;padding:8px;max-width:180px;width:100%;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code"></div>
         <p id="pgAddressLabel" style="font-size:13px;color:var(--gray);margin-bottom:4px">Отправьте USDC на этот адрес (Polygon):</p>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
           <input class="input" id="pgAddress" readonly style="flex:1;font-family:monospace;font-size:13px;background:var(--bg2);cursor:text;user-select:all">
@@ -705,6 +705,7 @@ function showDepositModal(tab){
       if (m === 'crypto'){
         const payment = await App.createPayGatePayment(amount)
         try { localStorage.setItem('pg_deposit_pending', payment.id) } catch(_){}
+        if (pgSkeleton) pgSkeleton.style.display = 'none'
         if (pgContent) pgContent.style.display = 'block'
         if (pgAddress) pgAddress.value = payment.payin_address
         const qrImg1 = document.getElementById('pgQr');
