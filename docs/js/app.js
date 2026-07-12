@@ -528,7 +528,7 @@ function showDepositModal(tab){
         <div class="skel skel-addr-bar"></div>
       </div>
       <div id="pgContent" style="display:none">
-        <div id="pgQrWrap" style="text-align:center;margin:12px 0;display:none"><img id="pgQr" style="border-radius:12px;background:#fff;padding:8px;max-width:180px;width:100%;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code"></div>
+        <div id="pgQrWrap" style="display:none;justify-content:center;align-items:center;width:100%;margin:16px 0"><img id="pgQr" style="margin:0 auto;display:block;border-radius:12px;background:#fff;padding:8px;width:180px;height:180px;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code"></div>
         <p id="pgAddressLabel" style="font-size:13px;color:var(--gray);margin-bottom:4px">Отправьте USDC на этот адрес (Polygon):</p>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
           <input class="input" id="pgAddress" readonly style="flex:1;font-family:monospace;font-size:13px;background:var(--bg2);cursor:text;user-select:all">
@@ -712,7 +712,7 @@ function showDepositModal(tab){
         const qrWrap1 = document.getElementById('pgQrWrap');
         if (qrImg1 && qrWrap1 && payment.payin_address) {
           qrImg1.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(payment.payin_address);
-          qrWrap1.style.display = 'block';
+          qrWrap1.style.display = 'flex';
         }
         if (pgCopyBtn) pgCopyBtn.disabled = false
         if (pgAmountLine) pgAmountLine.innerHTML = 'Сумма: <b>' + (payment.quoted_usdc_amount || '—') + ' USDC</b> · Сеть: <b>Polygon</b>'
@@ -833,7 +833,7 @@ function showDepositModal(tab){
     const qrWrap2 = document.getElementById('pgQrWrap');
     if (qrImg2 && qrWrap2 && pm.payin_address) {
       qrImg2.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(pm.payin_address);
-      qrWrap2.style.display = 'block';
+      qrWrap2.style.display = 'flex';
     }
     if (pgCopyBtn) pgCopyBtn.disabled = false
     if (pgAmountLine) pgAmountLine.innerHTML = 'Сумма: <b>' + (pm.quoted_usdc_amount || '—') + ' USDC</b> · Сеть: <b>Polygon</b>'

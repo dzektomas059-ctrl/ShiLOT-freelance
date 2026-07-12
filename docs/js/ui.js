@@ -3372,7 +3372,7 @@ export async function openPaymentModal(orderId){
     '<div id="paygateInfo" style="background:#f0fdf4;padding:16px;border-radius:8px;margin:12px 0;text-align:center;display:none">'+
     '<p style="font-size:14px;font-weight:600;margin-bottom:8px">Отправьте USDC на этот адрес:</p>'+
     '<div id="paygateWallet" style="font-size:13px;background:var(--bg);padding:10px;border-radius:6px;word-break:break-all;font-family:monospace;user-select:all;cursor:text"></div>'+
-    '<div id="paygateQrWrap" style="text-align:center;margin:12px 0;display:none"><img id="paygateQr" style="border-radius:12px;background:#fff;padding:8px;max-width:180px;width:100%;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code"></div>'+
+    '<div id="paygateQrWrap" style="display:none;justify-content:center;align-items:center;width:100%;margin:16px 0"><img id="paygateQr" style="margin:0 auto;display:block;border-radius:12px;background:#fff;padding:8px;width:180px;height:180px;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code"></div>'+
     '<div style="margin:8px 0"><button id="paygateCopyBtn" class="wallet-chip" type="button" title="Копировать адрес">📋 Копировать</button></div>'+
     '<p class="muted small" id="paygateAmountLine">Сеть: <b>Polygon</b> · Только USDC</p>'+
     '<p class="muted small" id="paygateExpiry" style="margin-top:4px"></p></div>'+
@@ -3441,7 +3441,7 @@ export async function openPaymentModal(orderId){
           const pAddr1 = pm.payin_address || '—';
           if (pQr1 && pQrWrap1 && pAddr1 !== '—') {
             pQr1.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(pAddr1);
-            pQrWrap1.style.display = 'block';
+            pQrWrap1.style.display = 'flex';
           }
           if (pm.quoted_usdc_amount) paygateAmountLine.textContent = 'Сумма: <b>' + pm.quoted_usdc_amount + ' USDC</b> · Сеть: <b>Polygon</b>';
           if (pm.expires_at) paygateExpiry.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(pm.expires_at).getTime());
@@ -3470,7 +3470,7 @@ export async function openPaymentModal(orderId){
         const pAddr2 = data.payin_address || '—';
         if (pQr2 && pQrWrap2 && pAddr2 !== '—') {
           pQr2.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(pAddr2);
-          pQrWrap2.style.display = 'block';
+          pQrWrap2.style.display = 'flex';
         }
         if (data.quoted_usdc_amount) paygateAmountLine.innerHTML = 'Сумма: <b>' + data.quoted_usdc_amount + ' USDC</b> · Сеть: <b>Polygon</b>';
         if (data.expires_at) paygateExpiry.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(data.expires_at).getTime());
