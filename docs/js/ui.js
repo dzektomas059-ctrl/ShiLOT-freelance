@@ -1431,7 +1431,7 @@ async function loadReferralStatsAsync(userId) {
 
   try {
     const [{ count }, { data: earnings }] = await Promise.all([
-      sb.from('profiles').select('*', { count: 'exact', head: true }).eq('referred_by', userId),
+      sb.from('profiles').select('id', { count: 'exact', head: true }).eq('referred_by', userId),
       sb.from('referral_earnings').select('*').eq('referrer_id', userId).order('created_at', { ascending: false })
     ]);
     referralCount = count || 0;

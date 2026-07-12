@@ -44,7 +44,7 @@ self.addEventListener('fetch', function(e) {
       return
     }
     e.respondWith(
-      caches.match(e.request).then(function(r) { return r || fetch(e.request) })
+      caches.match(e.request).then(function(r) { return r || fetch(e.request).catch(function(){ return new Response('',{status:504}) }) })
     )
     return
   }
@@ -53,7 +53,7 @@ self.addEventListener('fetch', function(e) {
 
   if (url.pathname.match(/\.(js|css|png|ico|svg|woff2|json)$/)) {
     e.respondWith(
-      caches.match(e.request).then(function(r) { return r || fetch(e.request) })
+      caches.match(e.request).then(function(r) { return r || fetch(e.request).catch(function(){ return new Response('',{status:504}) }) })
     )
     return
   }
@@ -68,6 +68,6 @@ self.addEventListener('fetch', function(e) {
   }
 
   e.respondWith(
-    caches.match(e.request).then(function(r) { return r || fetch(e.request) })
+    caches.match(e.request).then(function(r) { return r || fetch(e.request).catch(function(){ return new Response('',{status:504}) }) })
   )
 })
