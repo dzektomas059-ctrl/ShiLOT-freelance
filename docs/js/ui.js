@@ -2,6 +2,7 @@ import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.js'
 import { $, $$, esc, escapeHTML, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.js'
 import { clearErrors, setErr } from './auth.js'
+import { ChatController } from './chat-controller.js'
 
 /* ---------- core UI ---------- */
 export function aviStyle(user, size){
@@ -2286,9 +2287,9 @@ export function viewMessages(activeChatId){
               <button type="button" id="chatPreviewClear" class="chat-preview-clear">&times;</button>
             </div>
             <div class="chat-form-row">
-              <input class="input" name="text" placeholder="Напишите сообщение..." autocomplete="off">
+              <input class="input" id="chatText" name="text" placeholder="Напишите сообщение..." autocomplete="off">
               <button type="button" class="chat-attach-btn" id="chatAttachBtn" aria-label="Прикрепить файл">📎</button>
-              <button type="button" class="chat-action-btn" id="chatVoiceBtn" onclick="toggleVoiceRecord()" aria-label="Голосовое сообщение">
+              <button type="button" class="chat-action-btn" id="chatVoiceBtn" aria-label="Голосовое сообщение">
                 <svg class="icon-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 19v4M8 23h8"/>
                 </svg>
@@ -3680,9 +3681,7 @@ export function bindAfterRender(route, param, params){
     const activeChatId = params.chat || (chats[0]?.id || null);
     if (activeChatId) App.markMessagesRead(activeChatId);
 
-    if (typeof ChatView !== 'undefined' && activeChatId) {
-      ChatView.mount(activeChatId);
-    }
+    ChatController.mount(activeChatId);
   }
 
   if (route === 'profile'){
