@@ -1253,7 +1253,6 @@ export const App = {
       if (t && _lastText[dupKey] === t) { toast('Повторяющееся сообщение','error'); return false }
       if (t) _lastText[dupKey] = t
     }
-    console.log({ chatId, senderId, text: t, imageUrl, fileName, fileType })
     const payload = { chat_id: chatId, sender_id: senderId }
     if (raw) payload.text = raw
     if (imageUrl) payload.image_url = imageUrl
