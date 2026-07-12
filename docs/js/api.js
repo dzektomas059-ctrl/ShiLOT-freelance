@@ -1245,8 +1245,16 @@ export const App = {
     if (imageUrl) payload.image_url = imageUrl
     if (fileName) payload.file_name = fileName
     if (fileType) payload.file_type = fileType
-    const { data, error } = await sb.from('messages').insert([payload]).select().single()
-    if (error) return null
+    let { data, error } = await sb.from('messages').insert([payload]).select('*').single()
+    if (error && (error.code === '42703' || error.status === 400 || (error.message && (error.message.includes('client_id') || error.message.includes('file_name') || error.message.includes('file_type'))))) {
+      const fallbackPayload = { chat_id: chatId, sender_id: senderId }
+      if (t) fallbackPayload.text = t
+      if (imageUrl) fallbackPayload.image_url = imageUrl
+      const res = await sb.from('messages').insert([fallbackPayload]).select('*').single()
+      data = res.data
+      error = res.error
+    }
+    if (error) { console.error('sendMessage error:', error); return null }
     const m = fromMessage(data)
     upsertById(this.state.messages, m)
     const c = this.chat(chatId)
@@ -1794,7 +1802,7 @@ export const App = {
 
   async fetchMessages(chatId, options = {}){
     const gen = this._gen
-    let query = sb.from('messages').select('id,chat_id,sender_id,text,image_url,file_name,file_type,client_id,delivered_at,read_at,created_at')
+    let query = sb.from('messages').select('*')
       .eq('chat_id', chatId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50)
     if (options.cursor) {
       query = query.or(`created_at.lt.${options.cursor[0]},and(created_at.eq.${options.cursor[0]},id.lt.${options.cursor[1]})`)
