@@ -1816,7 +1816,7 @@ export const App = {
     for (const m of msgs) {
       if (!existingIds.has(m.id)) { this.state.messages.push(m); existingIds.add(m.id); added++ }
     }
-    if (added) { try { window.dispatchEvent(new CustomEvent('chat:fetch', { detail: { chatId } })) } catch(_){} }
+    try { window.dispatchEvent(new CustomEvent('chat:fetch', { detail: { chatId } })) } catch(_){}
     return { data: msgs, error: null }
   },
   _onMessage(p){
