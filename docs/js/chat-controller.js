@@ -49,6 +49,7 @@ const ChatController = {
     if (this._scrollRaf) { cancelAnimationFrame(this._scrollRaf); this._scrollRaf = null }
     if (this._ro) { this._ro.disconnect(); this._ro = null }
     if (this._newMsgTimer) { clearTimeout(this._newMsgTimer); this._newMsgTimer = null }
+    document.removeEventListener('click', ChatController._onDocChatClick)
     ChatStore.chatId = null
     ChatStore.pendingSend = false
     ChatStore.pendingFile = null
@@ -129,6 +130,13 @@ const ChatController = {
         window.navigate('/messages?chat=' + item.dataset.chat)
       }
     }, { signal })
+    document.addEventListener('click', ChatController._onDocChatClick)
+  },
+  _onDocChatClick(e) {
+    const item = e.target.closest('.chat-item')
+    if (!item || !item.dataset.chat) return
+    if (item.dataset.chat === ChatStore.chatId) return
+    window.navigate('/messages?chat=' + item.dataset.chat)
   },
 
   _bindBack(signal) {
@@ -247,7 +255,10 @@ const ChatController = {
       .finally(function () {
         ChatStore.pendingSend = false
         if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C' }
-        if (input) input.focus()
+        requestAnimationFrame(function () {
+          var el = document.getElementById('chatText')
+          if (el) { el.focus({ preventScroll: true }); el.setSelectionRange(0, 0) }
+        })
       })
   },
 
