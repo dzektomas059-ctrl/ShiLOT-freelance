@@ -653,7 +653,7 @@ export const App = {
       ? sb.from('disputes').select('id,order_id,opened_by,reason,admin_decision,client_share,freelancer_share,status,created_at,resolved_at').order('created_at', { ascending: false })
       : Promise.resolve({ data: [] })
     const [p, j, s, a, o, cc, r, pr, pf, nn, bk, tp, complaints, withdrawals, tavernProps, disputes] = await Promise.all([
-      safeQuery('profiles', sb.from('public_profiles').select('id,name,role,avatar_url,cover_url,rating,reviews_count,orders_done,orders_total,specialization,last_seen,activity_status,banned').range(0, 49)),
+      safeQuery('profiles', sb.from('public_profiles').select('*').range(0, 49)),
       safeQuery('jobs', sb.from('jobs').select('id,title,description,category,budget,client_id,status,moderation_status,created_at').order('created_at', { ascending: false }).range(0, 49)),
       safeQuery('services', sb.from('services').select('id,title,description,category,price,freelancer_id,moderation_status,created_at').order('created_at', { ascending: false }).limit(100)),
       safeQuery('applications', sb.from('applications').select('id,job_id,freelancer_id,message,status,created_at').order('created_at', { ascending: false }).limit(100)),
@@ -857,7 +857,7 @@ export const App = {
     this.state._loadedProfileIds[userId] = 'loading'
     try {
       if (typeof sb === 'undefined' || !sb?.from) return null
-      const { data, error } = await sb.from('public_profiles').select('id,name,role,avatar_url,cover_url,rating,reviews_count,orders_done,orders_total,specialization,last_seen,activity_status,banned').eq('id', userId).single()
+      const { data, error } = await sb.from('public_profiles').select('*').eq('id', userId).single()
       if (error || !data) {
         console.warn(`ensureProfileById(${userId}): profile not found or error:`, error?.message || error)
         this.state._loadedProfileIds[userId] = 'not_found'
