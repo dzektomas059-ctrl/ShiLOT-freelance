@@ -286,10 +286,8 @@ export function updateCategoryCounters(){
     var toName=function(cat){ var c=CATS.find(function(c){return c.id===cat;}); return c?c.name: (CATEGORY_MAPPER[cat]||cat); }
     App.state.tasks.forEach(function(t){ if(t.status!=='closed'&&t.status!=='completed'){ var n=toName(t.category); if(counts[n]!==undefined)counts[n]++; } })
     App.state.services.forEach(function(s){ var n=toName(s.category); if(counts[n]!==undefined)counts[n]++; })
-    var total=0; for(var k in counts)total+=counts[k]
-    if(total===0){ applyFallbackCounters(); return }
     renderCountersUI(counts)
-  } catch(e){ console.error('category counters error:',e); applyFallbackCounters() }
+  } catch(e){ console.error('category counters error:',e); }
 }
 
 /* ----- voice messages ----- */
@@ -688,6 +686,7 @@ export const App = {
     this.state.complaints = (complaints?.data||[]).map(fromComplaint)
     this.state.withdrawals = (withdrawals?.data||[]).map(fromWithdrawal)
     this.state.disputes  = (disputes?.data||[]).map(fromDispute)
+    setTimeout(function(){ try { updateCategoryCounters() } catch(_){} }, 100)
   },
   async loadMore(table){
     const cfg = {

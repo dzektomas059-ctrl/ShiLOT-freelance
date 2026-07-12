@@ -999,7 +999,6 @@ const ChatView = {
 
   mount(chatId){
     if (!chatId) { this.unmount(); return }
-    if (this._chatId === chatId) return
     this.unmount()
     this._chatId = chatId
     if (window.App && window.App.rt) window.App.rt.mountChat(chatId)
@@ -1087,12 +1086,11 @@ const ChatView = {
   },
 
   _onSubmit(e){
-    e.preventDefault()
-    e.stopPropagation()
+    if (e && e.preventDefault) e.preventDefault()
     if (this._pendingSend) return
-    var form = document.getElementById('chatForm')
+    var form = document.getElementById('chatForm') || (e && e.target)
     if (!form) return
-    var text = form.text.value.trim()
+    var text = form.text ? form.text.value.trim() : ''
     var fileInput = document.getElementById('chatFileInput')
     var imageData = fileInput?.dataset?.image || ''
     var fileName = fileInput?.dataset?.fileName || ''
@@ -1104,7 +1102,11 @@ const ChatView = {
       window._lastTextSend = now
     }
     var me = App.me(); if (!me) return
-    if (!this._chatId) return
+    if (!this._chatId) {
+      const chats = App.chatsFor(me.id);
+      if (chats && chats.length) this._chatId = chats[0].id;
+      if (!this._chatId) return;
+    }
     this._pendingSend = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2))
     form.sendBtn.disabled = true
     form.sendBtn.textContent = '\u23F3'
