@@ -1,22 +1,9 @@
 import { sb } from './config.js'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce } from './utils.js'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce, formatCountdown } from './utils.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, compressAndConvertImage } from './api.js'
 import { ChatController } from './chat-controller.js'
-import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, view404, renderChatMessages } from './ui.js'
+import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, view404, renderChatMessages, openChatWith } from './ui.js'
 import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.js'
-
-
-export function renderTavernProposalsList(projectId, proposals){ return '' }
-export function taskCard(t, alreadyResponded, ownTask){ return '' }
-export function serviceCard(s){ return '' }
-
-export function autoCloseBannerHTML(o, isFree){ return '' }
-
-
-export function formatCountdown(ms){ if(ms<=0)return 'менее 1 мин'; const totalMin=Math.floor(ms/60000), d=Math.floor(totalMin/(60*24)), h=Math.floor((totalMin%(60*24))/60), m=totalMin%60; if(d>0)return d+' д '+h+' ч'; if(h>0)return h+' ч '+m+' мин'; return m+' мин' }
-export function openTavernRespondModal(projectId){}
-export function openTavernCreateModal(){}
-export function openChatWith(userId){}
 
 function captureReferralCode() {
     let ref = null;
@@ -1029,8 +1016,6 @@ window.openReviewForm = openReviewForm
 window.openDisputeModal = openDisputeModal
 window.openEditProfile = openEditProfile
 window.openPortfolioModal = openPortfolioModal
-window.openTavernRespondModal = openTavernRespondModal
-window.openTavernCreateModal = openTavernCreateModal
 window.openChatWith = openChatWith
 
 initTheme()

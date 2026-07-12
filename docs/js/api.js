@@ -1809,9 +1809,6 @@ export const App = {
     return true
   },
 
-  /* ----- realtime ----- */
-  async subscribeRealtime(){},
-
   async fetchMessages(chatId, options = {}){
     const gen = this._gen
     let query = sb.from('messages').select('*')
