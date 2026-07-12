@@ -1236,23 +1236,32 @@ export const App = {
   },
   async sendMessage(chatId, senderId, text, imageUrl, fileName, fileType){
     const t = (text||'').trim()
-    if (!t && !imageUrl && !fileName) return null
-    if (t.length > 5000) return null
-    if (!rateLimit('msg:'+senderId, 10, 2000)) return null
-    const clientId = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2))
-    const payload = { chat_id: chatId, sender_id: senderId, client_id: clientId }
+    if (!t && !imageUrl && !fileName) { toast('Пустое сообщение','error'); return null }
+    if (t.length > 3000) { toast('Максимум 3000 символов','error'); return null }
+    if (!rateLimit('msg:'+senderId, 10, 2000)) { toast('Слишком часто','error'); return null }
+    if (imageUrl && fileType && !['image/jpeg','image/png','image/webp','audio/webm','application/pdf'].includes(fileType)) { toast('Недопустимый тип файла','error'); return null }
+    const _sendTimestamps = this._sendTimestamps || (this._sendTimestamps = [])
+    const now = Date.now()
+    _sendTimestamps.push(now)
+    while (_sendTimestamps[0] < now - 10000) _sendTimestamps.shift()
+    if (_sendTimestamps.length > 5) { toast('Более 5 сообщений за 10 секунд','error'); return null }
+    const _lastText = this._lastText || (this._lastText = {})
+    const dupKey = senderId + ':' + chatId
+    if (t && _lastText[dupKey] === t) { toast('Повторяющееся сообщение','error'); return null }
+    if (t) _lastText[dupKey] = t
+    console.log({ chatId, senderId, text: t, imageUrl, fileName, fileType })
+    const payload = { chat_id: chatId, sender_id: senderId }
     if (t) payload.text = t
     if (imageUrl) payload.image_url = imageUrl
     if (fileName) payload.file_name = fileName
     if (fileType) payload.file_type = fileType
     let { data, error } = await sb.from('messages').insert([payload]).select('*').single()
-    if (error && (error.code === '42703' || error.status === 400 || (error.message && (error.message.includes('client_id') || error.message.includes('file_name') || error.message.includes('file_type'))))) {
+    if (error && (error.code === '42703' || (error.message && (error.message.includes('file_name') || error.message.includes('file_type'))))) {
       const fallbackPayload = { chat_id: chatId, sender_id: senderId }
       if (t) fallbackPayload.text = t
       if (imageUrl) fallbackPayload.image_url = imageUrl
       const res = await sb.from('messages').insert([fallbackPayload]).select('*').single()
-      data = res.data
-      error = res.error
+      data = res.data; error = res.error
     }
     if (error) { console.error('sendMessage error:', error); return null }
     const m = fromMessage(data)

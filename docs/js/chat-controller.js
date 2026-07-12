@@ -258,6 +258,10 @@ const ChatController = {
 
   async _handleFile(file) {
     if (ChatStore.pendingSend) return
+    const maxSize = file.type.startsWith('image/') ? 10*1024*1024 : 15*1024*1024
+    if (file.size > maxSize) { toast('\u0424\u0430\u0439\u043B \u0431\u043E\u043B\u044C\u0448\u0435 ' + (maxSize/1024/1024) + ' \u041C\u0411','error'); return }
+    const allowedMime = ['image/jpeg','image/png','image/webp','audio/webm','application/pdf']
+    if (!allowedMime.includes(file.type)) { toast('\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 \u0442\u0438\u043F \u0444\u0430\u0439\u043B\u0430','error'); return }
     let dataUrl
     try {
       if (file.type.startsWith('image/') && file.size > 512000) {
