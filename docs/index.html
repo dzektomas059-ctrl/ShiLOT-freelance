@@ -2447,6 +2447,17 @@ restoreSPAPath()
   } catch(_){}
 })()
 </script>
+<script>
+(function(){
+  try {
+    var base = location.pathname.includes('/minilit-freelance') ? '/minilit-freelance' : '';
+    document.querySelectorAll('link[rel*="icon"], link[rel="manifest"], link[rel="apple-touch-icon"]').forEach(function(l){
+      var h = l.getAttribute('href');
+      if (h && h.startsWith('./')) l.setAttribute('href', base + h.slice(1));
+    });
+  } catch(_){}
+})();
+</script>
 </head>
 <body>
 <a href="#app" class="skip-link" style="position:absolute;left:-9999px;z-index:9999;background:#1DBF73;color:#fff;padding:8px 16px;border-radius:0 0 6px 0;font-size:14px;font-weight:600;text-decoration:none">Перейти к содержимому</a>

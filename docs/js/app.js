@@ -18,12 +18,23 @@ export function openTavernCreateModal(){}
 export function openChatWith(userId){}
 
 function captureReferralCode() {
-    const urlParams = new URLSearchParams(window.location.search);
-    let ref = urlParams.get('ref');
+    let ref = null;
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      ref = urlParams.get('ref');
+      if (!ref && window.location.hash.includes('?')) {
+        const hashParams = new URLSearchParams(window.location.hash.split('?')[1]);
+        ref = hashParams.get('ref');
+      }
+      if (!ref && typeof parsePath === 'function') {
+        ref = parsePath()?.params?.ref || null;
+      }
+    } catch(_) {}
     if (ref) {
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         if (uuidRegex.test(ref)) {
             localStorage.setItem('minilit_referred_by', ref);
+            console.log('Referral code captured:', ref);
         }
     }
 }
@@ -517,6 +528,7 @@ function showDepositModal(tab){
         <div class="skel skel-addr-bar"></div>
       </div>
       <div id="pgContent" style="display:none">
+        <div id="pgQrWrap" style="text-align:center;margin:12px 0;display:none"><img id="pgQr" style="border-radius:12px;background:#fff;padding:8px;max-width:180px" alt="QR Code"></div>
         <p id="pgAddressLabel" style="font-size:13px;color:var(--gray);margin-bottom:4px">Отправьте USDC на этот адрес (Polygon):</p>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
           <input class="input" id="pgAddress" readonly style="flex:1;font-family:monospace;font-size:13px;background:var(--bg2);cursor:text;user-select:all">
@@ -695,6 +707,12 @@ function showDepositModal(tab){
         try { localStorage.setItem('pg_deposit_pending', payment.id) } catch(_){}
         if (pgContent) pgContent.style.display = 'block'
         if (pgAddress) pgAddress.value = payment.payin_address
+        const qrImg1 = document.getElementById('pgQr');
+        const qrWrap1 = document.getElementById('pgQrWrap');
+        if (qrImg1 && qrWrap1 && payment.payin_address) {
+          qrImg1.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(payment.payin_address);
+          qrWrap1.style.display = 'block';
+        }
         if (pgCopyBtn) pgCopyBtn.disabled = false
         if (pgAmountLine) pgAmountLine.innerHTML = 'Сумма: <b>' + (payment.quoted_usdc_amount || '—') + ' USDC</b> · Сеть: <b>Polygon</b>'
         if (pgExpiryLine && payment.expires_at) pgExpiryLine.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(payment.expires_at).getTime())
@@ -810,6 +828,12 @@ function showDepositModal(tab){
     pgSkeleton.style.display = 'none'
     pgContent.style.display = 'block'
     if (pgAddress) pgAddress.value = pm.payin_address || ''
+    const qrImg2 = document.getElementById('pgQr');
+    const qrWrap2 = document.getElementById('pgQrWrap');
+    if (qrImg2 && qrWrap2 && pm.payin_address) {
+      qrImg2.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(pm.payin_address);
+      qrWrap2.style.display = 'block';
+    }
     if (pgCopyBtn) pgCopyBtn.disabled = false
     if (pgAmountLine) pgAmountLine.innerHTML = 'Сумма: <b>' + (pm.quoted_usdc_amount || '—') + ' USDC</b> · Сеть: <b>Polygon</b>'
     if (pgExpiryLine && pm.expires_at) pgExpiryLine.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(pm.expires_at).getTime())

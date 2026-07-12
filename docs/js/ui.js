@@ -1306,7 +1306,8 @@ function renderReferralPage(container) {
   const me = App.me();
   const userId = me ? me.id : null;
   const hasPremium = me ? (me.hasPremium || false) : false;
-  const refLink = userId ? `${window.location.origin}/#register?ref=${userId}` : 'Зарегистрируйтесь, чтобы получить ссылку';
+  const basePath = typeof _spaBase !== 'undefined' ? _spaBase : (window.location.pathname.includes('/minilit-freelance') ? '/minilit-freelance' : '');
+  const refLink = userId ? `${window.location.origin}${basePath}/#register?ref=${userId}` : 'Зарегистрируйтесь, чтобы получить ссылку';
 
   /* Phase A — render skeleton immediately (no await) */
   container.innerHTML = `
@@ -3371,6 +3372,7 @@ export async function openPaymentModal(orderId){
     '<div id="paygateInfo" style="background:#f0fdf4;padding:16px;border-radius:8px;margin:12px 0;text-align:center;display:none">'+
     '<p style="font-size:14px;font-weight:600;margin-bottom:8px">Отправьте USDC на этот адрес:</p>'+
     '<div id="paygateWallet" style="font-size:13px;background:var(--bg);padding:10px;border-radius:6px;word-break:break-all;font-family:monospace;user-select:all;cursor:text"></div>'+
+    '<div id="paygateQrWrap" style="text-align:center;margin:12px 0;display:none"><img id="paygateQr" style="border-radius:12px;background:#fff;padding:8px;max-width:180px" alt="QR Code"></div>'+
     '<div style="margin:8px 0"><button id="paygateCopyBtn" class="wallet-chip" type="button" title="Копировать адрес">📋 Копировать</button></div>'+
     '<p class="muted small" id="paygateAmountLine">Сеть: <b>Polygon</b> · Только USDC</p>'+
     '<p class="muted small" id="paygateExpiry" style="margin-top:4px"></p></div>'+
@@ -3434,6 +3436,13 @@ export async function openPaymentModal(orderId){
         if (pm && pm.status === 'pending'){
           paygatePaymentId = pm.id;
           paygateWallet.textContent = pm.payin_address || '—';
+          const pQr1 = document.getElementById('paygateQr');
+          const pQrWrap1 = document.getElementById('paygateQrWrap');
+          const pAddr1 = pm.payin_address || '—';
+          if (pQr1 && pQrWrap1 && pAddr1 !== '—') {
+            pQr1.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(pAddr1);
+            pQrWrap1.style.display = 'block';
+          }
           if (pm.quoted_usdc_amount) paygateAmountLine.textContent = 'Сумма: <b>' + pm.quoted_usdc_amount + ' USDC</b> · Сеть: <b>Polygon</b>';
           if (pm.expires_at) paygateExpiry.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(pm.expires_at).getTime());
           paygateInfo.style.display = 'block';
@@ -3456,6 +3465,13 @@ export async function openPaymentModal(orderId){
         paygatePaymentId = data.id;
         try { localStorage.setItem('pg_pay_order_' + orderId, data.id); } catch(_){}
         paygateWallet.textContent = data.payin_address || '—';
+        const pQr2 = document.getElementById('paygateQr');
+        const pQrWrap2 = document.getElementById('paygateQrWrap');
+        const pAddr2 = data.payin_address || '—';
+        if (pQr2 && pQrWrap2 && pAddr2 !== '—') {
+          pQr2.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(pAddr2);
+          pQrWrap2.style.display = 'block';
+        }
         if (data.quoted_usdc_amount) paygateAmountLine.innerHTML = 'Сумма: <b>' + data.quoted_usdc_amount + ' USDC</b> · Сеть: <b>Polygon</b>';
         if (data.expires_at) paygateExpiry.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(data.expires_at).getTime());
         paygateInfo.style.display = 'block';
