@@ -1012,12 +1012,7 @@ const ChatView = {
     clearUnread()
     var form = document.getElementById('chatForm')
     if (form){
-      form.onsubmit = function(e){
-        if (e && e.preventDefault) e.preventDefault();
-        if (e && e.stopPropagation) e.stopPropagation();
-        ChatView._onSubmit(e);
-        return false;
-      };
+      form.onsubmit = null;
       form.addEventListener('submit', function(e){
         if (e && e.preventDefault) e.preventDefault();
         if (e && e.stopPropagation) e.stopPropagation();
@@ -1123,12 +1118,14 @@ const ChatView = {
       if (!this._chatId) return;
     }
     this._pendingSend = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2))
-    form.sendBtn.disabled = true
-    form.sendBtn.textContent = '\u23F3'
+    if (form.sendBtn) {
+      form.sendBtn.disabled = true
+      form.sendBtn.textContent = '\u23F3'
+    }
     if (imageData && !text) text = '[IMAGE_MSG]:' + imageData
     else if (imageData && text) text = text + ' [IMAGE_MSG]:' + imageData
-    App.sendMessage(this._chatId, me.id, text, null, null, null).then(function(msg){
-      if (!msg) return
+    App.sendMessage(this._chatId, me.id, text, imageData || null, fileName || null, fileType || null).then(function(msg){
+      if (!msg) { toast('Сообщение не отправлено (превышен лимит сообщений)', 'error'); return }
       form.reset()
       var preview = document.getElementById('chatPreview')
       var previewImg = document.getElementById('chatPreviewImg')
@@ -1147,8 +1144,8 @@ const ChatView = {
       toast('Ошибка при отправке сообщения','error')
     }).finally(function(){
       ChatView._pendingSend = null
-      if (form.sendBtn){ form.sendBtn.disabled = false; form.sendBtn.textContent = 'Отправить' }
-      if (form.text) form.text.focus()
+      if (form && form.sendBtn){ form.sendBtn.disabled = false; form.sendBtn.textContent = 'Отправить' }
+      if (form && form.text) form.text.focus()
     })
   },
 
