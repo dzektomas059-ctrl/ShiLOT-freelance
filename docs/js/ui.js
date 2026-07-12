@@ -401,7 +401,7 @@ export function viewTavern(params){
   const sidebar = `
     <div class="tavern-sidebar">
       <h3>Фильтры</h3>
-      <form id="tavernFilterForm" class="tavern-filters">
+      <form id="tavernFilterForm" class="tavern-filters" onsubmit="event.preventDefault(); return false;">
         <input class="input" name="q" placeholder="Поиск по тексту" value="${esc(q)}">
         ${renderCustomSelect('cat', categoryOptions, cat)}
         <div class="tavern-budget-row">
@@ -506,7 +506,7 @@ export function viewServices(params){
       '<button class="btn-primary" id="btnNewService">+ Добавить услугу</button>'+
     '</div>'+
     '<div class="card">'+
-      '<form id="filterForm" class="row" style="gap:12px;flex-wrap:wrap">'+
+      '<form id="filterForm" class="row" style="gap:12px;flex-wrap:wrap" onsubmit="event.preventDefault(); return false;">'+
         '<input class="input" name="q" placeholder="Поиск" value="'+esc(q)+'" style="flex:1;min-width:240px">'+
         renderCustomSelect('cat', CATS.map(function(c){ return { value: c.id, label: c.name }; }), cat)+
         '<input class="input" name="min" type="number" placeholder="Цена от" value="'+esc(min)+'" style="width:140px">'+
@@ -2348,7 +2348,7 @@ export function viewFreelancers(params){
   <div class="container">
     <div class="page-title"><h1>Фрилансеры</h1></div>
     <div class="card">
-      <form id="flFilterForm" class="row" style="gap:12px;flex-wrap:wrap">
+      <form id="flFilterForm" class="row" style="gap:12px;flex-wrap:wrap" onsubmit="event.preventDefault(); return false;">
         <input class="input" name="q" placeholder="Поиск по имени или специализации" value="${esc(q)}" style="flex:1;min-width:200px">
         <select class="select" name="spec" style="width:180px">
           <option value="">Все специализации</option>
@@ -2471,7 +2471,7 @@ export function viewOffer(taskId){
         <h2>Предложите свою услугу</h2>
         <p class="muted">Расскажите, как именно решите задачу. Чем конкретнее, тем выше шанс получить заказ.</p>
       </header>
-      <form id="offerForm" class="offer-form" novalidate>
+      <form id="offerForm" class="offer-form" novalidate onsubmit="event.preventDefault(); return false;">
         <div class="offer-grid-2">
           <div class="offer-field">
             <label for="offTitle">Заголовок предложения</label>
@@ -3095,7 +3095,7 @@ export function refreshAutoCloseBanners(){
 export function openTaskForm(){
   openModal('<button class="close" data-close>&times;</button><h2>Новое задание</h2>'+
     '<p class="sub">Заполните детали — задание появится в общем списке мгновенно.</p>'+
-    '<form id="taskForm"><div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" placeholder="Например, лендинг для онлайн-курса"><div class="err" data-err="title"></div></div>'+
+    '<form id="taskForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" placeholder="Например, лендинг для онлайн-курса"><div class="err" data-err="title"></div></div>'+
     '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" required minlength="20" placeholder="Опишите задачу: что нужно сделать, ссылки, дедлайн..."></textarea><div class="err" data-err="description"></div></div>'+
     '<div class="row-2"><div class="form-row"><label>Категория</label><select class="select" name="category" required>'+
     CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+
@@ -3123,7 +3123,7 @@ export function openTaskForm(){
 export function openServiceForm(){
   openModal('<button class="close" data-close>&times;</button><h2>Новая услуга</h2>'+
     '<p class="sub">Опишите свою услугу — она появится на витрине.</p>'+
-    '<form id="svcForm"><div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" placeholder="Например, дизайн лендинга в Figma"><div class="err" data-err="title"></div></div>'+
+    '<form id="svcForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" placeholder="Например, дизайн лендинга в Figma"><div class="err" data-err="title"></div></div>'+
     '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" required minlength="20" placeholder="Что входит в услугу, сроки, формат сдачи..."></textarea><div class="err" data-err="description"></div></div>'+
     '<div class="row-2"><div class="form-row"><label>Категория</label><select class="select" name="category" required>'+
     CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+
@@ -3155,7 +3155,7 @@ export function openRespondForm(taskId){
   if (me && t?.clientId === me?.id){ toast('Вы не можете откликнуться на своё задание','error'); return; }
   openModal('<button class="close" data-close>&times;</button><h2>Откликнуться на задание</h2>'+
     '<p class="sub">'+esc(t?.title)+' · бюджет '+fmtMoney(t?.budget)+'</p>'+
-    '<form id="respForm"><div class="form-row"><label>Сопроводительное сообщение</label>'+
+    '<form id="respForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Сопроводительное сообщение</label>'+
     '<textarea class="textarea" name="message" required minlength="10" placeholder="Расскажите о себе и опыте, предложите цену и срок..."></textarea><div class="err" data-err="message"></div></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit">Отправить отклик</button></form>');
   $('#modalRoot [data-close]').onclick = closeModal;
@@ -3187,7 +3187,7 @@ export function openOrderForm(serviceId){
     '<p><strong>🛡️ Safe Deal</strong></p><p style="color:var(--gray)">Средства будут зарезервированы на платформе и переведутся исполнителю только после вашего подтверждения. При отмене — полный возврат.</p>'+
     '<hr style="margin:8px 0;border:none;border-top:1px solid var(--line)"><p>Ваш баланс: <b style="color:'+(enough?'var(--green)':'#ef4444')+'">'+fmtMoney(balance)+'</b>'+
     (!enough ? '<br><span style="color:#ef4444">Недостаточно средств — пополните баланс на '+fmtMoney((s?.price || 0) - balance)+'</span>' : '')+'</p></div>'+
-    '<form id="ordForm"><div class="form-row"><label>Комментарий к заказу (необязательно)</label><textarea class="textarea" name="message" placeholder="Что важно учесть исполнителю..."></textarea></div>'+
+    '<form id="ordForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Комментарий к заказу (необязательно)</label><textarea class="textarea" name="message" placeholder="Что важно учесть исполнителю..."></textarea></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit" '+(enough?'':'disabled')+'>'+(enough?'Оплатить через Safe Deal':'Недостаточно средств')+'</button>'+
     (!enough ? '<button type="button" class="btn-outline btn-block" id="ordDepositBtn" style="margin-top:8px">Пополнить баланс</button>' : '')+'</form>');
   $('#modalRoot [data-close]').onclick = closeModal;
@@ -3215,7 +3215,7 @@ export function openReviewForm(orderId, targetRole){
   var chosen = 5;
   openModal('<button class="close" data-close>&times;</button><h2>Оставить отзыв на '+label+'</h2>'+
     '<p class="sub">Заказ: '+esc(o?.title)+'</p>'+
-    '<form id="revForm"><div class="form-row"><label>Оценка</label>'+
+    '<form id="revForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Оценка</label>'+
     '<div class="row" id="starPick" style="font-size:28px;color:var(--yellow);user-select:none;cursor:pointer">'+
     [1,2,3,4,5].map(function(n){ return '<span data-n="'+n+'">★</span>'; }).join('')+
     '</div><input type="hidden" name="rating" value="5"></div>'+
@@ -3272,7 +3272,7 @@ export function openDisputeModal(orderId){
 export function openEditProfile(){
   var me = App.me(); if (!me) return;
   openModal('<button class="close" data-close>&times;</button><h2>Редактирование профиля</h2>'+
-    '<form id="profForm"><div class="row" style="gap:14px;margin-bottom:14px">'+
+    '<form id="profForm" onsubmit="event.preventDefault(); return false;"><div class="row" style="gap:14px;margin-bottom:14px">'+
     '<div id="aviPreview" class="avi xl" style="'+aviStyle(me)+'">'+(me.avatar?'':esc(initials(me.name)))+'</div>'+
     '<div><label class="btn-outline" style="display:inline-block">Загрузить фото<input type="file" accept="image/*" id="aviFile" style="display:none"></label>'+
     '<div class="muted small" style="margin-top:6px">JPG/PNG до 1 МБ</div>'+
@@ -3506,7 +3506,7 @@ export async function openPaymentModal(orderId){
 export function openPortfolioModal(){
   var me = App.me(); if (!me) return;
   openModal('<button class="close" data-close>&times;</button><h2>Добавить в портфолио</h2>'+
-    '<form id="portfolioForm"><div class="form-row"><label>Название</label><input class="input" name="title" required placeholder="Например: Редизайн интернет-магазина"><div class="err" data-err="title"></div></div>'+
+    '<form id="portfolioForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Название</label><input class="input" name="title" required placeholder="Например: Редизайн интернет-магазина"><div class="err" data-err="title"></div></div>'+
     '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" placeholder="Кратко опишите проект..."></textarea></div>'+
     '<div class="form-row"><label>Ссылка на проект <span class="muted small">(необязательно)</span></label><input class="input" name="project_url" placeholder="https://github.com/... или https://мой-сайт.рф"></div>'+
     '<div class="form-row"><label>Изображения <span class="muted small">(до 8 шт, JPG/PNG, до 5 МБ каждое)</span></label>'+
@@ -4074,7 +4074,7 @@ function openTavernRespondModal(projectId){
   openModal('<div class="tavern-respond-modal"><button class="close" data-close>&times;</button><h2>Откликнуться на проект</h2>'+
     '<p class="sub">'+esc(p.title)+' · бюджет '+fmtMoney(p.budget)+'</p>'+
     '<p class="small muted">Спишется 1 коннект. У вас осталось: <strong>'+connectsLeft+'</strong></p>'+
-    '<form id="tavernRespForm"><div class="form-row"><label>Сопроводительное письмо</label>'+
+    '<form id="tavernRespForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Сопроводительное письмо</label>'+
     '<textarea name="coverLetter" required minlength="10" placeholder="Расскажите, почему именно вы справитесь с этим проектом..."></textarea></div>'+
     '<div class="form-row"><label>Ваша цена (₽)</label><input class="input" name="price" type="number" min="0" required placeholder="Например: 1500"></div>'+
     '<div class="form-row" style="text-align:right"><button class="btn-primary" type="submit">Откликнуться</button></div></form></div>');
@@ -4097,7 +4097,7 @@ function openTavernRespondModal(projectId){
 }
 function openTavernCreateModal(){
   openModal('<div class="tavern-create-modal"><button class="close" data-close>&times;</button><h2>Создать проект</h2>'+
-    '<form id="tavernCreateForm"><div class="form-row"><label>Название</label><input class="input" name="title" required placeholder="Краткое название проекта"></div>'+
+    '<form id="tavernCreateForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Название</label><input class="input" name="title" required placeholder="Краткое название проекта"></div>'+
     '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" required minlength="20" placeholder="Подробно опишите задачу, требования и условия..."></textarea></div>'+
     '<div class="form-row"><label>Категория</label><select class="select" name="category" required style="background:var(--t-surface-2,#181818);color:var(--t-text,#fff);border:1px solid var(--t-line,#2a2a2a)"><option value="" style="background:#121212;color:#fff">Выберите категорию</option>'+
     CATS.map(function(c){ return '<option value="'+c.id+'" style="background:#121212;color:#fff">'+esc(c.name)+'</option>'; }).join('')+'</select></div>'+

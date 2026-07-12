@@ -117,13 +117,19 @@ export class RealtimeManager {
   }
 
   _debounceMarketplace(type, payload, gen) {
-    if (gen !== this._gen) return
+    if (gen !== this._gen) return;
+    if (!this._pendingEvents) this._pendingEvents = [];
+    this._pendingEvents.push({ type, payload });
     if (!this._marketplaceTimer) {
       this._marketplaceTimer = setTimeout(() => {
-        this._marketplaceTimer = null
-        const fn = this._handlers[type]
-        if (fn) fn(payload)
-      }, 200)
+        this._marketplaceTimer = null;
+        const events = this._pendingEvents || [];
+        this._pendingEvents = [];
+        events.forEach(ev => {
+          const fn = this._handlers[ev.type];
+          if (fn) fn(ev.payload);
+        });
+      }, 200);
     }
   }
 

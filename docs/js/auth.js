@@ -16,7 +16,7 @@ export function showLogin(){
     <button class="close" data-close>&times;</button>
     <h2>Вход в MiniLIT</h2>
     <p class="sub">Используйте demo@mail.ru / 123456 для входа в демо-аккаунт.</p>
-    <form id="loginForm">
+    <form id="loginForm" onsubmit="event.preventDefault(); return false;">
       <div class="form-row">
         <label>Email</label>
         <input class="input" type="email" name="email" required placeholder="you@mail.ru" value="demo@mail.ru">
@@ -82,7 +82,7 @@ export function showForgotPassword(){
     <button class="close" data-close>&times;</button>
     <h2>Восстановление пароля</h2>
     <p class="sub">Мы отправим ссылку для сброса пароля на ваш email.</p>
-    <form id="resetPwdForm">
+    <form id="resetPwdForm" onsubmit="event.preventDefault(); return false;">
       <div class="form-row">
         <label>Email</label>
         <input class="input" type="email" name="email" required placeholder="you@mail.ru">
@@ -118,7 +118,7 @@ export function showSetNewPassword(){
     <button class="close" data-close>&times;</button>
     <h2>Новый пароль</h2>
     <p class="sub">Придумайте новый пароль для входа.</p>
-    <form id="newPwdForm">
+    <form id="newPwdForm" onsubmit="event.preventDefault(); return false;">
       <div class="form-row">
         <label>Новый пароль</label>
         <input class="input" type="password" name="password" required minlength="6" placeholder="не менее 6 символов" autocomplete="new-password">
@@ -153,7 +153,7 @@ export function showRegister(){
     <button class="close" data-close>&times;</button>
     <h2>Регистрация</h2>
     <p class="sub">Создайте аккаунт за 30 секунд. Никакого SMS и почты.</p>
-    <form id="regForm">
+    <form id="regForm" onsubmit="event.preventDefault(); return false;">
       <div class="form-row">
         <label>Имя</label>
         <input class="input" name="name" required minlength="2" placeholder="Например, Алексей Иванов">
