@@ -2169,6 +2169,23 @@ html[data-theme="dark"] .search input#globalSearch::placeholder{color:var(--t-mu
 .tavern-create-modal .input,.tavern-create-modal select,.tavern-create-modal textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px}
 .tavern-create-modal textarea{min-height:150px;resize:vertical}
 .tavern-create-modal select{height:42px}
+[data-theme="dark"] .tavern-create-modal select,
+[data-theme="dark"] .tavern-create-modal textarea,
+[data-theme="dark"] .tavern-create-modal .input,
+[data-theme="dark"] .tavern-respond-modal select,
+[data-theme="dark"] .tavern-respond-modal textarea,
+[data-theme="dark"] .tavern-respond-modal .input {
+  background: var(--t-surface-2, #181818);
+  border-color: var(--t-line, #2a2a2a);
+  color: var(--t-text, #f3f4f6);
+}
+[data-theme="dark"] .tavern-create-modal select option,
+[data-theme="dark"] .tavern-respond-modal select option,
+[data-theme="dark"] select option {
+  background: #121212;
+  color: #f3f4f6;
+  padding: 10px;
+}
 /* ---------- pagination ---------- */
 .tavern-pagination{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:20px;flex-wrap:wrap}
 .tavern-pagination a,.tavern-pagination .tavern-page{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;border-radius:6px;font-size:13px;color:var(--t-text);background:var(--card-bg);text-decoration:none;transition:.15s;cursor:pointer}

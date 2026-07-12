@@ -4096,9 +4096,9 @@ function openTavernRespondModal(projectId){
 function openTavernCreateModal(){
   openModal('<div class="tavern-create-modal"><button class="close" data-close>&times;</button><h2>Создать проект</h2>'+
     '<form id="tavernCreateForm"><div class="form-row"><label>Название</label><input class="input" name="title" required placeholder="Краткое название проекта"></div>'+
-    '<div class="form-row"><label>Описание</label><textarea name="description" required minlength="20" placeholder="Подробно опишите задачу, требования и условия..."></textarea></div>'+
-    '<div class="form-row"><label>Категория</label><select name="category" required><option value="">Выберите категорию</option>'+
-    CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+'</select></div>'+
+    '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" required minlength="20" placeholder="Подробно опишите задачу, требования и условия..."></textarea></div>'+
+    '<div class="form-row"><label>Категория</label><select class="select" name="category" required style="background:var(--t-surface-2,#181818);color:var(--t-text,#fff);border:1px solid var(--t-line,#2a2a2a)"><option value="" style="background:#121212;color:#fff">Выберите категорию</option>'+
+    CATS.map(function(c){ return '<option value="'+c.id+'" style="background:#121212;color:#fff">'+esc(c.name)+'</option>'; }).join('')+'</select></div>'+
     '<div class="form-row"><label>Бюджет (₽)</label><input class="input" name="budget" type="number" min="0" placeholder="Например: 5000"></div>'+
     '<div class="form-row" style="text-align:right"><button class="btn-primary" type="submit">Опубликовать</button></div></form></div>');
   var form = $('#tavernCreateForm');
