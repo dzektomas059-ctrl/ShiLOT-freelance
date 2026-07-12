@@ -1012,11 +1012,16 @@ const ChatView = {
     clearUnread()
     var form = document.getElementById('chatForm')
     if (form){
-      form.onsubmit = null;
+      form.onsubmit = function(e){
+        if (e && e.preventDefault) e.preventDefault()
+        if (e && e.stopPropagation) e.stopPropagation()
+        ChatView._onSubmit(e)
+        return false
+      }
       form.addEventListener('submit', function(e){
-        if (e && e.preventDefault) e.preventDefault();
-        if (e && e.stopPropagation) e.stopPropagation();
-        ChatView._onSubmit(e);
+        e.preventDefault()
+        e.stopPropagation()
+        ChatView._onSubmit(e)
       }, { signal })
       var attachBtn = document.getElementById('chatAttachBtn')
       if (attachBtn){
