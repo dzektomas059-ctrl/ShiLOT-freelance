@@ -998,6 +998,11 @@ const ChatView = {
   _pendingSend: null,
 
   mount(chatId){
+    if (!chatId) {
+      const me = App.me();
+      const chats = me ? App.chatsFor(me.id) : [];
+      chatId = chats[0]?.id || null;
+    }
     if (!chatId) { this.unmount(); return }
     this.unmount()
     this._chatId = chatId
@@ -1095,7 +1100,7 @@ const ChatView = {
     var imageData = fileInput?.dataset?.image || ''
     var fileName = fileInput?.dataset?.fileName || ''
     var fileType = fileInput?.dataset?.fileType || ''
-    if (!text && !imageData) return
+    if (!text && !imageData && !fileName) return
     if (!imageData && !fileName){
       var now = Date.now()
       if (window._lastTextSend && now - window._lastTextSend < 800){ toast('Слишком часто. Подожди секунду.','error'); return }
