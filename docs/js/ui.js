@@ -3682,11 +3682,14 @@ export function bindAfterRender(route, param, params){
 
     var chatForm = document.getElementById('chatForm');
     if (chatForm){
+      chatForm.onsubmit = function(e){
+        if (e && e.preventDefault) e.preventDefault();
+        if (typeof ChatView !== 'undefined' && ChatView._onSubmit) ChatView._onSubmit(e);
+        return false;
+      };
       chatForm.addEventListener('submit', function(e){
         e.preventDefault();
-        if (typeof ChatView !== 'undefined' && ChatView._onSubmit){
-          ChatView._onSubmit(e);
-        }
+        if (typeof ChatView !== 'undefined' && ChatView._onSubmit) ChatView._onSubmit(e);
       });
     }
     if (typeof ChatView !== 'undefined' && activeChatId) {

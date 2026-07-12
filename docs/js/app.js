@@ -1012,7 +1012,17 @@ const ChatView = {
     clearUnread()
     var form = document.getElementById('chatForm')
     if (form){
-      form.addEventListener('submit', this._onSubmit.bind(this), { signal })
+      form.onsubmit = function(e){
+        if (e && e.preventDefault) e.preventDefault();
+        if (e && e.stopPropagation) e.stopPropagation();
+        ChatView._onSubmit(e);
+        return false;
+      };
+      form.addEventListener('submit', function(e){
+        if (e && e.preventDefault) e.preventDefault();
+        if (e && e.stopPropagation) e.stopPropagation();
+        ChatView._onSubmit(e);
+      }, { signal })
       var attachBtn = document.getElementById('chatAttachBtn')
       if (attachBtn){
         attachBtn.addEventListener('click', function(e){ e.preventDefault(); if (ChatView._pendingSend) return; document.getElementById('chatFileInput')?.click(); }, { signal })
@@ -1101,7 +1111,7 @@ const ChatView = {
     var fileName = fileInput?.dataset?.fileName || ''
     var fileType = fileInput?.dataset?.fileType || ''
     if (!text && !imageData && !fileName) return
-    if (!imageData && !fileName){
+    if (text) {
       var now = Date.now()
       if (window._lastTextSend && now - window._lastTextSend < 800){ toast('Слишком часто. Подожди секунду.','error'); return }
       window._lastTextSend = now
