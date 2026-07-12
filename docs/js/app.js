@@ -1097,35 +1097,32 @@ const ChatView = {
 
   _onSubmit(e){
     if (e && e.preventDefault) e.preventDefault()
+    if (e && e.stopPropagation) e.stopPropagation()
     if (this._pendingSend) return
+    this._pendingSend = true
     var form = document.getElementById('chatForm') || (e && e.target)
-    if (!form) return
+    if (!form) { this._pendingSend = null; return }
     var text = form.text ? form.text.value.trim() : ''
     var fileInput = document.getElementById('chatFileInput')
     var imageData = fileInput?.dataset?.image || ''
     var fileName = fileInput?.dataset?.fileName || ''
     var fileType = fileInput?.dataset?.fileType || ''
-    if (!text && !imageData && !fileName) return
-    if (text) {
-      var now = Date.now()
-      if (window._lastTextSend && now - window._lastTextSend < 800){ toast('Слишком часто. Подожди секунду.','error'); return }
-      window._lastTextSend = now
-    }
-    var me = App.me(); if (!me) return
+    if (!text && !imageData && !fileName) { this._pendingSend = null; return }
+    var me = App.me(); if (!me) { this._pendingSend = null; return }
     if (!this._chatId) {
       const chats = App.chatsFor(me.id);
       if (chats && chats.length) this._chatId = chats[0].id;
-      if (!this._chatId) return;
+      if (!this._chatId) { this._pendingSend = null; return }
     }
-    this._pendingSend = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2))
-    if (form.sendBtn) {
-      form.sendBtn.disabled = true
-      form.sendBtn.textContent = '\u23F3'
-    }
+    form.sendBtn.disabled = true
+    form.sendBtn.textContent = '\u23F3'
     if (imageData && !text) text = '[IMAGE_MSG]:' + imageData
     else if (imageData && text) text = text + ' [IMAGE_MSG]:' + imageData
     App.sendMessage(this._chatId, me.id, text, imageData || null, fileName || null, fileType || null).then(function(msg){
-      if (!msg) { toast('Сообщение не отправлено (превышен лимит сообщений)', 'error'); return }
+      if (!msg) {
+        toast('Сообщение не отправлено (ошибка сервера)', 'error');
+        return;
+      }
       form.reset()
       var preview = document.getElementById('chatPreview')
       var previewImg = document.getElementById('chatPreviewImg')
@@ -1144,8 +1141,8 @@ const ChatView = {
       toast('Ошибка при отправке сообщения','error')
     }).finally(function(){
       ChatView._pendingSend = null
-      if (form && form.sendBtn){ form.sendBtn.disabled = false; form.sendBtn.textContent = 'Отправить' }
-      if (form && form.text) form.text.focus()
+      if (form.sendBtn){ form.sendBtn.disabled = false; form.sendBtn.textContent = 'Отправить' }
+      if (form.text) form.text.focus()
     })
   },
 

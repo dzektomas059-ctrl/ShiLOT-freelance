@@ -1238,7 +1238,7 @@ export const App = {
     const t = (text||'').trim()
     if (!t && !imageUrl && !fileName) return null
     if (t.length > 5000) return null
-    if (!rateLimit('msg:'+senderId, 2, 1000)) return null
+    if (!rateLimit('msg:'+senderId, 10, 2000)) return null
     const clientId = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2))
     const payload = { chat_id: chatId, sender_id: senderId, client_id: clientId }
     if (t) payload.text = t
