@@ -225,6 +225,7 @@ const ChatController = {
 
     App.sendMessage(ChatStore.chatId, me.id, sendText, file ? file.dataUrl : null, file ? file.name : null, file ? file.type : null)
       .then(function (msg) {
+        if (msg === false) return
         if (!msg) {
           toast('\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u043d\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e (\u043e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430)', 'error')
           return
