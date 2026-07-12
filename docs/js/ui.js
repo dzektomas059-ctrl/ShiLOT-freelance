@@ -1,4 +1,4 @@
-﻿import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.js'
+import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.js'
 import { $, $$, esc, escapeHTML, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.js'
 import { clearErrors, setErr } from './auth.js'
@@ -522,36 +522,46 @@ export function viewServices(params){
 
 /* ---------- viewTask, viewService ---------- */
 export function viewTask(id){
+  const loading = !App.state.isLoaded || App.state.loadingTask === id;
   var t = App.task(id);
-  if (!t) return notFound('Задание не найдено');
-  var u = App.user(t.clientId);
+  if (!t && !loading && !App.state._taskNotFound?.[id]) {
+    App.ensureTaskAndClient(id);
+    return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+  }
+  if (loading) return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+  if (!t) return '<div class="container" style="padding:60px 0;text-align:center">' + emptyState('Задание не найдено или у вас нет к нему доступа', '<a class="btn-primary" href="/tavern" data-link>← Все задания</a>') + '</div>';
+
+  var u = App.user(t?.clientId);
+  if (t?.clientId && !u && !App.state._loadedProfileIds?.[t?.clientId]) {
+    App.ensureProfileById(t?.clientId);
+  }
   var me = App.me();
-  var responses = App.state.responses.filter(function(r){ return r.taskId === id; });
-  var own = me && me.id === t.clientId;
+  var responses = App.state.responses.filter(function(r){ return r && r?.taskId === id; });
+  var own = me && u && me?.id === u?.id;
   return '<div class="container">'+
     '<a class="btn-ghost" href="/tavern" data-link>← Все задания</a>'+
     '<div class="card" style="margin-top:8px">'+
       '<div class="between" style="margin-bottom:8px">'+
-        '<span class="chip">'+esc(catName(t.category))+'</span>'+
-        '<span class="muted small">'+fmtDateTime(t.createdAt)+'</span>'+
+        '<span class="chip">'+esc(catName(t?.category))+'</span>'+
+        '<span class="muted small">'+fmtDateTime(t?.createdAt)+'</span>'+
       '</div>'+
-      '<h1 style="margin:4px 0 8px">'+esc(t.title)+'</h1>'+
-      '<p style="margin:0 0 18px;color:#1f2937">'+esc(t.description)+'</p>'+
+      '<h1 style="margin:4px 0 8px">'+esc(t?.title || 'Без названия')+'</h1>'+
+      '<p style="margin:0 0 18px;color:#1f2937">'+esc(t?.description || '')+'</p>'+
       '<div class="between">'+
         '<div class="row">'+
           aviHTML(u)+
           '<div>'+
-            '<div style="font-weight:600">'+esc(u?u.name:'—')+'</div>'+
-            '<a class="small" href="/profile/'+(u?.id||'')+'" data-link>профиль заказчика</a>'+
+            '<div style="font-weight:600">'+esc(u ? u?.name : '—')+'</div>'+
+            '<a class="small" href="/profile/'+(u?.id || t?.clientId || '')+'" data-link>профиль заказчика</a>'+
           '</div>'+
         '</div>'+
         '<div style="text-align:right">'+
           '<div class="muted small">Бюджет</div>'+
-          '<div class="price" style="font-size:22px">'+fmtMoney(t.budget)+'</div>'+
+          '<div class="price" style="font-size:22px">'+fmtMoney(t?.budget)+'</div>'+
           (own
             ? '<button class="btn-outline btn-sm" id="deleteTask" style="margin-top:6px">Удалить</button>'
             : '<div class="row" style="gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">'+
-                '<a class="btn-outline" href="/offer/'+t.id+'" data-link>Предложить услугу</a>'+
+                '<a class="btn-outline" href="/offer/'+(t?.id || '')+'" data-link>Предложить услугу</a>'+
                 '<button class="btn-primary" id="respondCta">Откликнуться</button>'+
               '</div>')+
         '</div>'+
@@ -559,43 +569,49 @@ export function viewTask(id){
     '</div>'+
     '<h3>Отклики ('+responses.length+')</h3>'+
     (responses.length ? responses.map(function(r){
-      var f = App.user(r.freelancerId);
+      var f = App.user(r?.freelancerId);
+      if (r?.freelancerId && !f && !App.state._loadedProfileIds?.[r?.freelancerId]) {
+        App.ensureProfileById(r?.freelancerId);
+      }
       return '<div class="card flat" style="margin-bottom:10px">'+
         '<div class="row" style="align-items:flex-start">'+
           aviHTML(f)+
           '<div style="flex:1">'+
-            '<div class="between"><a href="/profile/'+f.id+'" data-link><b>'+esc(f.name)+'</b></a><span class="muted small">'+fmtDateTime(r.createdAt)+'</span></div>'+
-            '<div style="margin-top:4px">'+esc(r.message)+'</div>'+
+            '<div class="between"><a href="/profile/'+(f?.id || r?.freelancerId || '')+'" data-link><b>'+esc(f ? f?.name : 'Фрилансер')+'</b></a><span class="muted small">'+fmtDateTime(r?.createdAt)+'</span></div>'+
+            '<div style="margin-top:4px">'+esc(r?.message || '')+'</div>'+
           '</div>'+
-          (own ? '<button class="btn-outline btn-sm" data-msg-user="'+f.id+'">Написать</button>' : '')+
+          (own ? '<button class="btn-outline btn-sm" data-msg-user="'+(f?.id || r?.freelancerId || '')+'">Написать</button>' : '')+
         '</div>'+
       '</div>';
     }).join('') : emptyState('Откликов пока нет — будьте первым!'))+
     (function(){
-      var proposals = App.proposalsForProject ? App.proposalsForProject(t.id) : [];
+      var proposals = App.proposalsForProject ? App.proposalsForProject(t?.id) : [];
       if (!proposals.length) return '';
       return '<h3 style="margin-top:24px">Предложения услуг ('+proposals.length+')</h3>'+
         proposals.map(function(p){
-          var f = App.user(p.freelancerId);
+          var f = App.user(p?.freelancerId);
+          if (p?.freelancerId && !f && !App.state._loadedProfileIds?.[p?.freelancerId]) {
+            App.ensureProfileById(p?.freelancerId);
+          }
           return '<div class="card flat" style="margin-bottom:10px">'+
             '<div class="row" style="align-items:flex-start">'+
               aviHTML(f)+
               '<div style="flex:1;min-width:0">'+
                 '<div class="between" style="gap:8px;flex-wrap:wrap">'+
-                  '<a href="/profile/'+(f?.id||'')+'" data-link><b>'+esc(f?f.name:'—')+'</b></a>'+
-                  '<span class="muted small">'+fmtDateTime(p.createdAt)+'</span>'+
+                  '<a href="/profile/'+(f?.id || p?.freelancerId || '')+'" data-link><b>'+esc(f ? f?.name : '—')+'</b></a>'+
+                  '<span class="muted small">'+fmtDateTime(p?.createdAt)+'</span>'+
                 '</div>'+
-                '<div style="margin:4px 0;font-weight:600">'+esc(p.title)+'</div>'+
-                '<div class="proposal-desc-preview">'+sanitiseRichText(p.description)+'</div>'+
+                '<div style="margin:4px 0;font-weight:600">'+esc(p?.title || '')+'</div>'+
+                '<div class="proposal-desc-preview">'+sanitiseRichText(p?.description || '')+'</div>'+
                 '<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px;color:#374151">'+
-                  '<span><b>'+fmtMoney(p.price)+'</b></span>'+
-                  '<span class="muted small">Срок: '+esc(p.deadline)+'</span>'+
-                  (p.videoUrl ? '<a class="small" href="'+esc(p.videoUrl)+'" target="_blank" rel="noopener">📹 Видео-визитка</a>' : '')+
+                  '<span><b>'+fmtMoney(p?.price)+'</b></span>'+
+                  '<span class="muted small">Срок: '+esc(p?.deadline || '')+'</span>'+
+                  (p?.videoUrl ? '<a class="small" href="'+esc(p.videoUrl)+'" target="_blank" rel="noopener">📹 Видео-визитка</a>' : '')+
                 '</div>'+
               '</div>'+
-              (own ? '<button class="btn-outline btn-sm" data-msg-user="'+(f?.id||'')+'">Написать</button>' : '')+
+              (own ? '<button class="btn-outline btn-sm" data-msg-user="'+(f?.id || p?.freelancerId || '')+'">Написать</button>' : '')+
             '</div>'+
-            (p.videoUrl ? '<video class="proposal-video" src="'+esc(p.videoUrl)+'" controls preload="metadata" style="margin-top:10px;max-width:480px;width:100%;border-radius:8px"></video>' : '')+
+            (p?.videoUrl ? '<video class="proposal-video" src="'+esc(p.videoUrl)+'" controls preload="metadata" style="margin-top:10px;max-width:480px;width:100%;border-radius:8px"></video>' : '')+
           '</div>';
         }).join('');
     })()+
@@ -603,31 +619,41 @@ export function viewTask(id){
 }
 
 export function viewService(id){
+  const loading = !App.state.isLoaded || App.state.loadingService === id;
   var s = App.service(id);
-  if (!s) return notFound('Услуга не найдена');
-  var f = App.user(s.freelancerId);
+  if (!s && !loading && !App.state._serviceNotFound?.[id]) {
+    App.ensureServiceAndProfile(id);
+    return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+  }
+  if (loading) return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+  if (!s) return '<div class="container" style="padding:60px 0;text-align:center">' + emptyState('Услуга не найдена или у вас нет к ней доступа', '<a class="btn-primary" href="/services" data-link>← Все услуги</a>') + '</div>';
+
+  var f = App.user(s?.freelancerId);
+  if (s?.freelancerId && !f && !App.state._loadedProfileIds?.[s?.freelancerId]) {
+    App.ensureProfileById(s?.freelancerId);
+  }
   var me = App.me();
-  var own = me && me.id === f.id;
+  var own = me && f && me?.id === f?.id;
   return '<div class="container">'+
     '<a class="btn-ghost" href="/services" data-link>← Все услуги</a>'+
     '<div class="card" style="margin-top:8px">'+
       '<div class="between" style="margin-bottom:8px">'+
-        '<span class="chip">'+esc(catName(s.category))+'</span>'+
-        '<span class="muted small">'+fmtDateTime(s.createdAt)+'</span>'+
+        '<span class="chip">'+esc(catName(s?.category))+'</span>'+
+        '<span class="muted small">'+fmtDateTime(s?.createdAt)+'</span>'+
       '</div>'+
-      '<h1 style="margin:4px 0 8px">'+esc(s.title)+'</h1>'+
-      '<p style="color:#1f2937;margin:0 0 16px">'+esc(s.description)+'</p>'+
+      '<h1 style="margin:4px 0 8px">'+esc(s?.title || 'Без названия')+'</h1>'+
+      '<p style="color:#1f2937;margin:0 0 16px">'+esc(s?.description || '')+'</p>'+
       '<div class="between">'+
-        '<a class="row" href="/profile/'+f.id+'" data-link style="text-decoration:none">'+
+        '<a class="row" href="/profile/'+(f?.id || s?.freelancerId || '')+'" data-link style="text-decoration:none">'+
           aviHTML(f,'lg')+
           '<div>'+
-            '<div style="font-weight:600;color:#1f2937">'+esc(f.name)+'</div>'+
-            '<div class="muted small">'+esc(f.specialization||'Фрилансер MiniLIT')+'</div>'+
+            '<div style="font-weight:600;color:#1f2937">'+esc(f ? f?.name : 'Фрилансер')+'</div>'+
+            '<div class="muted small">'+esc(f?.specialization||'Фрилансер MiniLIT')+'</div>'+
           '</div>'+
         '</a>'+
         '<div style="text-align:right">'+
           '<div class="muted small">Стоимость</div>'+
-          '<div class="price" style="font-size:24px">'+fmtMoney(s.price)+'</div>'+
+          '<div class="price" style="font-size:24px">'+fmtMoney(s?.price)+'</div>'+
           (own
             ? '<button class="btn-outline btn-sm" id="deleteService" style="margin-top:6px">Удалить</button>'
             : '<button class="btn-primary" id="orderCta" style="margin-top:6px">Заказать</button>')+
@@ -665,21 +691,28 @@ function _profileImgSrc(url){
   return 'src="'+esc(url)+'" onload="this.classList.add(\'loaded\')" onerror="this.classList.add(\'loaded\')"'
 }
 export function viewProfile(id){
+  const loading = !App.state.isLoaded || App.state._loadedProfileIds?.[id] === 'loading';
   var cached = null; try { cached = App._restoreProfile ? App._restoreProfile() : null } catch(_){}
   var u = App.user(id);
   if (!u && cached && id === App.state.session) {
     u = { id: App.state.session, name: cached.name, avatar: cached.avatar, cover_url: cached.cover_url, role: 'freelancer', bio: '', specialization: '', rating: 0, reviews_count: 0, orders_done: 0, orders_total: 0, lastSeen: 0, activity_status: 'free' };
   }
-  if (!u) return notFound('Пользователь не найден');
+  if (!u && !loading && !App.state._loadedProfileIds?.[id]) {
+    App.ensureProfileById(id);
+    return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+  }
+  if (loading) return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+  if (!u) return '<div class="container" style="padding:60px 0;text-align:center">' + emptyState('Пользователь не найден или удалён', '<a class="btn-primary" href="/freelancers" data-link>← Исполнители</a>') + '</div>';
+
   const me = App.me();
-  if (me && me.id !== id && u.role === 'freelancer') incrementQuestProgress('viewProfiles');
-  const own = me && me.id === id;
-  const m = App.metrics(id);
-  const services = App.state.services.filter(s => s.freelancerId === id);
-  const reviews = App.reviewsFor(id);
-  const portfolio = App.portfolioFor(id);
-  var avatarImg = u.avatar ? '<img '+_profileImgSrc(u.avatar)+' alt="'+esc(u.name)+'">' : '<span class="avi-initial">'+esc(initials(u.name))+'</span>';
-  var coverImg = u.cover_url ? '<img '+_profileImgSrc(u.cover_url)+' alt="Обложка">' : '';
+  if (me && me.id !== id && u?.role === 'freelancer') incrementQuestProgress('viewProfiles');
+  const own = me && me?.id === id;
+  const m = App.metrics(id) || {};
+  const services = App.state.services.filter(s => s && s?.freelancerId === id);
+  const reviews = App.reviewsFor(id) || [];
+  const portfolio = App.portfolioFor(id) || [];
+  var avatarImg = u?.avatar ? '<img '+_profileImgSrc(u.avatar)+' alt="'+esc(u?.name)+'">' : '<span class="avi-initial">'+esc(initials(u?.name))+'</span>';
+  var coverImg = u?.cover_url ? '<img '+_profileImgSrc(u.cover_url)+' alt="Обложка">' : '';
   return `
   <div class="container">
     <div class="card" style="padding:0;overflow:hidden">
@@ -690,40 +723,40 @@ export function viewProfile(id){
       <div class="profile-header">
         <div class="avatar-xl">${avatarImg}</div>
         <div class="profile-info-block">
-          <h1 class="profile-name">${esc(u.name)} <span class="profile-status-badge"><span class="status-indicator-dot ${u.activity_status === 'busy' ? 'status-busy' : u.activity_status === 'dota' ? 'status-dota' : 'status-free'}"></span><span class="status-text-label">${u.activity_status === 'busy' ? 'Занят работой' : u.activity_status === 'dota' ? 'В игре (Dota 2)' : 'Свободен для заказов'}</span></span></h1>
+          <h1 class="profile-name">${esc(u?.name || 'Пользователь')} <span class="profile-status-badge"><span class="status-indicator-dot ${u?.activity_status === 'busy' ? 'status-busy' : u?.activity_status === 'dota' ? 'status-dota' : 'status-free'}"></span><span class="status-text-label">${u?.activity_status === 'busy' ? 'Занят работой' : u?.activity_status === 'dota' ? 'В игре (Dota 2)' : 'Свободен для заказов'}</span></span></h1>
           <div class="profile-meta-main">
-            <span class="profile-specialization">${esc(u.specialization || (u.role==='client'?'Заказчик':'Фрилансер'))}</span>
-            <span class="profile-role-badge ${u.role}">${u.role==='client'?'Заказчик':'Фрилансер'}</span>
+            <span class="profile-specialization">${esc(u?.specialization || (u?.role==='client'?'Заказчик':'Фрилансер'))}</span>
+            <span class="profile-role-badge ${u?.role}">${u?.role==='client'?'Заказчик':'Фрилансер'}</span>
           </div>
           <div class="profile-meta-details">
             <div class="meta-detail-item profile-join-date">
               <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
               </svg>
-              <span>на MiniLIT с ${new Date(u.createdAt).toLocaleDateString('ru-RU', {month:'long',year:'numeric'})}</span>
+              <span>на MiniLIT с ${u?.createdAt ? new Date(u.createdAt).toLocaleDateString('ru-RU', {month:'long',year:'numeric'}) : 'недавно'}</span>
             </div>
             <span class="meta-separator">|</span>
             <div class="meta-detail-item profile-stars-wrap">
-              <div class="rating-stars">${stars(m.ratingAvg)}</div>
-              <span class="rating-count">(${m.reviewsCount} ${reviewsWord(m.reviewsCount)})</span>
+              <div class="rating-stars">${stars(m.ratingAvg || 0)}</div>
+              <span class="rating-count">(${m.reviewsCount || 0} ${reviewsWord(m.reviewsCount || 0)})</span>
             </div>
             <span class="meta-separator">|</span>
             <div class="meta-detail-item">
-              Заказов выполнено: <strong class="highlight-val">${m.ordersDone} из ${m.ordersTotal}</strong>
+              Заказов выполнено: <strong class="highlight-val">${m.ordersDone || 0} из ${m.ordersTotal || 0}</strong>
             </div>
             <span class="meta-separator">|</span>
             <div class="meta-detail-item">
-              Успешность: <strong class="highlight-val">${m.completionRate}%</strong>
+              Успешность: <strong class="highlight-val">${m.completionRate || 100}%</strong>
             </div>
           </div>
-          <p style="margin:6px 0 0;color:#a3a3a3">${esc(u.bio)}</p>
+          <p style="margin:6px 0 0;color:#a3a3a3">${esc(u?.bio || '')}</p>
         </div>
       </div>
       <div class="profile-actions">
-        ${own ? `<button class="btn-outline" id="editProfile">Редактировать</button>` : (me ? `<button class="btn-primary" id="msgUser">Написать</button> <button class="btn-bookmark ${App.isBookmarked('freelancer', u.id)?'on':''}" data-bookmark="freelancer|${u.id}" title="${App.isBookmarked('freelancer', u.id)?'В избранном':'В избранное'}">${App.isBookmarked('freelancer', u.id)?'★':'☆'}</button>` : '')}
+        ${own ? `<button class="btn-outline" id="editProfile">Редактировать</button>` : (me ? `<button class="btn-primary" id="msgUser">Написать</button> <button class="btn-bookmark ${App.isBookmarked('freelancer', u?.id)?'on':''}" data-bookmark="freelancer|${u?.id}" title="${App.isBookmarked('freelancer', u?.id)?'В избранном':'В избранное'}">${App.isBookmarked('freelancer', u?.id)?'★':'☆'}</button>` : '')}
       </div>
     </div>
-    ${u.role==='freelancer' ? `
+    ${u?.role==='freelancer' ? `
       <h2 style="margin-top:24px">Услуги (${services.length})</h2>
       ${services.length ? `<div class="svc-grid">${services.map(serviceCard).join('')}</div>` : emptyState(own?'Вы пока не добавили услуги':'У этого фрилансера пока нет услуг', own?'<a class="btn-primary" href="/me?tab=services" data-link>Добавить услугу</a>':'')}
     `:''}
@@ -733,21 +766,21 @@ export function viewProfile(id){
         ${own ? `<button class="btn-primary btn-sm" id="addPortfolio">+ Добавить</button>` : ''}
       </div>
       ${portfolio.length ? `<div class="portfolio-grid">${portfolio.map(p => {
-        const imgs = (p.imageUrls && p.imageUrls.length) ? p.imageUrls : (p.imageUrl ? [p.imageUrl] : []);
+        const imgs = (p?.imageUrls && p?.imageUrls.length) ? p.imageUrls : (p?.imageUrl ? [p.imageUrl] : []);
         const cover = imgs[0] || '';
         const more = imgs.length > 1 ? imgs.length - 1 : 0;
         return `
-        <div class="portfolio-item" data-portfolio="${p.id}" data-portfolio-uid="${id}">
+        <div class="portfolio-item" data-portfolio="${p?.id}" data-portfolio-uid="${id}">
           <div class="p-cover">
-            ${cover ? `<img src="${esc(cover)}" alt="${esc(p.title)}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">` : '<div style="height:180px;background:#181818;display:flex;align-items:center;justify-content:center;color:#666;border-radius:8px">Нет изображения</div>'}
+            ${cover ? `<img src="${esc(cover)}" alt="${esc(p?.title)}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">` : '<div style="height:180px;background:#181818;display:flex;align-items:center;justify-content:center;color:#666;border-radius:8px">Нет изображения</div>'}
             ${imgs.length > 1 ? `<span class="p-count">📷 ${imgs.length}</span>` : ''}
             ${more > 0 ? `<span class="p-add-more">+${more} ещё</span>` : ''}
           </div>
           <div class="p-info">
-            <div class="p-title">${esc(p.title)}</div>
-            ${p.projectUrl ? `<a href="${esc(p.projectUrl)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--green);margin:4px 0;display:inline-block">🔗 Открыть проект</a>` : ''}
-            <div class="p-desc">${esc(p.description||'')}</div>
-            ${own ? `<div class="p-actions"><button class="btn-outline btn-sm" data-delete-portfolio="${p.id}">Удалить</button></div>` : ''}
+            <div class="p-title">${esc(p?.title)}</div>
+            ${p?.projectUrl ? `<a href="${esc(p.projectUrl)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--green);margin:4px 0;display:inline-block">🔗 Открыть проект</a>` : ''}
+            <div class="p-desc">${esc(p?.description||'')}</div>
+            ${own ? `<div class="p-actions"><button class="btn-outline btn-sm" data-delete-portfolio="${p?.id}">Удалить</button></div>` : ''}
           </div>
         </div>`;
       }).join('')}` : `<div class="portfolio-empty">${own ? 'Вы ещё не добавили работы в портфолио' : 'Портфолио пока пусто'}</div>`}
@@ -755,11 +788,14 @@ export function viewProfile(id){
     <h2 style="margin-top:24px">Отзывы (${reviews.length})</h2>
     <div class="card">
       ${reviews.length ? reviews.map(r => {
-        const c = App.user(r.reviewerId);
-        const roleLabel = r.targetRole === 'client' ? ' (фрилансер)' : ' (заказчик)';
+        const c = App.user(r?.reviewerId);
+        if (r?.reviewerId && !c && !App.state._loadedProfileIds?.[r?.reviewerId]) {
+          App.ensureProfileById(r?.reviewerId);
+        }
+        const roleLabel = r?.targetRole === 'client' ? ' (фрилансер)' : ' (заказчик)';
         return `<div class="review">
-          <div class="top">${aviHTML(c)}<div><div class="name">${esc(c?c.name:'—')}${roleLabel}</div><div class="muted small">${fmtDateTime(r.createdAt)}</div></div><div class="spacer"></div><div class="stars">${stars(r.rating)}</div></div>
-          <div class="text">${esc(r.text)}</div>
+          <div class="top">${aviHTML(c)}<div><div class="name">${esc(c ? c?.name : 'Пользователь')}${roleLabel}</div><div class="muted small">${fmtDateTime(r?.createdAt)}</div></div><div class="spacer"></div><div class="stars">${stars(r?.rating)}</div></div>
+          <div class="text">${esc(r?.text)}</div>
         </div>`;
       }).join('') : `<div class="muted">Отзывов пока нет.</div>`}
     </div>
@@ -2582,41 +2618,54 @@ function myTaskCard(t){
   '</article>';
 }
 function serviceCard(s){
-  var f = App.user(s.freelancerId);
-  var m = f && f.id ? App.metrics(f.id) : { ratingAvg: 0, reviewsCount: 0 };
-  var bookmarked = App.me() ? App.isBookmarked('service', s.id) : false;
-  return '<a class="svc-card c-'+s.category+'" data-go="/service/'+s.id+'">'+
-    '<div class="svc-cover">'+esc(s.title.length>40?s.title.slice(0,40)+'…':s.title)+'</div>'+
+  if (!s) return '';
+  var f = App.user(s?.freelancerId);
+  if (s?.freelancerId && !f && !App.state._loadedProfileIds?.[s?.freelancerId]) {
+    App.ensureProfileById(s?.freelancerId);
+  }
+  var m = f && f?.id ? App.metrics(f?.id) : { ratingAvg: 0, reviewsCount: 0 };
+  var bookmarked = App.me() ? App.isBookmarked('service', s?.id) : false;
+  var titleStr = String(s?.title || 'Услуга без названия');
+  return '<a class="svc-card c-'+(s?.category || 'other')+'" data-go="/service/'+(s?.id || '')+'">'+
+    '<div class="svc-cover">'+esc(titleStr.length>40?titleStr.slice(0,40)+'…':titleStr)+'</div>'+
     '<div class="svc-body">'+
-      '<div class="svc-title">'+esc(s.title)+
-        '<button class="btn-bookmark-svc '+(bookmarked?'on':'')+'" data-bookmark="service|'+s.id+'" title="'+(bookmarked?'В избранном':'В избранное')+'">'+(bookmarked?'★':'☆')+'</button>'+
+      '<div class="svc-title">'+esc(titleStr)+
+        '<button class="btn-bookmark-svc '+(bookmarked?'on':'')+'" data-bookmark="service|'+(s?.id || '')+'" title="'+(bookmarked?'В избранном':'В избранное')+'">'+(bookmarked?'★':'☆')+'</button>'+
       '</div>'+
       '<div class="row" style="gap:8px">'+aviHTML(f)+
         '<div style="font-size:12px">'+
-          '<div style="font-weight:600;color:#1f2937">'+esc(f?f.name:'—')+'</div>'+
+          '<div style="font-weight:600;color:#1f2937">'+esc(f ? f?.name : 'Фрилансер')+'</div>'+
           '<div class="muted">★ '+(m.ratingAvg||'—')+' · '+m.reviewsCount+' '+reviewsWord(m.reviewsCount)+'</div>'+
         '</div>'+
       '</div>'+
       '<div class="svc-meta">'+
-        '<span class="chip">'+esc(catName(s.category))+'</span>'+
-        '<span class="price">'+fmtMoney(s.price)+'</span>'+
+        '<span class="chip">'+esc(catName(s?.category))+'</span>'+
+        '<span class="price">'+fmtMoney(s?.price)+'</span>'+
       '</div>'+
     '</div>'+
   '</a>';
 }
 function proposalCard(p){
-  var f = App.user(p.freelancerId);
+  if (!p) return '';
+  var f = App.user(p?.freelancerId);
+  if (p?.freelancerId && !f && !App.state._loadedProfileIds?.[p?.freelancerId]) {
+    App.ensureProfileById(p?.freelancerId);
+  }
   return '<div class="card flat" style="margin-bottom:10px"><div class="row" style="align-items:flex-start">'+
     aviHTML(f)+
-    '<div style="flex:1"><div class="between"><a href="/profile/'+(f?f.id:'')+'" data-link><b>'+esc(f?f.name:'—')+'</b></a><span class="muted small">'+fmtDateTime(p.createdAt)+'</span></div>'+
-    '<div style="margin-top:4px">'+esc(p.coverLetter||'')+'</div>'+
-    '<div class="row" style="gap:14px;margin-top:6px;color:#374151"><span><b>'+fmtMoney(p.amount)+'</b></span></div></div>'+
+    '<div style="flex:1"><div class="between"><a href="/profile/'+(f?.id || p?.freelancerId || '')+'" data-link><b>'+esc(f ? f?.name : 'Фрилансер')+'</b></a><span class="muted small">'+fmtDateTime(p?.createdAt)+'</span></div>'+
+    '<div style="margin-top:4px">'+esc(p?.coverLetter||p?.description||'')+'</div>'+
+    '<div class="row" style="gap:14px;margin-top:6px;color:#374151"><span><b>'+fmtMoney(p?.amount||p?.price)+'</b></span></div></div>'+
     '</div></div>';
 }
 function orderCard(o){
+  if (!o) return '';
   var me = App.me();
-  var isFree = me && me.id === o.freelancerId;
-  var other = App.user(isFree ? o.clientId : o.freelancerId);
+  var isFree = me && me?.id === o?.freelancerId;
+  var other = App.user(isFree ? o?.clientId : o?.freelancerId);
+  if ((isFree ? o?.clientId : o?.freelancerId) && !other && !App.state._loadedProfileIds?.[isFree ? o?.clientId : o?.freelancerId]) {
+    App.ensureProfileById(isFree ? o?.clientId : o?.freelancerId);
+  }
   var statusLabels = {
     created:'Ожидает оплаты', paid_escrow:'Оплачено (эскроу)',
     in_progress:'В работе', under_review:'На проверке',
@@ -3103,9 +3152,9 @@ export function openServiceForm(){
 export function openRespondForm(taskId){
   var t = App.task(taskId); if (!t) return;
   var me = App.me();
-  if (me && t.clientId === me.id){ toast('Вы не можете откликнуться на своё задание','error'); return; }
+  if (me && t?.clientId === me?.id){ toast('Вы не можете откликнуться на своё задание','error'); return; }
   openModal('<button class="close" data-close>&times;</button><h2>Откликнуться на задание</h2>'+
-    '<p class="sub">'+esc(t.title)+' · бюджет '+fmtMoney(t.budget)+'</p>'+
+    '<p class="sub">'+esc(t?.title)+' · бюджет '+fmtMoney(t?.budget)+'</p>'+
     '<form id="respForm"><div class="form-row"><label>Сопроводительное сообщение</label>'+
     '<textarea class="textarea" name="message" required minlength="10" placeholder="Расскажите о себе и опыте, предложите цену и срок..."></textarea><div class="err" data-err="message"></div></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit">Отправить отклик</button></form>');
@@ -3128,16 +3177,16 @@ export function openRespondForm(taskId){
 }
 export function openOrderForm(serviceId){
   var s = App.service(serviceId); if (!s) return;
-  if (App.me().id === s.userId){ toast('Нельзя заказать собственную услугу','error'); return; }
   var me = App.me();
+  if (me && (me.id === s?.freelancerId || me.id === s?.userId)){ toast('Нельзя заказать собственную услугу','error'); return; }
   var balance = me ? (me.balance || 0) : 0;
-  var enough = balance >= s.price;
+  var enough = balance >= (s?.price || 0);
   openModal('<button class="close" data-close>&times;</button><h2>Оформление заказа</h2>'+
-    '<p class="sub">'+esc(s.title)+' · '+fmtMoney(s.price)+'</p>'+
+    '<p class="sub">'+esc(s?.title)+' · '+fmtMoney(s?.price)+'</p>'+
     '<div style="background:var(--bg2);padding:14px;border-radius:8px;margin:12px 0;font-size:13px">'+
     '<p><strong>🛡️ Safe Deal</strong></p><p style="color:var(--gray)">Средства будут зарезервированы на платформе и переведутся исполнителю только после вашего подтверждения. При отмене — полный возврат.</p>'+
     '<hr style="margin:8px 0;border:none;border-top:1px solid var(--line)"><p>Ваш баланс: <b style="color:'+(enough?'var(--green)':'#ef4444')+'">'+fmtMoney(balance)+'</b>'+
-    (!enough ? '<br><span style="color:#ef4444">Недостаточно средств — пополните баланс на '+fmtMoney(s.price - balance)+'</span>' : '')+'</p></div>'+
+    (!enough ? '<br><span style="color:#ef4444">Недостаточно средств — пополните баланс на '+fmtMoney((s?.price || 0) - balance)+'</span>' : '')+'</p></div>'+
     '<form id="ordForm"><div class="form-row"><label>Комментарий к заказу (необязательно)</label><textarea class="textarea" name="message" placeholder="Что важно учесть исполнителю..."></textarea></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit" '+(enough?'':'disabled')+'>'+(enough?'Оплатить через Safe Deal':'Недостаточно средств')+'</button>'+
     (!enough ? '<button type="button" class="btn-outline btn-block" id="ordDepositBtn" style="margin-top:8px">Пополнить баланс</button>' : '')+'</form>');
@@ -3165,7 +3214,7 @@ export function openReviewForm(orderId, targetRole){
   var label = targetRole === 'freelancer' ? 'фрилансера' : 'заказчика';
   var chosen = 5;
   openModal('<button class="close" data-close>&times;</button><h2>Оставить отзыв на '+label+'</h2>'+
-    '<p class="sub">Заказ: '+esc(o.title)+'</p>'+
+    '<p class="sub">Заказ: '+esc(o?.title)+'</p>'+
     '<form id="revForm"><div class="form-row"><label>Оценка</label>'+
     '<div class="row" id="starPick" style="font-size:28px;color:var(--yellow);user-select:none;cursor:pointer">'+
     [1,2,3,4,5].map(function(n){ return '<span data-n="'+n+'">★</span>'; }).join('')+
@@ -3586,7 +3635,7 @@ export function bindAfterRender(route, param, params){
   if (route === 'services'){
     $('#btnNewService')?.addEventListener('click', function(){
       if (!requireAuth()) return;
-      if (App.me().role !== 'freelancer'){ toast('Услуги добавляют фрилансеры. Переключите роль в профиле.','error'); return; }
+      if (App.me()?.role !== 'freelancer'){ toast('Услуги добавляют фрилансеры. Переключите роль в профиле.','error'); return; }
       openServiceForm();
     });
     var svcFilterForm = $('#filterForm');

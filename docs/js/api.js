@@ -6,43 +6,43 @@ import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, sa
 
 /* ----- mappers ----- */
 export const fromProfile = p => p && ({
-  id:p.id, email:p.email||'', name:p.name||'', role:p.role||'client',
-  bio:p.bio||'', specialization:p.specialization||'',
-  avatar:p.avatar_url||'', cover_url:p.cover_url||'',
-  paymentDetails:p.payment_details||'',
-  rating:Number(p.rating||0), reviews_count:p.reviews_count||0,
-  orders_done:p.orders_done||0, orders_total:p.orders_total||0,
-  balance: Number(p.balance||0),
-  connectsRemaining: p.connects_remaining != null ? Number(p.connects_remaining) : 50,
-  isAdmin: !!p.is_admin,
-  banned: !!p.banned,
-  lastSeen: p.last_seen ? Date.parse(p.last_seen) : 0,
-  notifPrefs: p.notif_prefs || {order:true,proposal:true,message:true,review:true,system:true},
-  referredBy: p.referred_by || null,
-  hasPremium: !!p.has_premium,
-  createdAt: p.created_at ? Date.parse(p.created_at) : 0,
+  id:p?.id, email:p?.email||'', name:p?.name||'', role:p?.role||'client',
+  bio:p?.bio||'', specialization:p?.specialization||'',
+  avatar:p?.avatar_url||'', cover_url:p?.cover_url||'',
+  paymentDetails:p?.payment_details||'',
+  rating:Number(p?.rating||0), reviews_count:p?.reviews_count||0,
+  orders_done:p?.orders_done||0, orders_total:p?.orders_total||0,
+  balance: Number(p?.balance||0),
+  connectsRemaining: p?.connects_remaining != null ? Number(p?.connects_remaining) : 50,
+  isAdmin: !!p?.is_admin,
+  banned: !!p?.banned,
+  lastSeen: p?.last_seen ? Date.parse(p.last_seen) : 0,
+  notifPrefs: p?.notif_prefs || {order:true,proposal:true,message:true,review:true,system:true},
+  referredBy: p?.referred_by || null,
+  hasPremium: !!p?.has_premium,
+  createdAt: p?.created_at ? Date.parse(p.created_at) : 0,
 })
 export const fromJob = j => j && ({
-  id:j.id, title:j.title||'', description:j.description||'',
-  category:j.category||'', budget:Number(j.budget||0),
-  clientId:j.client_id, status:j.status||'open',
-  moderationStatus: j.moderation_status || 'approved',
-  createdAt: j.created_at ? Date.parse(j.created_at) : 0,
+  id:j?.id, title:j?.title||'', description:j?.description||'',
+  category:j?.category||'', budget:Number(j?.budget||0),
+  clientId:j?.client_id, status:j?.status||'open',
+  moderationStatus: j?.moderation_status || 'approved',
+  createdAt: j?.created_at ? Date.parse(j.created_at) : 0,
 })
 export const fromService = s => s && ({
-  id:s.id, title:s.title||'', description:s.description||'',
-  category:s.category||'', price:Number(s.price||0),
-  freelancerId:s.freelancer_id,
-  moderationStatus: s.moderation_status || 'approved',
-  createdAt: s.created_at ? Date.parse(s.created_at) : 0,
+  id:s?.id, title:s?.title||'', description:s?.description||'',
+  category:s?.category||'', price:Number(s?.price||0),
+  freelancerId:s?.freelancer_id,
+  moderationStatus: s?.moderation_status || 'approved',
+  createdAt: s?.created_at ? Date.parse(s.created_at) : 0,
 })
 export const fromApplication = a => a && ({
-  id:a.id, taskId:a.job_id, freelancerId:a.freelancer_id,
-  message:a.message||'', status:a.status||'pending',
-  createdAt: a.created_at ? Date.parse(a.created_at) : 0,
+  id:a?.id, taskId:a?.job_id, freelancerId:a?.freelancer_id,
+  message:a?.message||'', status:a?.status||'pending',
+  createdAt: a?.created_at ? Date.parse(a.created_at) : 0,
 })
 export const fromPortfolio = p => p && {
-  id: p.id, userId: p.user_id, title: p.title || '',
+  id: p?.id, userId: p?.user_id, title: p?.title || '',
   description: p.description || '',
   imageUrl: p.image_url || '',
   imageUrls: Array.isArray(p.image_urls) ? p.image_urls.filter(Boolean)
@@ -51,108 +51,109 @@ export const fromPortfolio = p => p && {
   createdAt: p.created_at ? Date.parse(p.created_at) : 0,
 }
 export const fromOrder = o => o && ({
-  id:o.id, serviceId:o.service_id, clientId:o.client_id, freelancerId:o.freelancer_id,
-  status:o.status||'created', price:Number(o.price||0), title:o.title||'',
-  paymentProof:o.payment_proof||'',
-  escrowAmount:Number(o.escrow_amount||0),
-  disputeReason:o.dispute_reason||'',
-  deliveredAt: o.delivered_at ? Date.parse(o.delivered_at) : 0,
-  autoCloseDays: o.auto_close_days != null ? Number(o.auto_close_days) : 3,
-  autoCloseAt: o.auto_close_at ? Date.parse(o.auto_close_at) : 0,
-  closedAt: o.closed_at ? Date.parse(o.closed_at) : 0,
-  disputeOpenedAt: o.dispute_opened_at ? Date.parse(o.dispute_opened_at) : 0,
-  createdAt: o.created_at ? Date.parse(o.created_at) : 0,
-  updatedAt: o.updated_at ? Date.parse(o.updated_at) : 0,
+  id:o?.id, serviceId:o?.service_id, clientId:o?.client_id, freelancerId:o?.freelancer_id,
+  status:o?.status||'created', price:Number(o?.price||0), title:o?.title||'',
+  paymentProof:o?.payment_proof||'',
+  escrowAmount:Number(o?.escrow_amount||0),
+  disputeReason:o?.dispute_reason||'',
+  deliveredAt: o?.delivered_at ? Date.parse(o.delivered_at) : 0,
+  autoCloseDays: o?.auto_close_days != null ? Number(o?.auto_close_days) : 3,
+  autoCloseAt: o?.auto_close_at ? Date.parse(o.auto_close_at) : 0,
+  closedAt: o?.closed_at ? Date.parse(o.closed_at) : 0,
+  disputeOpenedAt: o?.dispute_opened_at ? Date.parse(o.dispute_opened_at) : 0,
+  createdAt: o?.created_at ? Date.parse(o.created_at) : 0,
+  updatedAt: o?.updated_at ? Date.parse(o.updated_at) : 0,
 })
 export const fromChat = c => c && ({
-  id:c.id,
-  participants:[c.client_id, c.freelancer_id],
-  clientId:c.client_id, freelancerId:c.freelancer_id,
-  taskId:c.job_id, orderId:c.order_id,
-  lastText:c.last_text||'',
-  lastAt: c.last_at ? Date.parse(c.last_at) : (c.created_at ? Date.parse(c.created_at) : 0),
-  createdAt: c.created_at ? Date.parse(c.created_at) : 0,
+  id:c?.id,
+  participants:[c?.client_id, c?.freelancer_id],
+  clientId:c?.client_id, freelancerId:c?.freelancer_id,
+  taskId:c?.job_id, orderId:c?.order_id,
+  lastText:c?.last_text||'',
+  lastAt: c?.last_at ? Date.parse(c.last_at) : (c?.created_at ? Date.parse(c.created_at) : 0),
+  createdAt: c?.created_at ? Date.parse(c.created_at) : 0,
 })
 export const fromMessage = m => m && ({
-  id:m.id, chatId:m.chat_id, senderId:m.sender_id, text:m.text||'',
-  imageUrl:m.image_url||'', fileName:m.file_name||'', fileType:m.file_type||'',
-  clientId:m.client_id||'',
-  read: !!m.read,
-  deliveredAt: m.delivered_at ? Date.parse(m.delivered_at) : null,
-  readAt: m.read_at ? Date.parse(m.read_at) : null,
-  createdAt: m.created_at ? Date.parse(m.created_at) : Date.now(),
+  id:m?.id, chatId:m?.chat_id, senderId:m?.sender_id, text:m?.text||'',
+  imageUrl:m?.image_url||'', fileName:m?.file_name||'', fileType:m?.file_type||'',
+  clientId:m?.client_id||'',
+  read: !!m?.read,
+  deliveredAt: m?.delivered_at ? Date.parse(m.delivered_at) : null,
+  readAt: m?.read_at ? Date.parse(m.read_at) : null,
+  createdAt: m?.created_at ? Date.parse(m.created_at) : Date.now(),
 })
 export const fromReview = r => r && ({
-  id:r.id, orderId:r.order_id, serviceId:r.service_id,
-  reviewerId:r.reviewer_id, targetId:r.freelancer_id,
-  targetRole:r.target_role || 'freelancer',
-  rating:Number(r.stars||0), text:r.text||'',
-  createdAt: r.created_at ? Date.parse(r.created_at) : 0,
+  id:r?.id, orderId:r?.order_id, serviceId:r?.service_id,
+  reviewerId:r?.reviewer_id, targetId:r?.freelancer_id,
+  targetRole:r?.target_role || 'freelancer',
+  rating:Number(r?.stars||0), text:r?.text||'',
+  createdAt: r?.created_at ? Date.parse(r.created_at) : 0,
 })
 export const fromProposal = p => p && ({
-  id:p.id, projectId:p.task_id, freelancerId:p.freelancer_id,
-  title:p.title||'', description:p.description||'',
-  price:Number(p.price||0), deadline:p.deadline||'',
-  videoUrl:p.video_url||'', status:p.status||'pending',
-  createdAt: p.created_at ? Date.parse(p.created_at) : 0,
+  id:p?.id, projectId:p?.task_id, freelancerId:p?.freelancer_id,
+  title:p?.title||'', description:p?.description||'',
+  price:Number(p?.price||0), deadline:p?.deadline||'',
+  videoUrl:p?.video_url||'', status:p?.status||'pending',
+  createdAt: p?.created_at ? Date.parse(p.created_at) : 0,
 })
 export const fromNotification = n => n && ({
-  id:n.id, userId:n.user_id, type:n.type||'system', title:n.title||'',
-  body:n.body||'', data:(()=>{try{return typeof n.data==='string'?JSON.parse(n.data):n.data}catch{return n.data}})()||null, link:n.link||'',
-  read: !!n.is_read,
-  createdAt: n.created_at ? Date.parse(n.created_at) : Date.now(),
+  id:n?.id, userId:n?.user_id, type:n?.type||'system', title:n?.title||'',
+  body:n?.body||'', data:(()=>{try{return typeof n?.data==='string'?JSON.parse(n.data):n?.data}catch{return n?.data}})()||null, link:n?.link||'',
+  read: !!n?.is_read,
+  createdAt: n?.created_at ? Date.parse(n.created_at) : Date.now(),
 })
 export const fromBookmark = b => b && ({
-  id: b.id,
-  userId: b.user_id,
-  targetType: b.target_type,
-  targetId: b.target_id,
-  createdAt: b.created_at ? Date.parse(b.created_at) : 0,
+  id: b?.id,
+  userId: b?.user_id,
+  targetType: b?.target_type,
+  targetId: b?.target_id,
+  createdAt: b?.created_at ? Date.parse(b.created_at) : 0,
 })
 export const fromTavernProject = p => p && ({
-  id:p.id, title:p.title||'', description:p.description||'',
-  budget:Number(p.budget||0), category:p.category||'',
-  clientId:p.client_id, status:p.status||'open',
-  proposalCount:Number(p.proposal_count||0),
-  createdAt: p.created_at ? Date.parse(p.created_at) : 0,
-  closedAt: p.closed_at ? Date.parse(p.closed_at) : 0,
+  id:p?.id, title:p?.title||'', description:p?.description||'',
+  budget:Number(p?.budget||0), category:p?.category||'',
+  clientId:p?.client_id, status:p?.status||'open',
+  proposalCount:Number(p?.proposal_count||0),
+  createdAt: p?.created_at ? Date.parse(p.created_at) : 0,
+  closedAt: p?.closed_at ? Date.parse(p.closed_at) : 0,
 })
 export const fromTavernProposal = p => p && ({
-  id:p.id, projectId:p.project_id, freelancerId:p.freelancer_id,
-  coverLetter:p.cover_letter||'', price:Number(p.price||0),
-  status:p.status||'pending',
-  createdAt: p.created_at ? Date.parse(p.created_at) : 0,
+  id:p?.id, projectId:p?.project_id, freelancerId:p?.freelancer_id,
+  coverLetter:p?.cover_letter||'', price:Number(p?.price||0),
+  status:p?.status||'pending',
+  createdAt: p?.created_at ? Date.parse(p.created_at) : 0,
 })
 export const fromWithdrawal = w => w && ({
-  id:w.id, userId:w.user_id, amount:w.amount,
-  walletAddress:w.wallet_address||'', status:w.status||'pending',
-  createdAt: w.created_at ? Date.parse(w.created_at) : 0,
+  id:w?.id, userId:w?.user_id, amount:w?.amount,
+  walletAddress:w?.wallet_address||'', status:w?.status||'pending',
+  createdAt: w?.created_at ? Date.parse(w.created_at) : 0,
 })
 export const fromComplaint = c => c && ({
-  id:c.id, complainantId:c.complainant_id, targetType:c.target_type,
-  targetId:c.target_id, reason:c.reason, status:c.status||'pending',
-  createdAt: c.created_at ? Date.parse(c.created_at) : 0,
+  id:c?.id, complainantId:c?.complainant_id, targetType:c?.target_type,
+  targetId:c?.target_id, reason:c?.reason, status:c?.status||'pending',
+  createdAt: c?.created_at ? Date.parse(c.created_at) : 0,
 })
 export const fromDeposit = d => d && ({
-  id:d.id, userId:d.user_id, amount:Number(d.amount||0),
-  status:d.status||'pending', txId:d.tx_id||'',
-  createdAt: d.created_at ? Date.parse(d.created_at) : 0,
-  updatedAt: d.updated_at ? Date.parse(d.updated_at) : 0,
+  id:d?.id, userId:d?.user_id, amount:Number(d?.amount||0),
+  status:d?.status||'pending', txId:d?.tx_id||'',
+  createdAt: d?.created_at ? Date.parse(d.created_at) : 0,
+  updatedAt: d?.updated_at ? Date.parse(d.updated_at) : 0,
 })
 export const fromDispute = d => d && ({
-  id:d.id, orderId:d.order_id, openedBy:d.opened_by,
-  reason:d.reason||'', adminDecision:d.admin_decision||'',
-  clientShare:Number(d.client_share||0),
-  freelancerShare:Number(d.freelancer_share||0),
-  status:d.status||'open',
-  createdAt: d.created_at ? Date.parse(d.created_at) : 0,
-  resolvedAt: d.resolved_at ? Date.parse(d.resolved_at) : 0,
+  id:d?.id, orderId:d?.order_id, openedBy:d?.opened_by,
+  reason:d?.reason||'', adminDecision:d?.admin_decision||'',
+  clientShare:Number(d?.client_share||0),
+  freelancerShare:Number(d?.freelancer_share||0),
+  status:d?.status||'open',
+  createdAt: d?.created_at ? Date.parse(d.created_at) : 0,
+  resolvedAt: d?.resolved_at ? Date.parse(d.resolved_at) : 0,
 })
 export function upsertById(arr, item){
-  const i = arr.findIndex(x => x.id === item.id)
+  if (!Array.isArray(arr) || !item || !item.id) return
+  const i = arr.findIndex(x => x && x?.id === item?.id)
   if (i >= 0) arr[i] = item; else arr.unshift(item)
 }
-export const removeById = (arr, id) => arr.filter(x => x.id !== id)
+export const removeById = (arr, id) => Array.isArray(arr) ? arr.filter(x => x && x?.id !== id) : []
 
 export async function ensureBucket(name){
   // Бакеты (avatars/covers/portfolio/portfolio_videos) создаются один раз через
@@ -578,7 +579,7 @@ export const App = {
   async ensureProfile(){
     const uid = this.state.session
     if (!uid) return null
-    const existing = this.state.users.find(u => u.id === uid)
+    const existing = this.state.users.find(u => u && u?.id === uid)
     const { data, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle()
     if (!error && data) {
       const p = fromProfile(data)
@@ -616,8 +617,24 @@ export const App = {
     const gen = this._gen
     const me = this.me()
     const safeQuery = async (label, promise) => {
-      try { return await promise }
-      catch(e) { console.warn(`fetchAll: "${label}" query failed:`, e); return { data: [] } }
+      try {
+        const res = await promise
+        if (res && res.error) {
+          console.warn(`fetchAll: "${label}" query returned error:`, res.error.message || res.error)
+          if (typeof toast === 'function' && (label === 'services' || label === 'profiles')) {
+            toast(`Не удалось загрузить ${label === 'services' ? 'услуги' : 'профили'}: ` + (res.error.message || 'ошибка сервера'), 'error')
+          }
+          return { data: [], error: res.error }
+        }
+        return res || { data: [] }
+      }
+      catch(e) {
+        console.warn(`fetchAll: "${label}" query failed:`, e)
+        if (typeof toast === 'function' && (label === 'services' || label === 'profiles')) {
+          toast(`Ошибка при запросе ${label === 'services' ? 'услуг' : 'профилей'}: ` + (e?.message || String(e)), 'error')
+        }
+        return { data: [], error: e }
+      }
     }
     const notifPromise = (me && sessionId)
       ? sb.from('notifications').select('id,user_id,type,title,body,data,link,is_read,created_at').eq('user_id', sessionId).order('created_at', { ascending: false }).limit(50)
@@ -826,11 +843,112 @@ export const App = {
   },
 
   /* ----- accessors ----- */
-  user(id){ return this.state.users.find(u => u.id === id) || null },
-  task(id){ return this.state.tasks.find(t => t && t.id === id) || null },
-  service(id){ return this.state.services.find(s => s && s.id === id) || null },
-  order(id){ return this.state.orders.find(o => o && o.id === id) || null },
-  chat(id){ return this.state.chats.find(c => c && c.id === id) || null },
+  user(id){ return this.state.users.find(u => u && u?.id === id) || null },
+  task(id){ return this.state.tasks.find(t => t && t?.id === id) || null },
+  service(id){ return this.state.services.find(s => s && s?.id === id) || null },
+  order(id){ return this.state.orders.find(o => o && o?.id === id) || null },
+  chat(id){ return this.state.chats.find(c => c && c?.id === id) || null },
+
+  async ensureProfileById(userId){
+    if (!userId || typeof userId !== 'string') return null
+    if (this.user(userId)) return this.user(userId)
+    this.state._loadedProfileIds = this.state._loadedProfileIds || {}
+    if (this.state._loadedProfileIds[userId] === 'loading' || this.state._loadedProfileIds[userId] === 'not_found') return null
+    this.state._loadedProfileIds[userId] = 'loading'
+    try {
+      if (typeof sb === 'undefined' || !sb?.from) return null
+      const { data, error } = await sb.from('public_profiles').select('id,name,role,avatar_url,cover_url,rating,reviews_count,orders_done,orders_total,specialization,last_seen,activity_status,banned').eq('id', userId).single()
+      if (error || !data) {
+        console.warn(`ensureProfileById(${userId}): profile not found or error:`, error?.message || error)
+        this.state._loadedProfileIds[userId] = 'not_found'
+        if (typeof window.scheduleRender === 'function') window.scheduleRender()
+        else if (typeof window.render === 'function') window.render()
+        return null
+      }
+      const prof = fromProfile(data)
+      upsertById(this.state.users, prof)
+      this.state._loadedProfileIds[userId] = true
+      if (typeof window.scheduleRender === 'function') window.scheduleRender()
+      else if (typeof window.render === 'function') window.render()
+      return prof
+    } catch(e) {
+      console.error(`ensureProfileById(${userId}) error:`, e)
+      this.state._loadedProfileIds[userId] = 'error'
+      return null
+    }
+  },
+
+  async ensureServiceAndProfile(id){
+    if (!id || typeof id !== 'string') return null
+    if (this.state._serviceNotFound?.[id]) return null
+    if (this.state.loadingService === id) return null
+    this.state.loadingService = id
+    this.state._serviceNotFound = this.state._serviceNotFound || {}
+    this.state._loadedServiceIds = this.state._loadedServiceIds || {}
+    try {
+      if (typeof sb === 'undefined' || !sb?.from) throw new Error('Supabase client not initialized')
+      const { data, error } = await sb.from('services').select('*').eq('id', id).single()
+      if (error || !data) {
+        console.warn(`ensureServiceAndProfile(${id}): service not found or error:`, error?.message || error)
+        this.state._serviceNotFound[id] = true
+        this.state.loadingService = null
+        if (typeof window.scheduleRender === 'function') window.scheduleRender()
+        else if (typeof window.render === 'function') window.render()
+        return null
+      }
+      const svc = fromService(data)
+      upsertById(this.state.services, svc)
+      this.state._loadedServiceIds[id] = true
+      if (svc?.freelancerId) {
+        await this.ensureProfileById(svc.freelancerId)
+      }
+    } catch(e) {
+      console.error(`ensureServiceAndProfile(${id}) error:`, e)
+      this.state._serviceNotFound[id] = true
+    } finally {
+      if (this.state.loadingService === id) {
+        this.state.loadingService = null
+      }
+      if (typeof window.scheduleRender === 'function') window.scheduleRender()
+      else if (typeof window.render === 'function') window.render()
+    }
+  },
+
+  async ensureTaskAndClient(id){
+    if (!id || typeof id !== 'string') return null
+    if (this.state._taskNotFound?.[id]) return null
+    if (this.state.loadingTask === id) return null
+    this.state.loadingTask = id
+    this.state._taskNotFound = this.state._taskNotFound || {}
+    this.state._loadedTaskIds = this.state._loadedTaskIds || {}
+    try {
+      if (typeof sb === 'undefined' || !sb?.from) throw new Error('Supabase client not initialized')
+      const { data, error } = await sb.from('jobs').select('*').eq('id', id).single()
+      if (error || !data) {
+        console.warn(`ensureTaskAndClient(${id}): task not found or error:`, error?.message || error)
+        this.state._taskNotFound[id] = true
+        this.state.loadingTask = null
+        if (typeof window.scheduleRender === 'function') window.scheduleRender()
+        else if (typeof window.render === 'function') window.render()
+        return null
+      }
+      const t = fromJob(data)
+      upsertById(this.state.tasks, t)
+      this.state._loadedTaskIds[id] = true
+      if (t?.clientId) {
+        await this.ensureProfileById(t.clientId)
+      }
+    } catch(e) {
+      console.error(`ensureTaskAndClient(${id}) error:`, e)
+      this.state._taskNotFound[id] = true
+    } finally {
+      if (this.state.loadingTask === id) {
+        this.state.loadingTask = null
+      }
+      if (typeof window.scheduleRender === 'function') window.scheduleRender()
+      else if (typeof window.render === 'function') window.render()
+    }
+  },
 
   /* ----- mutations ----- */
   async createTask({ title, description, category, budget }){

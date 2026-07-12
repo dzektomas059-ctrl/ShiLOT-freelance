@@ -24,13 +24,20 @@ export function rateLimit(key, max=5, windowMs=60000){
   return true
 }
 export const fmtDate = ts => {
-  const d = new Date(ts), today = new Date()
-  const sameDay = d.toDateString() === today.toDateString()
-  if (sameDay) return d.toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'})
-  return d.toLocaleDateString('ru-RU', {day:'numeric',month:'long'})
+  if (!ts) return ''
+  try {
+    const d = new Date(ts), today = new Date()
+    const sameDay = d.toDateString() === today.toDateString()
+    if (sameDay) return d.toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'})
+    return d.toLocaleDateString('ru-RU', {day:'numeric',month:'long'})
+  } catch(_) { return '' }
 }
-export const fmtDateTime = ts => new Date(ts).toLocaleString('ru-RU', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
-export const initials = name => (name||'?').trim().split(/\s+/).map(p => p[0]).slice(0,2).join('').toUpperCase()
+export const fmtDateTime = ts => {
+  if (!ts) return ''
+  try { return new Date(ts).toLocaleString('ru-RU', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) }
+  catch(_) { return '' }
+}
+export const initials = name => String(name||'?').trim().split(/\s+/).map(p => (p && p[0]) ? p[0] : '').slice(0,2).join('').toUpperCase() || '?'
 export const plural = (n, forms) => {
   n = Math.abs(n) % 100; const n1 = n % 10
   if (n > 10 && n < 20) return forms[2]
@@ -167,7 +174,7 @@ export function toast(msg, kind=''){
 export const CATS = [
   { id: 'design',   name: 'Дизайн и Арт' },{ id: 'dev',      name: 'Код и Скрипты' },{ id: 'gaming',  name: 'Гейминг и Dota 2' },{ id: 'text',     name: 'Тексты и Локализация' },{ id: 'traffic', name: 'Продвижение и Трафик' },{ id: 'av',       name: 'Саунд и Видеомонтаж' },{ id: 'ai',       name: 'ИИ и Нейросети' },{ id: 'boost',  name: 'Буст и Услуги' },
 ]
-export const catName = id => (CATS.find(c => c.id === id) || {}).name || 'Другое'
+export const catName = id => (CATS.find(c => c && c?.id === id) || {}).name || 'Другое'
 export const CATEGORY_MAPPER = {
   "Разработка":"Код и Скрипты","Разработка и IT":"Код и Скрипты","Дизайн":"Дизайн и Арт","Тексты и переводы":"Тексты и Локализация","SEO и трафик":"Продвижение и Трафик","Соцсети и маркетинг":"Продвижение и Трафик","Аудио, видео, съёмка":"Саунд и Видеомонтаж","Бизнес и жизнь":"Буст и Услуги","Гейминг и Dota 2":"Гейминг и Dota 2"
 }

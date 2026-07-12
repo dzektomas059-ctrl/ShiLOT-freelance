@@ -112,7 +112,7 @@ function autoMarkNotificationsRead(){
   const me = App.me(); if (!me) return
   if (App.state.notifUnread === 0) return
   if (_markAllReadTimer) clearTimeout(_markAllReadTimer)
-  _markAllReadIds = App.state.notifications.filter(n => n.userId === me.id && !n.read).map(n => n.id)
+  _markAllReadIds = App.state.notifications.filter(n => n && n?.userId === me?.id && !n.read).map(n => n?.id)
   if (!_markAllReadIds.length) return
   App.state.notifUnread = 0
   for (const n of App.state.notifications) n.read = true
@@ -304,10 +304,10 @@ function switchMeTab(tab){
   $$('.tab').forEach(function(t){ t.classList.toggle('active', t.dataset.tab === tab) })
   var ct = $('#tabContent')
   if (!ct) return
-  var myOrders = App.state.orders.filter(function(o){ return o.clientId === me.id || o.freelancerId === me.id })
-  var myServices = App.state.services.filter(function(s){ return s.freelancerId === me.id })
-  var myTasks = App.state.tasks.filter(function(t){ return t.clientId === me.id })
-  var myResponses = App.state.responses.filter(function(r){ return r.freelancerId === me.id })
+  var myOrders = App.state.orders.filter(function(o){ return o && (o?.clientId === me?.id || o?.freelancerId === me?.id) })
+  var myServices = App.state.services.filter(function(s){ return s && s?.freelancerId === me?.id })
+  var myTasks = App.state.tasks.filter(function(t){ return t && t?.clientId === me?.id })
+  var myResponses = App.state.responses.filter(function(r){ return r && r?.freelancerId === me?.id })
   var html = ''
   if (tab === 'orders')       html = meOrders(myOrders, me)
   else if (tab === 'services')  html = meServices(myServices, me)
