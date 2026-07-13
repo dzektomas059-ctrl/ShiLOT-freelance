@@ -2448,7 +2448,7 @@ var _spaBase = (function(){
     var b = sessionStorage.getItem('spaBase')
     if (b !== null) { sessionStorage.removeItem('spaBase'); return b }
   } catch(_){}
-  return location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'')
+  return location.pathname.includes('/minilit-freelance') ? '/minilit-freelance' : '';
 })()
 function restoreSPAPath(){
   var saved = sessionStorage.getItem('redirect')
