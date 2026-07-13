@@ -57,10 +57,21 @@ const ChatController = {
   _bindForm(signal) {
     const form = document.getElementById('chatForm')
     if (!form) return
-    form.addEventListener('submit', function (e) {
-      e.preventDefault(); e.stopPropagation()
-      ChatController._onSubmit(e)
-    }, { signal })
+
+    const sendBtn = document.getElementById('sendBtn')
+    if (sendBtn) {
+      sendBtn.addEventListener('click', function () { ChatController._onSubmit() }, { signal })
+    }
+
+    const textInput = document.getElementById('chatText')
+    if (textInput) {
+      textInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault()
+          ChatController._onSubmit()
+        }
+      }, { signal })
+    }
 
     const attachBtn = document.getElementById('chatAttachBtn')
     if (attachBtn) {
@@ -198,9 +209,7 @@ const ChatController = {
     }, { signal })
   },
 
-  _onSubmit(e) {
-    if (e && e.preventDefault) e.preventDefault()
-    if (e && e.stopPropagation) e.stopPropagation()
+  _onSubmit() {
     if (ChatStore.pendingSend) return
     ChatStore.pendingSend = true
 
