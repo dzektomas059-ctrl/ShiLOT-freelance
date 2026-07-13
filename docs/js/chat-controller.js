@@ -1,6 +1,6 @@
 import { App, toggleVoiceRecord, compressAndConvertImage, incrementQuestProgress } from './api.js'
 import { fmtDate, toast } from './utils.js'
-import { renderChatMessages } from './ui.js'
+import { renderChatMessages, renderChatMessagesBody } from './ui.js'
 
 const ChatStore = {
   chatId: null,
@@ -25,6 +25,7 @@ const ChatController = {
     ChatStore.chatId = chatId
     ChatStore.pendingFile = null
     ChatStore.pendingSend = false
+    ChatStore._lastMsgCount = 0
 
     if (window.App && window.App.rt) window.App.rt.mountChat(chatId)
     this._ac = new AbortController()
@@ -245,8 +246,15 @@ const ChatController = {
       }
     }
 
+    var tempId = 'tmp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)
+    var tempMsg = { id: tempId, chatId: ChatStore.chatId, senderId: me.id, text: sendText, imageUrl: file ? file.dataUrl : null, fileName: file ? file.name : null, fileType: file ? file.type : null, createdAt: Date.now(), _pending: true }
+    App.state.messages.push(tempMsg)
+    ChatController.updateMessages()
+    ChatController._scrollToBottom('auto')
+
     App.sendMessage(ChatStore.chatId, me.id, sendText, file ? file.dataUrl : null, file ? file.name : null, file ? file.type : null)
       .then(function (msg) {
+        App.state.messages = App.state.messages.filter(function (m) { return m.id !== tempId })
         if (msg === false) return
         if (!msg) {
           toast('\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u043d\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e (\u043e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430)', 'error')
@@ -263,6 +271,8 @@ const ChatController = {
         ChatController._updateChatPreview(text || file.name || '')
       })
       .catch(function (err) {
+        App.state.messages = App.state.messages.filter(function (m) { return m.id !== tempId })
+        ChatController.updateMessages()
         console.error(err)
         toast('\u041E\u0448\u0438\u0431\u043A\u0430 \u043F\u0440\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F', 'error')
       })
@@ -339,10 +349,21 @@ const ChatController = {
   updateMessages() {
     const body = document.getElementById('chatBody')
     if (!body || !ChatStore.chatId) return
+    const msgs = App.messagesIn(ChatStore.chatId)
+    const me = App.me()
+    if (!me) { body.innerHTML = renderChatMessages(ChatStore.chatId); return }
     const scrollTop = body.scrollTop
     const dist = body.scrollHeight - scrollTop - body.clientHeight
     const wasNearBottom = dist <= 80
-    body.innerHTML = renderChatMessages(ChatStore.chatId)
+    var prevCount = ChatStore._lastMsgCount || 0
+    ChatStore._lastMsgCount = msgs.length
+    if (prevCount > 0 && msgs.length > prevCount && body.children.length > 0) {
+      var newMsgs = msgs.slice(prevCount)
+      var html = renderChatMessagesBody(newMsgs, me)
+      if (html) body.insertAdjacentHTML('beforeend', html)
+    } else {
+      body.innerHTML = renderChatMessages(ChatStore.chatId)
+    }
     if (wasNearBottom) {
       ChatController._scrollToBottom('auto')
     } else {

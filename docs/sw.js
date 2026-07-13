@@ -4,22 +4,22 @@
  *      cache-first для картинок/шрифтов/иконок.
  * Также добавлены новые модули chat-controller.js и realtime.js в PRECACHE.
  */
-var CACHE = 'minilit-v4'
+var CACHE = 'minilit-v5'
 var PRECACHE = [
   './',
   './index.html',
-  './js/app.js',
-  './js/ui.js',
-  './js/auth.js',
-  './js/config.js',
-  './js/utils.js',
-  './js/api.js',
-  './js/chat-controller.js',
-  './js/realtime.js',
   './icons/favicon.ico',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './manifest.json'
+  './manifest.json',
+  './js/api.js',
+  './js/app.js',
+  './js/auth.js',
+  './js/chat-controller.js',
+  './js/config.js',
+  './js/realtime.js',
+  './js/ui.js',
+  './js/utils.js',
 ]
 
 self.addEventListener('install', function(e) {

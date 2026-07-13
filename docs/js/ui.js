@@ -2304,12 +2304,13 @@ export function viewMessages(activeChatId){
   </div>`;
 }
 
-function renderChatMessagesBody(msgs, me){
+export function renderChatMessagesBody(msgs, me){
   return msgs.map(m => {
     const isMine = m.senderId === me.id;
     let statusHtml = '';
     if (isMine){
-      if (m.readAt) statusHtml = '<span class="msg-status"><span class="check read">\u2713\u2713</span></span>';
+      if (m._pending) statusHtml = '<span class="msg-status"><span class="check">\u23F3</span></span>';
+      else if (m.readAt) statusHtml = '<span class="msg-status"><span class="check read">\u2713\u2713</span></span>';
       else if (m.deliveredAt) statusHtml = '<span class="msg-status"><span class="check done">\u2713\u2713</span></span>';
       else statusHtml = '<span class="msg-status"><span class="check">\u2713</span></span>';
     }
