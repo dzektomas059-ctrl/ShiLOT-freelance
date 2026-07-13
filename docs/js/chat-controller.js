@@ -59,6 +59,7 @@ const ChatController = {
     if (this._scrollRaf) { cancelAnimationFrame(this._scrollRaf); this._scrollRaf = null }
     if (this._ro) { this._ro.disconnect(); this._ro = null }
     if (this._newMsgTimer) { clearTimeout(this._newMsgTimer); this._newMsgTimer = null }
+    if (ChatStore._typingTimeout) { clearTimeout(ChatStore._typingTimeout); ChatStore._typingTimeout = null }
     ChatStore.chatId = null
     ChatStore.pendingSend = false
     ChatStore.pendingFile = null
@@ -178,6 +179,12 @@ const ChatController = {
         setTimeout(function () { if (ChatController._shouldAutoScroll()) ChatController._scrollToBottom('auto') }, 300)
       }, { signal })
       if (!document.activeElement?.closest('.chat-form')) input.focus()
+      var _typingTimer = null
+      input.addEventListener('keydown', function () {
+        if (_typingTimer) return
+        _typingTimer = setTimeout(function () { _typingTimer = null }, 2000)
+        if (window.App && window.App.rt) window.App.rt.sendTyping()
+      }, { signal })
     }
   },
 
@@ -211,6 +218,16 @@ const ChatController = {
 
     window.addEventListener('chat:fetch', function (e) {
       if (String(e.detail?.chatId) === String(ChatStore.chatId)) ChatController.updateMessages()
+    }, { signal })
+
+    window.addEventListener('chat:typing', function (e) {
+      var userId = e.detail?.userId
+      if (!userId || String(userId) === String(App.me()?.id)) return
+      var el = document.getElementById('typingIndicator')
+      if (!el) return
+      el.style.display = 'block'
+      clearTimeout(ChatStore._typingTimeout)
+      ChatStore._typingTimeout = setTimeout(function () { if (el) el.style.display = 'none' }, 2500)
     }, { signal })
   },
 

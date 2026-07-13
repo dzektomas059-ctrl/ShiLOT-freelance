@@ -2271,7 +2271,8 @@ export function viewMessages(activeChatId){
           ${aviHTML(other)}
           <div>
             <div class="name">${esc(other?other.name:'—')}</div>
-            <div class="muted small">${esc(other?.specialization || (other?.role==='client'?'Заказчик':'Фрилансер'))}</div>
+            <div class="muted small">${other ? (App.isOnline(other) ? '<span class="online-dot"></span> Онлайн' : 'Был(а) ' + fmtDate(other.lastSeen)) : ''}</div>
+            <div class="typing-indicator" id="typingIndicator" style="display:none;font-size:12px;color:var(--green)">\uD83D\uDCDD \u043F\u0435\u0447\u0430\u0442\u0430\u0435\u0442...</div>
           </div>
           <div class="spacer"></div>
           ${other ? `<a class="btn-outline btn-sm" href="/profile/${other.id}" data-link>Профиль</a>` : ''}
