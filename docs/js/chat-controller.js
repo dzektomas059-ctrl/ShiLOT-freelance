@@ -41,6 +41,15 @@ const ChatController = {
     this._bindBody(signal)
     this._bindInputFocus(signal)
     this._bindGlobalEvents(signal)
+
+    try {
+      const draft = sessionStorage.getItem('draft:' + chatId)
+      if (draft) {
+        const el = document.getElementById('chatText')
+        if (el) { el.value = draft; el.focus() }
+        sessionStorage.removeItem('draft:' + chatId)
+      }
+    } catch (_) {}
   },
 
   unmount() {
@@ -49,7 +58,6 @@ const ChatController = {
     if (this._scrollRaf) { cancelAnimationFrame(this._scrollRaf); this._scrollRaf = null }
     if (this._ro) { this._ro.disconnect(); this._ro = null }
     if (this._newMsgTimer) { clearTimeout(this._newMsgTimer); this._newMsgTimer = null }
-    document.removeEventListener('click', ChatController._onDocChatClick)
     ChatStore.chatId = null
     ChatStore.pendingSend = false
     ChatStore.pendingFile = null
@@ -136,19 +144,18 @@ const ChatController = {
         window.navigate('/messages?chat=' + item.dataset.chat)
       }
     }, { signal })
-    document.addEventListener('click', ChatController._onDocChatClick)
-  },
-  _onDocChatClick(e) {
-    const item = e.target.closest('.chat-item')
-    if (!item || !item.dataset.chat) return
-    if (String(item.dataset.chat) === String(ChatStore.chatId)) return
-    window.navigate('/messages?chat=' + item.dataset.chat)
   },
 
   _bindBack(signal) {
     const btn = document.getElementById('chatBackBtn')
     if (btn) {
-      btn.addEventListener('click', function () { window.navigate('/messages') }, { signal })
+      btn.addEventListener('click', function () {
+        try {
+          const input = document.getElementById('chatText')
+          if (input && input.value) sessionStorage.setItem('draft:' + ChatStore.chatId, input.value)
+        } catch (_) {}
+        window.navigate('/messages')
+      }, { signal })
     }
   },
 
@@ -180,6 +187,7 @@ const ChatController = {
       const me = App.me()
       if (m.senderId === me?.id) {
         ChatController._updateChatPreview(m.text)
+        ChatController.updateMessages()
       } else {
         ChatController.updateMessages()
       }
@@ -211,22 +219,22 @@ const ChatController = {
     if (ChatStore.pendingSend) return
     ChatStore.pendingSend = true
 
+    const sendBtn = document.getElementById('sendBtn')
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '\u23F3' }
+
     const input = document.getElementById('chatText')
     const text = input ? input.value.trim() : ''
     const file = ChatStore.pendingFile
     const fileInput = document.getElementById('chatFileInput')
 
-    if (!text && !file) { ChatStore.pendingSend = false; return }
+    if (!text && !file) { ChatStore.pendingSend = false; if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C' } return }
     const me = App.me()
-    if (!me) { ChatStore.pendingSend = false; return }
+    if (!me) { ChatStore.pendingSend = false; if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C' } return }
     if (!ChatStore.chatId) {
       const chats = App.chatsFor(me.id)
       if (chats && chats.length) ChatStore.chatId = chats[0].id
-      if (!ChatStore.chatId) { ChatStore.pendingSend = false; return }
+      if (!ChatStore.chatId) { ChatStore.pendingSend = false; if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C' } return }
     }
-
-    const sendBtn = document.getElementById('sendBtn')
-    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '\u23F3' }
 
     let sendText = text
     if (file) {
@@ -251,7 +259,7 @@ const ChatController = {
         incrementQuestProgress('sendChat')
         incrementQuestProgress('writeFirstMsg')
         ChatController.updateMessages()
-        ChatController._scrollToBottom('auto')
+        if (ChatController._shouldAutoScroll()) ChatController._scrollToBottom('smooth')
         ChatController._updateChatPreview(text || file.name || '')
       })
       .catch(function (err) {

@@ -2287,14 +2287,14 @@ export function viewMessages(activeChatId){
               <button type="button" id="chatPreviewClear" class="chat-preview-clear">&times;</button>
             </div>
             <div class="chat-form-row">
-              <input class="input" id="chatText" name="text" placeholder="Напишите сообщение..." autocomplete="off">
+              <input class="input" id="chatText" placeholder="Напишите сообщение..." autocomplete="off">
               <button type="button" class="chat-attach-btn" id="chatAttachBtn" aria-label="Прикрепить файл">📎</button>
               <button type="button" class="chat-action-btn" id="chatVoiceBtn" aria-label="Голосовое сообщение">
                 <svg class="icon-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 19v4M8 23h8"/>
                 </svg>
               </button>
-              <button class="btn-primary" type="submit" id="sendBtn">Отправить</button>
+              <button class="btn-primary" type="button" id="sendBtn">Отправить</button>
             </div>
           </div>
           <input type="file" id="chatFileInput" accept="image/*" style="display:none">
@@ -2314,13 +2314,13 @@ function renderChatMessagesBody(msgs, me){
       else statusHtml = '<span class="msg-status"><span class="check">\u2713</span></span>';
     }
     const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeUrl(m.imageUrl)) + '" alt="\u0418\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435">' : '';
-    const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? '<div class="chat-file"><a href="' + esc(m.imageUrl) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : '';
+    const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? '<div class="chat-file"><a href="' + esc(safeUrl(m.imageUrl)) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : '';
     var textHtml = '';
     if (m.text){
       if (m.text.startsWith('[VOICE_MSG]:')){
-        textHtml = '<audio src="'+esc(m.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
+        textHtml = '<audio src="'+esc(safeUrl(m.text.replace('[VOICE_MSG]:','')))+'" controls class="chat-audio-player"></audio>';
       } else if (m.text.startsWith('[IMAGE_MSG]:')){
-        textHtml = '<img src="'+esc(m.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="\u0412\u043b\u043e\u0436\u0435\u043d\u043d\u043e\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435">';
+        textHtml = '<img src="'+esc(safeUrl(m.text.replace('[IMAGE_MSG]:','')))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="\u0412\u043b\u043e\u0436\u0435\u043d\u043d\u043e\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435">';
       } else {
         textHtml = esc(m.text);
       }

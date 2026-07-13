@@ -1960,7 +1960,7 @@ export const App = {
         if (typeof parsePath === 'function'){
           const route = parsePath().route
           const activeChat = parsePath().params.chat
-          if (route === "messages" && activeChat && activeChat === chatId){
+          if (route === "messages" && activeChat && String(activeChat) === String(chatId)){
             console.log("NOTIF skip (active chat matches)")
             this.markMessagesRead(chatId)
             return
