@@ -3599,7 +3599,7 @@ export async function openChatWith(userId){
 /* ---------- bindAfterRender ---------- */
 export function bindAfterRender(route, param, params){
   if (route === 'home' || route === 'register' || !document.querySelector('.landing-hero')){
-    updateCategoryCounters();
+    try { updateCategoryCounters();
     var join = $('#ctaJoin'); if (join) join.onclick = function(){ showRegister(); };
     if (!window._landingObs){
       window._landingObs = new IntersectionObserver(function(entries){
@@ -3639,6 +3639,7 @@ export function bindAfterRender(route, param, params){
       });
       card.addEventListener('mouseleave', function(){ card.style.transform = 'perspective(600px) rotateX(0) rotateY(0) scale(1)'; });
     });
+    } catch(_) {}
   }
   if (route === 'task'){
     $('#respondCta')?.addEventListener('click', function(){ requireAuth() && openRespondForm(param); });

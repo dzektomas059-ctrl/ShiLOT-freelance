@@ -49,7 +49,6 @@ const ChatController = {
     if (this._scrollRaf) { cancelAnimationFrame(this._scrollRaf); this._scrollRaf = null }
     if (this._ro) { this._ro.disconnect(); this._ro = null }
     if (this._newMsgTimer) { clearTimeout(this._newMsgTimer); this._newMsgTimer = null }
-    document.removeEventListener('click', ChatController._onDocChatClick)
     ChatStore.chatId = null
     ChatStore.pendingSend = false
     ChatStore.pendingFile = null
@@ -126,17 +125,22 @@ const ChatController = {
     if (!list) return
     list.addEventListener('click', function (e) {
       const item = e.target.closest('.chat-item')
-      if (item && item.dataset.chat && String(item.dataset.chat) !== String(ChatStore.chatId)) {
-        window.navigate('/messages?chat=' + item.dataset.chat)
+      if (item && item.dataset.chat) {
+        const desiredSearch = '?chat=' + item.dataset.chat
+        if (location.search !== desiredSearch) {
+          window.navigate('/messages?chat=' + item.dataset.chat)
+        }
       }
     }, { signal })
-    document.addEventListener('click', ChatController._onDocChatClick)
+    document.addEventListener('click', ChatController._onDocChatClick, { signal })
   },
   _onDocChatClick(e) {
     const item = e.target.closest('.chat-item')
     if (!item || !item.dataset.chat) return
-    if (String(item.dataset.chat) === String(ChatStore.chatId)) return
-    window.navigate('/messages?chat=' + item.dataset.chat)
+    const desiredSearch = '?chat=' + item.dataset.chat
+    if (location.search !== desiredSearch) {
+      window.navigate('/messages?chat=' + item.dataset.chat)
+    }
   },
 
   _bindBack(signal) {
