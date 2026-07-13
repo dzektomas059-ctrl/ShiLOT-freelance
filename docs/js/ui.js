@@ -2279,7 +2279,7 @@ export function viewMessages(activeChatId){
         <div class="chat-body" id="chatBody">
           ${renderChatMessagesBody(msgs, me)}
         </div>
-        <form class="chat-form" id="chatForm">
+        <form class="chat-form" id="chatForm" action="javascript:void(0)" onsubmit="event.preventDefault();event.stopPropagation();return false;">
           <div class="chat-form-inner">
             <div class="chat-preview" id="chatPreview" style="display:none">
               <img id="chatPreviewImg" alt="" style="display:none">

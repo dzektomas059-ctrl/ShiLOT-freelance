@@ -58,15 +58,21 @@ const ChatController = {
   _bindForm(signal) {
     const form = document.getElementById('chatForm')
     if (!form) return
+    // Первый обработчик — в capture-фазе, гарантированно блокирует нативный submit
+    // (даже если ниже что-то упадёт, страница не перезагрузится)
+    form.addEventListener('submit', function (e) {
+      if (e) { e.preventDefault(); e.stopPropagation() }
+    }, { signal, capture: true })
     form.onsubmit = function (e) {
-      if (e) e.preventDefault(); if (e) e.stopPropagation()
-      ChatController._onSubmit(e)
+      if (e) { e.preventDefault(); e.stopPropagation() }
+      try { ChatController._onSubmit(e) } catch (err) { console.error('chat submit error:', err) }
       return false
     }
     form.addEventListener('submit', function (e) {
-      e.preventDefault(); e.stopPropagation()
-      ChatController._onSubmit(e)
+      if (e) { e.preventDefault(); e.stopPropagation() }
+      try { ChatController._onSubmit(e) } catch (err) { console.error('chat submit error:', err) }
     }, { signal })
+
 
     const attachBtn = document.getElementById('chatAttachBtn')
     if (attachBtn) {
