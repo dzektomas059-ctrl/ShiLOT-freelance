@@ -294,6 +294,18 @@ function render(){
   void app.offsetWidth
   app.classList.add('app-enter')
   try { bindAfterRender(route, param, params) } catch(_){}
+
+  if (!window._chatClickDelegated) {
+    window._chatClickDelegated = true
+    document.addEventListener('click', function (e) {
+      var item = e.target.closest('.chat-item')
+      if (!item || !item.dataset.chat) return
+      var desiredSearch = '?chat=' + item.dataset.chat
+      if (location.search !== desiredSearch) {
+        try { navigate('/messages?chat=' + item.dataset.chat) } catch(_){}
+      }
+    })
+  }
 }
 
 function switchMeTab(tab){

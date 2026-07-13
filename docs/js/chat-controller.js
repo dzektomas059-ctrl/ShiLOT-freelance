@@ -60,6 +60,8 @@ const ChatController = {
     const form = document.getElementById('chatForm')
     if (!form) return
 
+    form.addEventListener('submit', function (e) { e.preventDefault() }, { signal, capture: true })
+
     const sendBtn = document.getElementById('sendBtn')
     if (sendBtn) {
       sendBtn.addEventListener('click', function () { ChatController._onSubmit() }, { signal })

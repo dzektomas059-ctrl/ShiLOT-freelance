@@ -1,4 +1,4 @@
-var CACHE = 'minilit-v3'
+var CACHE = 'minilit-v4'
 var PRECACHE = [
   './',
   './index.html',
@@ -8,6 +8,8 @@ var PRECACHE = [
   './js/config.js',
   './js/utils.js',
   './js/api.js',
+  './js/chat-controller.js',
+  './js/realtime.js',
   './icons/favicon.ico',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -51,9 +53,11 @@ self.addEventListener('fetch', function(e) {
 
   if (e.request.method !== 'GET') { return }
 
-  if (url.pathname.match(/\.(js|css|png|ico|svg|woff2|json)$/)) {
+  if (url.pathname.match(/\.(js|css|html|png|ico|svg|woff2|json)$/)) {
     e.respondWith(
-      caches.match(e.request).then(function(r) { return r || fetch(e.request).catch(function(){ return new Response('',{status:504}) }) })
+      fetch(e.request).catch(function() {
+        return caches.match(e.request).then(function(r) { return r || new Response('',{status:504}) })
+      })
     )
     return
   }
