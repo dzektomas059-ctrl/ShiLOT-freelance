@@ -57,11 +57,6 @@ const ChatController = {
   _bindForm(signal) {
     const form = document.getElementById('chatForm')
     if (!form) return
-    form.onsubmit = function (e) {
-      if (e) e.preventDefault(); if (e) e.stopPropagation()
-      ChatController._onSubmit(e)
-      return false
-    }
     form.addEventListener('submit', function (e) {
       e.preventDefault(); e.stopPropagation()
       ChatController._onSubmit(e)

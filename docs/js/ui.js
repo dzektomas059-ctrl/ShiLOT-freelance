@@ -2279,7 +2279,7 @@ export function viewMessages(activeChatId){
         <div class="chat-body" id="chatBody">
           ${renderChatMessagesBody(msgs, me)}
         </div>
-        <form class="chat-form" id="chatForm">
+        <form class="chat-form" id="chatForm" onsubmit="return false">
           <div class="chat-form-inner">
             <div class="chat-preview" id="chatPreview" style="display:none">
               <img id="chatPreviewImg" alt="" style="display:none">
@@ -2287,7 +2287,7 @@ export function viewMessages(activeChatId){
               <button type="button" id="chatPreviewClear" class="chat-preview-clear">&times;</button>
             </div>
             <div class="chat-form-row">
-              <input class="input" id="chatText" name="text" placeholder="Напишите сообщение..." autocomplete="off">
+              <input class="input" id="chatText" placeholder="Напишите сообщение..." autocomplete="off">
               <button type="button" class="chat-attach-btn" id="chatAttachBtn" aria-label="Прикрепить файл">📎</button>
               <button type="button" class="chat-action-btn" id="chatVoiceBtn" aria-label="Голосовое сообщение">
                 <svg class="icon-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
