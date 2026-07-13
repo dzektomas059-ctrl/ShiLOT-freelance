@@ -2237,7 +2237,7 @@ export function viewMessages(activeChatId){
       ${emptyState('У вас пока нет диалогов. Откликнитесь на задание или закажите услугу — и здесь появится переписка.', '<a class="btn-primary" href="/tavern" data-link>Перейти к Таверне</a>')}
     </div>`;
   }
-  const active = chats.find(c => c.id === activeChatId) || chats[0];
+  const active = chats.find(c => String(c.id) === String(activeChatId)) || chats[0];
   const other = App.otherInChat(active, me.id);
   const msgs = App.messagesIn(active.id);
   return `
@@ -2252,7 +2252,7 @@ export function viewMessages(activeChatId){
             var last = (c.lastText || '—');
             if (last.startsWith('[VOICE_MSG]:')) last = '🎤 Голосовое сообщение';
             else if (last.startsWith('[IMAGE_MSG]:')) last = '📷 Фотография';
-            return `<div class="chat-item ${c.id===active.id?'active':''}" data-chat="${c.id}">
+            return `<div class="chat-item ${String(c.id)===String(active.id)?'active':''}" data-chat="${c.id}">
               ${aviHTML(o)}
               <div class="ci-body">
                 <div class="ci-top">

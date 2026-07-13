@@ -842,11 +842,11 @@ export const App = {
   },
 
   /* ----- accessors ----- */
-  user(id){ return this.state.users.find(u => u && u?.id === id) || null },
-  task(id){ return this.state.tasks.find(t => t && t?.id === id) || null },
-  service(id){ return this.state.services.find(s => s && s?.id === id) || null },
-  order(id){ return this.state.orders.find(o => o && o?.id === id) || null },
-  chat(id){ return this.state.chats.find(c => c && c?.id === id) || null },
+  user(id){ return this.state.users.find(u => u && String(u?.id) === String(id)) || null },
+  task(id){ return this.state.tasks.find(t => t && String(t?.id) === String(id)) || null },
+  service(id){ return this.state.services.find(s => s && String(s?.id) === String(id)) || null },
+  order(id){ return this.state.orders.find(o => o && String(o?.id) === String(id)) || null },
+  chat(id){ return this.state.chats.find(c => c && String(c?.id) === String(id)) || null },
 
   async ensureProfileById(userId){
     if (!userId || typeof userId !== 'string') return null
@@ -1300,7 +1300,7 @@ export const App = {
   },
   messagesIn(chatId){
     return this.state.messages
-      .filter(m => m.chatId === chatId)
+      .filter(m => String(m.chatId) === String(chatId))
       .sort((a,b) => a.createdAt - b.createdAt)
   },
   otherInChat(c, meId){
@@ -1616,7 +1616,7 @@ export const App = {
   async markMessagesRead(chatId){
     const me = this.me(); if (!me) return
     const ids = this.state.messages
-      .filter(m => m.chatId === chatId && m.senderId !== me.id && !m.readAt)
+      .filter(m => String(m.chatId) === String(chatId) && String(m.senderId) !== String(me.id) && !m.readAt)
       .map(m => m.id)
     if (!ids.length) return
     await sb.from('messages').update({ read_at: new Date().toISOString() }).in('id', ids)
@@ -1842,13 +1842,13 @@ export const App = {
         chat.lastAt = m.createdAt
       }
       const me = this.me()
-      const isFromOther = me && m.senderId !== me.id
+      const isFromOther = me && String(m.senderId) !== String(me.id)
       if (isFromOther){
-        if (chat && (chat.clientId === me.id || chat.freelancerId === me.id)){
+        if (chat && (String(chat.clientId) === String(me.id) || String(chat.freelancerId) === String(me.id))){
           if (!m.deliveredAt) this.markMessageDelivered(m.id)
           const route = typeof parsePath === 'function' ? parsePath().route : ''
           const activeChat = typeof parsePath === 'function' ? parsePath().params.chat : ''
-          const isActiveChat = route === "messages" && activeChat === m.chatId
+          const isActiveChat = route === "messages" && String(activeChat) === String(m.chatId)
           const tabHidden = document.hidden || !document.hasFocus()
           if (tabHidden || !isActiveChat){
             this.state.unread++
@@ -1864,7 +1864,7 @@ export const App = {
       }
       const route = typeof parsePath === 'function' ? parsePath().route : ''
       const activeChat = typeof parsePath === 'function' ? parsePath().params.chat : ''
-      const isActiveChat = route === "messages" && activeChat === m.chatId && me
+      const isActiveChat = route === "messages" && String(activeChat) === String(m.chatId) && me
       if (isActiveChat && !document.hidden) {
         try { window.dispatchEvent(new CustomEvent('chat:message', { detail: { message: m, chatId: m.chatId } })) } catch(_){}
         return

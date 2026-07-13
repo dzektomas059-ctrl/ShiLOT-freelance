@@ -109,7 +109,7 @@ export class RealtimeManager {
 
   _callChat(type, payload, gen, chatId) {
     if (gen !== this._gen) return
-    if (!payload || !payload.new || payload.new.chat_id !== chatId) return
+    if (!payload || !payload.new || String(payload.new.chat_id) !== String(chatId)) return
     if (this._chatChannel && this._chatChannel._topic === 'chat:' + chatId) {
       const fn = this._handlers[type]
       if (fn) fn(payload)

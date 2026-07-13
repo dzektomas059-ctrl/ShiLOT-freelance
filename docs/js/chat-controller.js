@@ -126,7 +126,7 @@ const ChatController = {
     if (!list) return
     list.addEventListener('click', function (e) {
       const item = e.target.closest('.chat-item')
-      if (item && item.dataset.chat && item.dataset.chat !== ChatStore.chatId) {
+      if (item && item.dataset.chat && String(item.dataset.chat) !== String(ChatStore.chatId)) {
         window.navigate('/messages?chat=' + item.dataset.chat)
       }
     }, { signal })
@@ -135,7 +135,7 @@ const ChatController = {
   _onDocChatClick(e) {
     const item = e.target.closest('.chat-item')
     if (!item || !item.dataset.chat) return
-    if (item.dataset.chat === ChatStore.chatId) return
+    if (String(item.dataset.chat) === String(ChatStore.chatId)) return
     window.navigate('/messages?chat=' + item.dataset.chat)
   },
 
@@ -170,7 +170,7 @@ const ChatController = {
   _bindGlobalEvents(signal) {
     window.addEventListener('chat:message', function (e) {
       const m = e.detail?.message
-      if (!m || m.chatId !== ChatStore.chatId) return
+      if (!m || String(m.chatId) !== String(ChatStore.chatId)) return
       const me = App.me()
       if (m.senderId === me?.id) {
         ChatController._updateChatPreview(m.text)
@@ -180,8 +180,8 @@ const ChatController = {
     }, { signal })
 
     window.addEventListener('chat:update-preview', function (e) {
-      if (e.detail?.chatId !== ChatStore.chatId) return
-      const item = document.querySelector('.chat-item[data-chat="' + ChatStore.chatId + '"]')
+      if (String(e.detail?.chatId) !== String(ChatStore.chatId)) return
+      const item = document.querySelector('.chat-item[data-chat="' + ChatStore.chatId + '"]') || document.querySelector('.chat-item[data-chat="' + String(ChatStore.chatId) + '"]')
       if (!item) return
       const chat = App.chat(ChatStore.chatId)
       if (!chat) return
@@ -195,7 +195,7 @@ const ChatController = {
     }, { signal })
 
     window.addEventListener('chat:fetch', function (e) {
-      if (e.detail?.chatId === ChatStore.chatId) ChatController.updateMessages()
+      if (String(e.detail?.chatId) === String(ChatStore.chatId)) ChatController.updateMessages()
     }, { signal })
   },
 
