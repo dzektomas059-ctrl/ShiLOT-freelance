@@ -68,21 +68,40 @@ const ChatController = {
   _bindForm(signal) {
     const form = document.getElementById('chatForm')
     if (!form) return
-    // Первый обработчик — в capture-фазе, гарантированно блокирует нативный submit
-    // (даже если ниже что-то упадёт, страница не перезагрузится)
+    // Единственный submit-обработчик: preventDefault + вызов _onSubmit.
+    // Нужен именно addEventListener (не onsubmit=), чтобы работал вместе
+    // с capture-фазой и не пересекался с inline-атрибутом на <form>.
     form.addEventListener('submit', function (e) {
-      if (e) { e.preventDefault(); e.stopPropagation() }
-    }, { signal, capture: true })
-    form.onsubmit = function (e) {
       if (e) { e.preventDefault(); e.stopPropagation() }
       try { ChatController._onSubmit(e) } catch (err) { console.error('chat submit error:', err) }
       return false
-    }
-    form.addEventListener('submit', function (e) {
-      if (e) { e.preventDefault(); e.stopPropagation() }
-      try { ChatController._onSubmit(e) } catch (err) { console.error('chat submit error:', err) }
     }, { signal })
 
+    // Дублирующий click на #sendBtn — на случай, если браузер по какой-то
+    // причине не сгенерирует submit (например, если ID кнопки сменился на
+    // type="button" в результате очередной регрессии).
+    const sendBtn = document.getElementById('sendBtn')
+    if (sendBtn) {
+      sendBtn.addEventListener('click', function (e) {
+        // Если кнопка type=submit — submit-event уже отработает; ничего не делаем,
+        // чтобы не отправить дважды.
+        if (sendBtn.type === 'submit') return
+        if (e) { e.preventDefault(); e.stopPropagation() }
+        try { ChatController._onSubmit(e) } catch (err) { console.error('chat send-click error:', err) }
+      }, { signal })
+    }
+
+    // Enter в поле ввода — принудительно триггерим submit (страховка от
+    // случаев, когда браузер не отправляет форму сам).
+    const inputEl = document.getElementById('chatText')
+    if (inputEl) {
+      inputEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          e.preventDefault(); e.stopPropagation()
+          try { ChatController._onSubmit(e) } catch (err) { console.error('chat enter-submit error:', err) }
+        }
+      }, { signal })
+    }
 
     const attachBtn = document.getElementById('chatAttachBtn')
     if (attachBtn) {
@@ -138,14 +157,17 @@ const ChatController = {
   },
 
   _bindDialogs(signal) {
-    const list = document.querySelector('.chat-items')
-    if (!list) return
-    list.addEventListener('click', function (e) {
+    // Делегируем клик на уровень document — так обработчик не потеряется,
+    // если .chat-items пересоздастся при перерендере (полный re-render в app.js).
+    // При unmount() AbortController.abort() автоматически снимет listener.
+    document.addEventListener('click', function (e) {
       const item = e.target.closest('.chat-item')
-      if (item && item.dataset.chat && String(item.dataset.chat) !== String(ChatStore.chatId)) {
-        window.navigate('/messages?chat=' + item.dataset.chat)
-      }
-    }, { signal })
+      if (!item || !item.dataset.chat) return
+      const target = String(item.dataset.chat)
+      if (target === String(ChatStore.chatId)) return
+      e.preventDefault(); e.stopPropagation()
+      if (typeof window.navigate === 'function') window.navigate('/messages?chat=' + target)
+    }, { signal, capture: true })
   },
 
   _bindBack(signal) {

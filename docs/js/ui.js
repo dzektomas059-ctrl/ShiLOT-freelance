@@ -2295,7 +2295,7 @@ export function viewMessages(activeChatId){
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 19v4M8 23h8"/>
                 </svg>
               </button>
-              <button class="btn-primary" type="button" id="sendBtn">Отправить</button>
+              <button class="btn-primary" type="submit" id="sendBtn">Отправить</button>
             </div>
           </div>
           <input type="file" id="chatFileInput" accept="image/*" style="display:none">

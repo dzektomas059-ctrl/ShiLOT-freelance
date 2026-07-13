@@ -4,7 +4,7 @@
  *      cache-first для картинок/шрифтов/иконок.
  * Также добавлены новые модули chat-controller.js и realtime.js в PRECACHE.
  */
-var CACHE = 'minilit-v5'
+var CACHE = 'minilit-v7'
 var PRECACHE = [
   './',
   './index.html',
