@@ -30,6 +30,8 @@ const ChatController = {
     this._ac = new AbortController()
     const signal = this._ac.signal
 
+    window.ChatController = ChatController
+
     App.state.unread = 0; window.updateMessageBadge()
     const unreadDots = document.querySelectorAll('.unread-badge, .notif-dot')
     unreadDots.forEach(function (n) { n.style.display = 'none' })
@@ -146,6 +148,19 @@ const ChatController = {
     const desiredSearch = '?chat=' + item.dataset.chat
     if (location.search !== desiredSearch) {
       window.navigate('/messages?chat=' + item.dataset.chat)
+    }
+  },
+  _onItemClick(el) {
+    if (!el || !el.dataset.chat) return
+    const desiredSearch = '?chat=' + el.dataset.chat
+    if (location.search !== desiredSearch) {
+      window.navigate('/messages?chat=' + el.dataset.chat)
+    }
+  },
+  _onInputKeydown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      ChatController._onSubmit()
     }
   },
 

@@ -2252,7 +2252,7 @@ export function viewMessages(activeChatId){
             var last = (c.lastText || '—');
             if (last.startsWith('[VOICE_MSG]:')) last = '🎤 Голосовое сообщение';
             else if (last.startsWith('[IMAGE_MSG]:')) last = '📷 Фотография';
-            return `<div class="chat-item ${String(c.id)===String(active.id)?'active':''}" data-chat="${c.id}">
+            return `<div class="chat-item ${String(c.id)===String(active.id)?'active':''}" data-chat="${c.id}" onclick="ChatController._onItemClick(this)">
               ${aviHTML(o)}
               <div class="ci-body">
                 <div class="ci-top">
@@ -2287,14 +2287,14 @@ export function viewMessages(activeChatId){
               <button type="button" id="chatPreviewClear" class="chat-preview-clear">&times;</button>
             </div>
             <div class="chat-form-row">
-              <input class="input" id="chatText" placeholder="Напишите сообщение..." autocomplete="off">
+              <input class="input" id="chatText" placeholder="Напишите сообщение..." autocomplete="off" onkeydown="ChatController._onInputKeydown(event)">
               <button type="button" class="chat-attach-btn" id="chatAttachBtn" aria-label="Прикрепить файл">📎</button>
               <button type="button" class="chat-action-btn" id="chatVoiceBtn" aria-label="Голосовое сообщение">
                 <svg class="icon-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 19v4M8 23h8"/>
                 </svg>
               </button>
-              <button class="btn-primary" type="button" id="sendBtn">Отправить</button>
+              <button class="btn-primary" type="button" id="sendBtn" onclick="ChatController._onSubmit()">Отправить</button>
             </div>
           </div>
           <input type="file" id="chatFileInput" accept="image/*" style="display:none">
