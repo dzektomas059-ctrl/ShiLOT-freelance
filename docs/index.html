@@ -2482,6 +2482,28 @@ restoreSPAPath()
   } catch(_){}
 })();
 </script>
+<!-- Bust-cache: при смене APP_VERSION чистим все старые SW-кэши и forse-reload один раз -->
+<script>
+(function(){
+  var APP_VERSION = 'v7-2026-07-13';
+  try {
+    var prev = localStorage.getItem('minilit_app_version');
+    if (prev !== APP_VERSION) {
+      localStorage.setItem('minilit_app_version', APP_VERSION);
+      if ('caches' in window) {
+        caches.keys().then(function(keys){
+          keys.forEach(function(k){ if (k.indexOf('minilit-') === 0) caches.delete(k); });
+        }).catch(function(){});
+      }
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs){
+          regs.forEach(function(r){ try { r.update(); } catch(_){} });
+        }).catch(function(){});
+      }
+    }
+  } catch(_){}
+})();
+</script>
 </head>
 <body>
 <noscript><div><img src="https://mc.yandex.ru/watch/110543133" style="position:absolute; left:-9999px;" alt="" /></div></noscript>

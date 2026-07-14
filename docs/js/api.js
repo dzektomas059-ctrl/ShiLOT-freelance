@@ -81,6 +81,9 @@ export const fromMessage = m => m && ({
   deliveredAt: m?.delivered_at ? Date.parse(m.delivered_at) : null,
   readAt: m?.read_at ? Date.parse(m.read_at) : null,
   createdAt: m?.created_at ? Date.parse(m.created_at) : Date.now(),
+  editedAt: m?.edited_at ? Date.parse(m.edited_at) : null,
+  deletedAt: m?.deleted_at ? Date.parse(m.deleted_at) : null,
+  deletedForAll: !!m?.deleted_for_all,
 })
 export const fromReview = r => r && ({
   id:r?.id, orderId:r?.order_id, serviceId:r?.service_id,
@@ -839,6 +842,7 @@ export const App = {
     this.state.proposals = []
     this.state.messages = []
     this.state.chats = []
+    this.state.chatUserStates = {}
   },
 
   /* ----- accessors ----- */
@@ -1241,7 +1245,7 @@ export const App = {
     if (!t && !imageUrl && !fileName) { toast('Пустое сообщение','error'); return false }
     if (!isMediaMsg && t.length > 3000) { toast('Максимум 3000 символов','error'); return false }
     if (!rateLimit('msg:'+senderId, 10, 2000)) { toast('Слишком часто','error'); return false }
-    if (imageUrl && fileType && !['image/jpeg','image/png','image/webp','audio/webm','application/pdf'].includes(fileType)) { toast('Недопустимый тип файла','error'); return false }
+    if (!rateLimit('msg:'+senderId, 10, 2000)) { toast('Слишком часто','error'); return false }
     const _sendTimestamps = this._sendTimestamps || (this._sendTimestamps = [])
     const now = Date.now()
     _sendTimestamps.push(now)
@@ -1253,16 +1257,41 @@ export const App = {
       if (t && _lastText[dupKey] === t) { toast('Повторяющееся сообщение','error'); return false }
       if (t) _lastText[dupKey] = t
     }
+
+    // Upload attachment to storage if it's a data URL (not already a storage URL)
+    var storageUrl = imageUrl
+    var hasOldFormat = imageUrl && (imageUrl.startsWith('data:') || imageUrl.startsWith('blob:'))
+    if (imageUrl && (imageUrl.startsWith('data:') || imageUrl.startsWith('blob:')) && fileName && fileType) {
+      try {
+        var ext = (fileName.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg'
+        var path = chatId + '/' + Date.now() + '_' + senderId + '.' + ext
+        var blobResp = await fetch(imageUrl)
+        var blob = await blobResp.blob()
+        var upRes = await sb.storage.from('chat_attachments').upload(path, blob, { upsert: true, contentType: fileType })
+        if (!upRes.error) {
+          storageUrl = sb.storage.from('chat_attachments').getPublicUrl(path).data.publicUrl + '?v=' + Date.now()
+          hasOldFormat = false
+        }
+      } catch(_){}
+    }
+
+    // For new messages, store text without media prefix; keep old format for backward compat
+    var sendText = raw
+    if (!hasOldFormat && imageUrl && fileName && fileType) {
+      if (fileType.startsWith('image/') && !raw.startsWith('[IMAGE_MSG]:')) sendText = raw
+      else if (fileType.startsWith('audio/') && !raw.startsWith('[VOICE_MSG]:')) sendText = raw || ''
+    }
+
     const payload = { chat_id: chatId, sender_id: senderId }
-    if (raw) payload.text = raw
-    if (imageUrl) payload.image_url = imageUrl
+    if (sendText) payload.text = sendText
+    if (storageUrl) payload.image_url = storageUrl
     if (fileName) payload.file_name = fileName
     if (fileType) payload.file_type = fileType
     let { data, error } = await sb.from('messages').insert([payload]).select('*').single()
     if (error && (error.code === '42703' || (error.message && (error.message.includes('file_name') || error.message.includes('file_type'))))) {
       const fallbackPayload = { chat_id: chatId, sender_id: senderId }
-      if (raw) fallbackPayload.text = raw
-      if (imageUrl) fallbackPayload.image_url = imageUrl
+      if (sendText) fallbackPayload.text = sendText
+      if (storageUrl) fallbackPayload.image_url = storageUrl
       const res = await sb.from('messages').insert([fallbackPayload]).select('*').single()
       data = res.data; error = res.error
     }
@@ -1270,7 +1299,7 @@ export const App = {
     const m = fromMessage(data)
     upsertById(this.state.messages, m)
     const c = this.chat(chatId)
-    const displayText = raw.startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : raw.startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : t || (imageUrl&&(!fileType||fileType.startsWith('image/'))?'[Фото]':(fileName?'[Файл: '+fileName+']':'[Файл]'))
+    const displayText = m.text && !hasOldFormat ? (fileType && fileType.startsWith('image/') ? '📷 Фотография' : fileType && fileType.startsWith('audio/') ? '🎤 Голосовое сообщение' : (m.text||'').slice(0,60)) : ((raw||'').startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : (raw||'').startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : t || (imageUrl&&(!fileType||fileType.startsWith('image/'))?'[Фото]':(fileName?'[Файл: '+fileName+']':'[Файл]')))
     if (c){ c.lastText = displayText; c.lastAt = m.createdAt }
     const me = this.me()
     if (me){
@@ -1293,10 +1322,58 @@ export const App = {
     }
     return m
   },
+
+  /* ----- edit / delete message ----- */
+  async editMessage(messageId, newText){
+    const me = this.me(); if (!me) return false
+    const { data, error } = await sb.rpc('edit_message', { p_message_id: messageId, p_new_text: newText.trim() })
+    if (error || !data || data.error) { console.error('editMessage error:', error || data.error); toast('\u041E\u0448\u0438\u0431\u043A\u0430 \u0440\u0435\u0434\u0430\u043A\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F', 'error'); return false }
+    const msg = this.state.messages.find(m => m.id === messageId)
+    if (msg) { msg.text = newText.trim(); msg.editedAt = data.edited_at || Date.now() }
+    const c = this.chat(msg?.chatId)
+    if (c && msg) { const dt = newText.trim().slice(0,60); c.lastText = dt; c.lastAt = Date.now() }
+    try { window.dispatchEvent(new CustomEvent('chat:message-updated', { detail: { messageId, chatId: msg?.chatId } })) } catch(_){}
+    return true
+  },
+  async deleteMessageForAll(messageId){
+    const me = this.me(); if (!me) return false
+    const { data, error } = await sb.rpc('delete_message_for_all', { p_message_id: messageId })
+    if (error || !data || data.error) { console.error('deleteMessageForAll error:', error || data.error); toast('\u041E\u0448\u0438\u0431\u043A\u0430 \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u044F', 'error'); return false }
+    const msg = this.state.messages.find(m => m.id === messageId)
+    if (msg) { msg.deletedAt = Date.now(); msg.deletedForAll = true }
+    try { window.dispatchEvent(new CustomEvent('chat:message-updated', { detail: { messageId, chatId: msg?.chatId } })) } catch(_){}
+    return true
+  },
+
+  /* ----- delete chat ----- */
+  async deleteChatForMe(chatId){
+    const me = this.me(); if (!me) return false
+    const { data, error } = await sb.rpc('delete_chat_for_me', { p_chat_id: chatId })
+    if (error || !data || data.error) { console.error('deleteChatForMe error:', error || data.error); toast('\u041E\u0448\u0438\u0431\u043A\u0430 \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u044F \u0447\u0430\u0442\u0430', 'error'); return false }
+    if (!this.state.chatUserStates) this.state.chatUserStates = {}
+    this.state.chatUserStates[chatId + ':' + me.id] = { deletedAt: Date.now() }
+    this.state.chats = this.state.chats.filter(c => c.id !== chatId)
+    try { window.dispatchEvent(new CustomEvent('chat:deleted', { detail: { chatId } })) } catch(_){}
+    return true
+  },
+  async deleteChatForBoth(chatId){
+    const me = this.me(); if (!me) return false
+    const { data, error } = await sb.rpc('delete_chat_for_both', { p_chat_id: chatId })
+    if (error || !data || data.error) { console.error('deleteChatForBoth error:', error || data.error); toast('\u041E\u0448\u0438\u0431\u043A\u0430 \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u044F \u0447\u0430\u0442\u0430', 'error'); return false }
+    this.state.chats = this.state.chats.filter(c => c.id !== chatId)
+    this.state.messages = this.state.messages.filter(m => String(m.chatId) !== String(chatId))
+    try { window.dispatchEvent(new CustomEvent('chat:deleted', { detail: { chatId } })) } catch(_){}
+    return true
+  },
+
   chatsFor(userId){
     return this.state.chats
-      .filter(c => c.clientId === userId || c.freelancerId === userId)
+      .filter(c => (c.clientId === userId || c.freelancerId === userId) && !this._chatUserDeleted(c.id, userId))
       .sort((a,b) => (b.lastAt||0) - (a.lastAt||0))
+  },
+  _chatUserDeleted(chatId, userId){
+    const st = this.state.chatUserStates && this.state.chatUserStates[chatId + ':' + userId]
+    return st && st.deletedAt
   },
   messagesIn(chatId){
     return this.state.messages
@@ -1811,25 +1888,50 @@ export const App = {
 
   async fetchMessages(chatId, options = {}){
     const gen = this._gen
+    const pageSize = options.limit || 50
     let query = sb.from('messages').select('*')
-      .eq('chat_id', chatId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50)
+      .eq('chat_id', chatId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(pageSize + 1)
     if (options.cursor) {
       query = query.or(`created_at.lt.${options.cursor[0]},and(created_at.eq.${options.cursor[0]},id.lt.${options.cursor[1]})`)
     }
     const { data, error } = await query
-    if (error) return { data: [], error }
-    if (gen !== this._gen) return { data: [], stale: true }
+    if (error) return { data: [], error, hasMore: false }
+    if (gen !== this._gen) return { data: [], stale: true, hasMore: false }
+    const hasMore = data.length > pageSize
+    if (hasMore) data.pop()
     const msgs = (data || []).map(fromMessage).reverse()
     const existingIds = new Set(this.state.messages.map(m => m.id))
-    let added = 0
     for (const m of msgs) {
-      if (!existingIds.has(m.id)) { this.state.messages.push(m); existingIds.add(m.id); added++ }
+      if (!existingIds.has(m.id)) { this.state.messages.push(m); existingIds.add(m.id) }
     }
-    try { window.dispatchEvent(new CustomEvent('chat:fetch', { detail: { chatId } })) } catch(_){}
-    return { data: msgs, error: null }
+    try { window.dispatchEvent(new CustomEvent('chat:fetch', { detail: { chatId, hasMore } })) } catch(_){}
+    return { data: msgs, error: null, hasMore }
   },
   _onMessage(p){
     window._rtMsg = (window._rtMsg||0) + 1; window._rtLast = p
+
+    // Handle UPDATE events (edit, delete)
+    if (p.eventType === "UPDATE" && p.new) {
+      const m = fromMessage(p.new)
+      const existing = this.state.messages.find(x => x.id === m.id)
+      if (existing) {
+        existing.deletedAt = m.deletedAt
+        existing.deletedForAll = m.deletedForAll
+        if (m.editedAt) { existing.text = m.text; existing.editedAt = m.editedAt }
+      }
+      const chat = this.chat(m.chatId)
+      if (chat && m.deletedForAll) {
+        // Message deleted — recompute preview
+        const lastMsg = this.state.messages.filter(x => String(x.chatId) === String(m.chatId) && !x.deletedForAll).sort((a,b) => (b.createdAt||0) - (a.createdAt||0))[0]
+        if (lastMsg) {
+          const dt = lastMsg.text ? (lastMsg.text.startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : lastMsg.text.startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : lastMsg.text.slice(0,60)) : (lastMsg.imageUrl ? '[Фото]' : (lastMsg.fileName ? '[Файл: '+lastMsg.fileName+']' : '[Файл]'))
+          chat.lastText = dt; chat.lastAt = lastMsg.createdAt
+        } else { chat.lastText = ''; chat.lastAt = null }
+      }
+      try { window.dispatchEvent(new CustomEvent('chat:message-updated', { detail: { messageId: m.id, chatId: m.chatId } })) } catch(_){}
+      return
+    }
+
     if (p.eventType === "INSERT" && p.new){
       const m = fromMessage(p.new)
       if (!this.state.messages.find(x => x.id === m.id)) {
@@ -1856,7 +1958,7 @@ export const App = {
             window.playNotificationSound()
             const other = this.user(m.senderId)
             const preview = m.text ? (m.text.startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : m.text.startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : m.text.slice(0,60)) : '[Фото]'
-            toast(`💬 ${other?.name || "Message"}: ${preview}`,"success")
+            if (other) toast(`💬 ${other.name}: ${preview}`,"success")
           } else {
             this.markMessagesRead(m.chatId)
           }
@@ -1960,7 +2062,7 @@ export const App = {
         if (typeof parsePath === 'function'){
           const route = parsePath().route
           const activeChat = parsePath().params.chat
-          if (route === "messages" && activeChat && activeChat === chatId){
+          if (route === "messages" && activeChat && String(activeChat) === String(chatId)){
             console.log("NOTIF skip (active chat matches)")
             this.markMessagesRead(chatId)
             return

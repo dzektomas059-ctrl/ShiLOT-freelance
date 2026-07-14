@@ -2271,15 +2271,17 @@ export function viewMessages(activeChatId){
           ${aviHTML(other)}
           <div>
             <div class="name">${esc(other?other.name:'—')}</div>
-            <div class="muted small">${esc(other?.specialization || (other?.role==='client'?'Заказчик':'Фрилансер'))}</div>
+            <div class="muted small">${other ? (App.isOnline(other) ? '<span class="online-dot"></span> Онлайн' : 'Был(а) ' + fmtDate(other.lastSeen)) : ''}</div>
+            <div class="typing-indicator" id="typingIndicator" style="display:none;font-size:12px;color:var(--green)">\uD83D\uDCDD \u043F\u0435\u0447\u0430\u0442\u0430\u0435\u0442...</div>
           </div>
           <div class="spacer"></div>
+          ${other ? `<button class="btn-ghost btn-sm" id="deleteChatBtn" title="Удалить чат" style="font-size:18px;line-height:1">\uD83D\uDDD1\uFE0F</button>` : ''}
           ${other ? `<a class="btn-outline btn-sm" href="/profile/${other.id}" data-link>Профиль</a>` : ''}
         </div>
         <div class="chat-body" id="chatBody">
           ${renderChatMessagesBody(msgs, me)}
         </div>
-        <form class="chat-form" id="chatForm" onsubmit="event.preventDefault();return false">
+        <form class="chat-form" id="chatForm" action="javascript:void(0)" onsubmit="event.preventDefault();event.stopPropagation();return false;">
           <div class="chat-form-inner">
             <div class="chat-preview" id="chatPreview" style="display:none">
               <img id="chatPreviewImg" alt="" style="display:none">
@@ -2304,28 +2306,37 @@ export function viewMessages(activeChatId){
   </div>`;
 }
 
-function renderChatMessagesBody(msgs, me){
+export function renderChatMessagesBody(msgs, me){
   return msgs.map(m => {
     const isMine = m.senderId === me.id;
+    const isDeleted = m.deletedAt && m.deletedForAll
+
+    if (isDeleted) {
+      return '<div class="bubble ' + (isMine ? 'out' : 'in') + ' deleted-msg" data-id="' + m.id + '"><span class="deleted-stub" style="font-style:italic;color:var(--t-muted,#9CA3AF);font-size:13px">\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0443\u0434\u0430\u043B\u0435\u043D\u043E</span></div>'
+    }
+
     let statusHtml = '';
     if (isMine){
-      if (m.readAt) statusHtml = '<span class="msg-status"><span class="check read">\u2713\u2713</span></span>';
+      if (m._pending) statusHtml = '<span class="msg-status"><span class="check">\u23F3</span></span>';
+      else if (m.readAt) statusHtml = '<span class="msg-status"><span class="check read">\u2713\u2713</span></span>';
       else if (m.deliveredAt) statusHtml = '<span class="msg-status"><span class="check done">\u2713\u2713</span></span>';
       else statusHtml = '<span class="msg-status"><span class="check">\u2713</span></span>';
     }
-    const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeUrl(m.imageUrl)) + '" alt="\u0418\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435">' : '';
-    const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? '<div class="chat-file"><a href="' + esc(m.imageUrl) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : '';
+    const editedHtml = m.editedAt ? ' <span class="edited-label" style="font-size:11px;color:var(--t-muted,#9CA3AF);font-style:italic">\u0438\u0437\u043C\u0435\u043D\u0435\u043D\u043E</span>' : '';
+    const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeUrl(m.imageUrl)) + '" alt="\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435">' : '';
+    const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? '<div class="chat-file"><a href="' + esc(safeUrl(m.imageUrl)) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : '';
     var textHtml = '';
     if (m.text){
       if (m.text.startsWith('[VOICE_MSG]:')){
-        textHtml = '<audio src="'+esc(m.text.replace('[VOICE_MSG]:',''))+'" controls class="chat-audio-player"></audio>';
+        textHtml = '<audio src="'+esc(safeUrl(m.text.replace('[VOICE_MSG]:','')))+'" controls class="chat-audio-player"></audio>';
       } else if (m.text.startsWith('[IMAGE_MSG]:')){
-        textHtml = '<img src="'+esc(m.text.replace('[IMAGE_MSG]:',''))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="\u0412\u043b\u043e\u0436\u0435\u043d\u043d\u043e\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435">';
+        textHtml = '<img src="'+esc(safeUrl(m.text.replace('[IMAGE_MSG]:','')))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="\u0412\u043B\u043E\u0436\u0435\u043D\u043D\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435">';
       } else {
-        textHtml = esc(m.text);
+        textHtml = '<span class="msg-text">' + esc(m.text) + '</span>';
       }
     }
-    return '<div class="bubble ' + (isMine ? 'out' : 'in') + '">' + imgHtml + fileHtml + textHtml + '<span class="time">' + fmtDate(m.createdAt) + statusHtml + '</span></div>';
+    const menuBtn = isMine ? '<button class="msg-menu-btn" data-id="' + m.id + '" onclick="ChatController._showActionMenu(\'' + m.id + '\')" style="background:none;border:none;cursor:pointer;color:var(--t-muted,#9CA3AF);font-size:16px;padding:0 4px;line-height:1;opacity:0.4;transition:opacity .15s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.4">\u22EE</button>' : '';
+    return '<div class="bubble ' + (isMine ? 'out' : 'in') + '" data-id="' + m.id + '">' + menuBtn + imgHtml + fileHtml + textHtml + '<span class="time">' + fmtDate(m.createdAt) + editedHtml + statusHtml + '</span></div>';
   }).join('');
 }
 

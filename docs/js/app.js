@@ -1062,6 +1062,17 @@ renderTopActions = function(){ const r = _origRenderTopActions.apply(this, argum
   apply()
 })()
 document.addEventListener('click', e => {
+  // Страховка: клик по элементу списка диалогов должен переключать чат
+  // даже если ChatController не смонтировался (например, при первом рендере).
+  const chatItem = e.target.closest('.chat-item')
+  if (chatItem && chatItem.dataset && chatItem.dataset.chat){
+    const curr = new URLSearchParams(location.search).get('chat') || ''
+    if (String(chatItem.dataset.chat) !== String(curr)){
+      e.preventDefault(); e.stopPropagation()
+      navigate('/messages?chat=' + chatItem.dataset.chat)
+      return
+    }
+  }
   const link = e.target.closest('[data-link]')
   if (link){
     e.preventDefault()
@@ -1123,5 +1134,23 @@ document.addEventListener('click', e => {
 })
 window.addEventListener('pagehide', function(){ if (window.App && window.App.rt) window.App.rt.destroy() })
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js', { scope: './' });
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function(reg){
+    // Форсируем активацию нового SW, чтобы пользователи не сидели на старом кэше
+    if (reg.waiting) { try { reg.waiting.postMessage('SKIP_WAITING') } catch(_){} }
+    reg.addEventListener('updatefound', function(){
+      var nw = reg.installing
+      if (!nw) return
+      nw.addEventListener('statechange', function(){
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          try { nw.postMessage('SKIP_WAITING') } catch(_){}
+        }
+      })
+    })
+  }).catch(function(){})
+  var _swReloaded = false
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if (_swReloaded) return
+    _swReloaded = true
+    try { location.reload() } catch(_){}
+  })
 }

@@ -62,12 +62,15 @@ export class RealtimeManager {
   mountChat(chatId) {
     if (!chatId) { this.unmountChat(); return }
     if (this._chatChannel) {
-      if (this._chatChannel._topic === 'chat:' + chatId) return
+      if (this._chatChannel._topic === 'chat:' + chatId) { this._chatTypingSub(chatId); return }
       try { sb.removeChannel(this._chatChannel) } catch(_) {}
     }
     const gen = this._gen
     const ch = sb.channel('chat:' + chatId)
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => this._callChat('message', p, gen, chatId))
+    ch.on('broadcast', { event: 'typing' }, function (payload) {
+      try { window.dispatchEvent(new CustomEvent('chat:typing', { detail: payload })) } catch(_){}
+    })
     ch.subscribe((status) => {
       if (status === 'SUBSCRIBED') { this._recovering = false; if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null } }
       else if (['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status) && !this._pollTimer) {
@@ -75,9 +78,21 @@ export class RealtimeManager {
       }
     })
     this._chatChannel = ch
+    this._chatTypingSub(chatId)
+  }
+
+  _chatTypingSub(chatId) {
+    this._chatTypingTimer && clearTimeout(this._chatTypingTimer)
+    this._chatTypingTimer = null
+  }
+
+  sendTyping() {
+    if (!this._chatChannel) return
+    try { this._chatChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: (window.App && window.App.me && window.App.me())?.id, ts: Date.now() } }) } catch(_){}
   }
 
   unmountChat() {
+    if (this._chatTypingTimer) { clearTimeout(this._chatTypingTimer); this._chatTypingTimer = null }
     if (this._chatChannel) {
       try { sb.removeChannel(this._chatChannel) } catch(_) {}
       this._chatChannel = null

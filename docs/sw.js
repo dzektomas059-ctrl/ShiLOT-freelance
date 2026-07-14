@@ -1,19 +1,25 @@
-var CACHE = 'minilit-v4'
+/*
+ * MiniLIT Service Worker
+ * v4 — network-first для JS/CSS/HTML (чтобы новые деплои сразу подхватывались),
+ *      cache-first для картинок/шрифтов/иконок.
+ * Также добавлены новые модули chat-controller.js и realtime.js в PRECACHE.
+ */
+var CACHE = 'minilit-v7'
 var PRECACHE = [
   './',
   './index.html',
-  './js/app.js',
-  './js/ui.js',
-  './js/auth.js',
-  './js/config.js',
-  './js/utils.js',
-  './js/api.js',
-  './js/chat-controller.js',
-  './js/realtime.js',
   './icons/favicon.ico',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './manifest.json'
+  './manifest.json',
+  './js/api.js',
+  './js/app.js',
+  './js/auth.js',
+  './js/chat-controller.js',
+  './js/config.js',
+  './js/realtime.js',
+  './js/ui.js',
+  './js/utils.js',
 ]
 
 self.addEventListener('install', function(e) {
@@ -38,40 +44,61 @@ self.addEventListener('activate', function(e) {
   )
 })
 
+// Позволяет странице форсировать активацию нового SW сразу (см. index.html)
+self.addEventListener('message', function(e) {
+  if (e && e.data === 'SKIP_WAITING') { self.skipWaiting() }
+})
+
+function networkFirst(request) {
+  return fetch(request).then(function(resp) {
+    if (resp && resp.ok) {
+      var clone = resp.clone()
+      caches.open(CACHE).then(function(c) { try { c.put(request, clone) } catch(_){} })
+    }
+    return resp
+  }).catch(function() {
+    return caches.match(request).then(function(r) { return r || new Response('', { status: 504 }) })
+  })
+}
+
+function cacheFirst(request) {
+  return caches.match(request).then(function(r) {
+    return r || fetch(request).then(function(resp) {
+      if (resp && resp.ok) {
+        var clone = resp.clone()
+        caches.open(CACHE).then(function(c) { try { c.put(request, clone) } catch(_){} })
+      }
+      return resp
+    }).catch(function(){ return new Response('', { status: 504 }) })
+  })
+}
+
 self.addEventListener('fetch', function(e) {
   var url = new URL(e.request.url)
 
+  // Не трогаем запросы к Supabase / сторонним API
   if (url.origin !== location.origin) {
     if (url.hostname.endsWith('.supabase.co')) {
       return
     }
-    e.respondWith(
-      caches.match(e.request).then(function(r) { return r || fetch(e.request).catch(function(){ return new Response('',{status:504}) }) })
-    )
+    e.respondWith(cacheFirst(e.request))
     return
   }
 
   if (e.request.method !== 'GET') { return }
 
-  if (url.pathname.match(/\.(js|css|html|png|ico|svg|woff2|json)$/)) {
-    e.respondWith(
-      fetch(e.request).catch(function() {
-        return caches.match(e.request).then(function(r) { return r || new Response('',{status:504}) })
-      })
-    )
+  // JS/CSS/HTML/JSON — network-first (свежий код важнее оффлайна)
+  if (url.pathname.match(/\.(js|css|html|json)$/) || url.pathname.endsWith('/') || url.pathname.match(/\/index\.html$/)) {
+    e.respondWith(networkFirst(e.request))
     return
   }
 
-  if (url.pathname === location.pathname.replace(/\/+$/, '') + '/' || url.pathname.match(/\/index\.html$/)) {
-    e.respondWith(
-      fetch(e.request).catch(function() {
-        return caches.match('./index.html').then(function(r) { return r || caches.match('./') })
-      })
-    )
+  // Картинки/шрифты/иконки — cache-first
+  if (url.pathname.match(/\.(png|ico|svg|webp|jpg|jpeg|gif|woff2|woff|ttf)$/)) {
+    e.respondWith(cacheFirst(e.request))
     return
   }
 
-  e.respondWith(
-    caches.match(e.request).then(function(r) { return r || fetch(e.request).catch(function(){ return new Response('',{status:504}) }) })
-  )
+  // Остальное — сеть с фоллбэком на кэш
+  e.respondWith(networkFirst(e.request))
 })
