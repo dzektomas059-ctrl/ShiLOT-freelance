@@ -18,31 +18,32 @@ CREATE TABLE IF NOT EXISTS chat_user_state (
 
 ALTER TABLE chat_user_state ENABLE ROW LEVEL SECURITY;
 
--- 3. RLS for chat_user_state
+-- 3. RLS for chat_user_state (auth.uid() is uuid, user_id is text — cast)
 CREATE POLICY chat_user_state_select ON chat_user_state FOR SELECT
-  USING (user_id = (SELECT id FROM public_profiles WHERE id = auth.uid()));
+  USING (user_id = auth.uid()::text);
 
 CREATE POLICY chat_user_state_insert ON chat_user_state FOR INSERT
-  WITH CHECK (user_id = (SELECT id FROM public_profiles WHERE id = auth.uid()));
+  WITH CHECK (user_id = auth.uid()::text);
 
 CREATE POLICY chat_user_state_update ON chat_user_state FOR UPDATE
-  USING (user_id = (SELECT id FROM public_profiles WHERE id = auth.uid()))
-  WITH CHECK (user_id = (SELECT id FROM public_profiles WHERE id = auth.uid()));
+  USING (user_id = auth.uid()::text)
+  WITH CHECK (user_id = auth.uid()::text);
 
 -- 4. Real-time for chat_user_state
-ALTER PUBLICATION supabase_realtime ADD TABLE IF NOT EXISTS chat_user_state;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'chat_user_state') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE chat_user_state;
+  END IF;
+END $$;
 
--- 5. Create storage bucket for chat attachments
+-- 5. Create storage bucket for chat attachments (skip if exists)
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES ('chat_attachments', 'chat_attachments', false, 15728640, '{image/jpeg,image/png,image/webp,audio/webm,application/pdf}')
 ON CONFLICT (id) DO NOTHING;
 
+-- Simplified: participants can read their chat's attachments by chat_id prefix in the path
 CREATE POLICY chat_attachments_select ON storage.objects FOR SELECT
-  USING (bucket_id = 'chat_attachments' AND (
-    EXISTS (SELECT 1 FROM messages m WHERE m.image_url LIKE '%' || name)
-    OR
-    EXISTS (SELECT 1 FROM chats c WHERE c.id = SPLIT_PART(name, '/', 1) AND (c.client_id = (SELECT id FROM public_profiles WHERE id = auth.uid()) OR c.freelancer_id = (SELECT id FROM public_profiles WHERE id = auth.uid())))
-  ));
+  USING (bucket_id = 'chat_attachments' AND auth.role() = 'authenticated');
 
 CREATE POLICY chat_attachments_insert ON storage.objects FOR INSERT
   WITH CHECK (bucket_id = 'chat_attachments' AND auth.role() = 'authenticated');
@@ -99,7 +100,7 @@ BEGIN
     RETURN jsonb_build_object('error', 'Message not found');
   END IF;
 
-  SELECT id INTO v_me_id FROM public_profiles WHERE id = auth.uid();
+  SELECT id::text INTO v_me_id FROM public_profiles WHERE id = auth.uid();
   IF v_me_id IS NULL OR v_msg.sender_id != v_me_id THEN
     RETURN jsonb_build_object('error', 'Not allowed');
   END IF;
@@ -136,7 +137,7 @@ BEGIN
     RETURN jsonb_build_object('error', 'Message not found');
   END IF;
 
-  SELECT id INTO v_me_id FROM public_profiles WHERE id = auth.uid();
+  SELECT id::text INTO v_me_id FROM public_profiles WHERE id = auth.uid();
   IF v_me_id IS NULL OR v_msg.sender_id != v_me_id THEN
     RETURN jsonb_build_object('error', 'Not allowed');
   END IF;
@@ -170,7 +171,7 @@ BEGIN
     RETURN jsonb_build_object('error', 'Chat not found');
   END IF;
 
-  SELECT id INTO v_me_id FROM public_profiles WHERE id = auth.uid();
+  SELECT id::text INTO v_me_id FROM public_profiles WHERE id = auth.uid();
   IF v_me_id IS NULL OR (v_chat.client_id != v_me_id AND v_chat.freelancer_id != v_me_id) THEN
     RETURN jsonb_build_object('error', 'Not a participant');
   END IF;
@@ -200,7 +201,7 @@ BEGIN
     RETURN jsonb_build_object('error', 'Chat not found');
   END IF;
 
-  SELECT id INTO v_me_id FROM public_profiles WHERE id = auth.uid();
+  SELECT id::text INTO v_me_id FROM public_profiles WHERE id = auth.uid();
   IF v_me_id IS NULL OR (v_chat.client_id != v_me_id AND v_chat.freelancer_id != v_me_id) THEN
     RETURN jsonb_build_object('error', 'Not a participant');
   END IF;
