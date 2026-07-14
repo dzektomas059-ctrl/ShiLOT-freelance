@@ -6,6 +6,9 @@ const ChatStore = {
   chatId: null,
   pendingSend: false,
   pendingFile: null,
+  hasMore: false,
+  loadingMore: false,
+  _cursor: null,
 }
 
 const ChatController = {
@@ -26,6 +29,9 @@ const ChatController = {
     ChatStore.pendingFile = null
     ChatStore.pendingSend = false
     ChatStore._lastMsgCount = 0
+    ChatStore.hasMore = false
+    ChatStore.loadingMore = false
+    ChatStore._cursor = null
 
     if (window.App && window.App.rt) window.App.rt.mountChat(chatId)
     this._ac = new AbortController()
@@ -39,6 +45,7 @@ const ChatController = {
     this._bindForm(signal)
     this._bindDialogs(signal)
     this._bindBack(signal)
+    this._bindDeleteChat(signal)
     this._bindBody(signal)
     this._bindInputFocus(signal)
     this._bindGlobalEvents(signal)
@@ -183,6 +190,13 @@ const ChatController = {
     }
   },
 
+  _bindDeleteChat(signal) {
+    const btn = document.getElementById('deleteChatBtn')
+    if (btn) {
+      btn.addEventListener('click', function () { ChatController._showDeleteChatModal() }, { signal })
+    }
+  },
+
   _bindBody(signal) {
     const body = document.getElementById('chatBody')
     if (!body) return
@@ -192,6 +206,158 @@ const ChatController = {
       if (ChatController._shouldAutoScroll()) ChatController._scrollToBottom('auto')
     })
     this._ro.observe(body)
+  },
+
+  _loadMoreMessages() {
+    if (!ChatStore.chatId || ChatStore.loadingMore || !ChatStore.hasMore || !ChatStore._cursor) return
+    ChatStore.loadingMore = true
+    ChatController._showLoadingOlder()
+    App.fetchMessages(ChatStore.chatId, { cursor: ChatStore._cursor })
+      .then(function (res) {
+        if (!res || res.stale) return
+        ChatStore.hasMore = res.hasMore
+        if (res.data && res.data.length) {
+          var firstNewId = res.data[0].id
+          var oldScrollHeight = 0
+          var body = document.getElementById('chatBody')
+          if (body) oldScrollHeight = body.scrollHeight
+          for (var i = 0; i < res.data.length; i++) {
+            var m = res.data[i]
+            if (!App.state.messages.find(function (x) { return x.id === m.id })) App.state.messages.push(m)
+          }
+          App.state.messages.sort(function (a, b) { return a.createdAt - b.createdAt || 0 })
+          var firstMsg = document.querySelector('.msg-wrapper[data-id="' + firstNewId + '"]')
+          ChatController._prependMessages(res.data)
+          if (body && firstMsg) {
+            var newScrollHeight = body.scrollHeight
+            body.scrollTop = newScrollHeight - oldScrollHeight
+          }
+          if (res.data.length > 0) {
+            var last = res.data[res.data.length - 1]
+            ChatStore._cursor = [last.createdAt, last.id]
+          }
+        }
+      })
+      .catch(function (e) { console.error('loadMore error:', e) })
+      .finally(function () {
+        ChatStore.loadingMore = false
+        ChatController._hideLoadingOlder()
+      })
+  },
+
+  _prependMessages(msgs) {
+    var body = document.getElementById('chatBody')
+    if (!body || !msgs.length) return
+    var me = App.me()
+    if (!me) return
+    var html = renderChatMessagesBody(msgs, me)
+    body.insertAdjacentHTML('afterbegin', html)
+  },
+
+  _showLoadingOlder() {
+    var el = document.getElementById('chatLoadingOlder')
+    if (!el) {
+      el = document.createElement('div')
+      el.id = 'chatLoadingOlder'
+      el.style.cssText = 'text-align:center;padding:12px;color:var(--t-muted,#6B7280);font-size:13px'
+      el.textContent = '\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430...'
+      var body = document.getElementById('chatBody')
+      if (body) body.insertAdjacentElement('afterbegin', el)
+    }
+    el.style.display = 'block'
+  },
+
+  _hideLoadingOlder() {
+    var el = document.getElementById('chatLoadingOlder')
+    if (el) el.style.display = 'none'
+  },
+
+  _showActionMenu(msgId) {
+    var menu = document.getElementById('chatActionMenu')
+    if (menu) menu.remove()
+    menu = document.createElement('div')
+    menu.id = 'chatActionMenu'
+    menu.className = 'chat-action-menu'
+    menu.innerHTML = '<div class="chat-action-menu-item" data-action="edit">\u270F\u2000\u0420\u0435\u0434\u0430\u043A\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C</div><div class="chat-action-menu-item" data-action="delete">\u2716\u2000\u0423\u0434\u0430\u043B\u0438\u0442\u044C</div>'
+    menu.style.cssText = 'position:absolute;background:var(--bg-card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:100;min-width:160px;overflow:hidden'
+    var bubble = document.querySelector('.bubble.out[data-id="' + msgId + '"]') || document.querySelector('.msg-wrapper[data-id="' + msgId + '"]')
+    if (!bubble) return
+    var rect = bubble.getBoundingClientRect()
+    menu.style.top = (rect.top + window.scrollY) + 'px'
+    menu.style.right = (document.body.clientWidth - rect.right + 40) + 'px'
+    menu.addEventListener('click', function (e) {
+      var action = e.target.dataset.action
+      if (!action) return
+      menu.remove()
+      if (action === 'edit') ChatController._startEdit(msgId)
+      else if (action === 'delete') ChatController._confirmDeleteMessage(msgId)
+    })
+    document.body.appendChild(menu)
+    var closer = function (e2) { if (!menu.contains(e2.target)) { menu.remove(); document.removeEventListener('click', closer) } }
+    setTimeout(function () { document.addEventListener('click', closer) }, 10)
+  },
+
+  _startEdit(msgId) {
+    var bubble = document.querySelector('.bubble.out[data-id="' + msgId + '"]')
+    if (!bubble) return
+    var msg = App.state.messages.find(function (m) { return m.id === msgId })
+    if (!msg) return
+    ChatStore._editingId = msgId
+    var textEl = bubble.querySelector('.msg-text')
+    if (!textEl) return
+    var origText = textEl.textContent
+    textEl.innerHTML = '<textarea class="input edit-msg-input" id="editMsgInput" style="width:100%;min-height:40px;resize:none">' + esc(origText) + '</textarea><div style="display:flex;gap:8px;margin-top:6px"><button class="btn-primary btn-sm" id="editMsgSave">\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C</button><button class="btn-ghost btn-sm" id="editMsgCancel">\u041E\u0442\u043C\u0435\u043D\u0430</button></div>'
+    document.getElementById('editMsgSave').addEventListener('click', function () { ChatController._saveEdit(msgId) })
+    document.getElementById('editMsgCancel').addEventListener('click', function () { ChatController._cancelEdit(msgId) })
+    var inp = document.getElementById('editMsgInput')
+    if (inp) { inp.focus(); inp.selectionStart = inp.value.length }
+  },
+
+  _saveEdit(msgId) {
+    var inp = document.getElementById('editMsgInput')
+    if (!inp) return
+    var newText = inp.value.trim()
+    if (!newText) return
+    App.editMessage(msgId, newText)
+    ChatController._cancelEdit(msgId)
+  },
+
+  _cancelEdit(msgId) {
+    ChatStore._editingId = null
+    ChatController.updateMessages()
+  },
+
+  _confirmDeleteMessage(msgId) {
+    var msg = App.state.messages.find(function (m) { return m.id === msgId })
+    var name = msg ? (msg.text ? (msg.text.startsWith('[VOICE_MSG]:') ? '\u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435' : msg.text.startsWith('[IMAGE_MSG]:') ? '\u0444\u043E\u0442\u043E' : '\u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435') : '\u0444\u043E\u0442\u043E') : '\u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435'
+    if (!confirm('\u0423\u0434\u0430\u043B\u0438\u0442\u044C ' + name + ' \u0434\u043B\u044F \u043E\u0431\u043E\u0438\u0445?')) return
+    App.deleteMessageForAll(msgId)
+  },
+
+  _showDeleteChatModal() {
+    var other = ChatController._getOther()
+    var otherName = other ? other.name : '\u0441\u043E\u0431\u0435\u0441\u0435\u0434\u043D\u0438\u043A\u0430'
+    var overlay = document.createElement('div')
+    overlay.className = 'modal-bg open'
+    overlay.innerHTML = '<div class="modal-wrap"><div class="modal" style="max-width:400px"><div class="modal-header"><span class="close" data-close>&times;</span><h2>\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0447\u0430\u0442</h2></div><div class="modal-body"><p style="color:var(--t-muted,#6B7280);font-size:14px;margin-bottom:16px">\u042D\u0442\u043E \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u043D\u0435\u043E\u0431\u0440\u0430\u0442\u0438\u043C\u043E. \u0412\u0441\u044F \u0438\u0441\u0442\u043E\u0440\u0438\u044F \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0438 \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u0430.</p><label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;margin-bottom:16px"><input type="checkbox" id="deleteChatForBoth"> \u0422\u0430\u043A\u0436\u0435 \u0443\u0434\u0430\u043C\u0438\u0442\u044C \u0434\u043B\u044F ' + esc(otherName) + '</label><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-ghost" data-close>\u041E\u0442\u043C\u0435\u043D\u0430</button><button class="btn-danger" id="deleteChatConfirmBtn">\u0423\u0434\u0430\u043B\u0438\u0442\u044C</button></div></div></div></div>'
+    document.getElementById('modalRoot').appendChild(overlay)
+    overlay.querySelector('[data-close]').addEventListener('click', function () { overlay.remove() })
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove() })
+    document.getElementById('deleteChatConfirmBtn').addEventListener('click', function () {
+      var forBoth = document.getElementById('deleteChatForBoth').checked
+      overlay.remove()
+      if (forBoth) App.deleteChatForBoth(ChatStore.chatId)
+      else App.deleteChatForMe(ChatStore.chatId)
+      window.navigate('/messages')
+    })
+  },
+
+  _getOther() {
+    var me = App.me()
+    var chat = App.chat(ChatStore.chatId)
+    if (!me || !chat) return null
+    var otherId = chat.clientId === me.id ? chat.freelancerId : chat.clientId
+    return App.user(otherId)
   },
 
   _bindInputFocus(signal) {
@@ -239,7 +405,28 @@ const ChatController = {
     }, { signal })
 
     window.addEventListener('chat:fetch', function (e) {
+      if (String(e.detail?.chatId) === String(ChatStore.chatId)) {
+        ChatStore.hasMore = e.detail?.hasMore !== false
+        if (ChatStore.hasMore && e.detail?.hasMore) {
+          var msgs = App.messagesIn(ChatStore.chatId)
+          if (msgs.length > 0) {
+            var first = msgs[0]
+            ChatStore._cursor = [first.createdAt, first.id]
+          }
+        }
+        ChatController.updateMessages()
+      }
+    }, { signal })
+
+    window.addEventListener('chat:message-updated', function (e) {
       if (String(e.detail?.chatId) === String(ChatStore.chatId)) ChatController.updateMessages()
+    }, { signal })
+
+    window.addEventListener('chat:deleted', function (e) {
+      if (String(e.detail?.chatId) === String(ChatStore.chatId)) {
+        ChatController.unmount()
+        window.navigate('/messages')
+      }
     }, { signal })
 
     window.addEventListener('chat:typing', function (e) {
@@ -426,6 +613,10 @@ const ChatController = {
     const btn = document.getElementById('chatNewMsgBtn')
     if (body.scrollHeight - body.scrollTop - body.clientHeight <= 80) {
       if (btn) btn.style.display = 'none'
+    }
+    // Scroll to top -> load more old messages
+    if (body.scrollTop <= 60 && ChatStore.hasMore && !ChatStore.loadingMore) {
+      ChatController._loadMoreMessages()
     }
   },
 
