@@ -4,7 +4,7 @@ export const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toS
 export const now = () => Date.now()
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const fmtMoney = n => (Number(n)||0).toLocaleString('ru-RU') + ' ₽'
-export const safeUrl = u => { try { const url = new URL(u); if (!['http:','https:'].includes(url.protocol)) return ''; return u; } catch(e){ return ''; } }
+export const safeUrl = u => { try { const url = new URL(u); if (!['http:','https:','data:'].includes(url.protocol)) return ''; return u; } catch(e){ return ''; } }
 const _rateMap = {}
 export function rateLimit(key, max=5, windowMs=60000){
   const now = Date.now()
