@@ -1266,19 +1266,16 @@ export const App = {
       if (t) _lastText[dupKey] = t
     }
 
-    // Upload attachment to storage if it's a data URL (not already a storage URL)
+    // Upload attachment to storage for backup, but keep data URL for display
+    // (bucket is private, so getPublicUrl URL won't load in <img> without auth)
     var storageUrl = imageUrl
-    var hasOldFormat = imageUrl && (imageUrl.startsWith('data:') || imageUrl.startsWith('blob:'))
+    var hasOldFormat = false
     if (imageUrl && (imageUrl.startsWith('data:') || imageUrl.startsWith('blob:')) && fileName && fileType) {
       try {
         var ext = (fileName.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg'
         var path = chatId + '/' + Date.now() + '_' + senderId + '.' + ext
         var blob = dataUrlToBlob(imageUrl)
-        var upRes = await sb.storage.from('chat_attachments').upload(path, blob, { upsert: true, contentType: fileType })
-        if (!upRes.error) {
-          storageUrl = sb.storage.from('chat_attachments').getPublicUrl(path).data.publicUrl + '?v=' + Date.now()
-          hasOldFormat = false
-        }
+        await sb.storage.from('chat_attachments').upload(path, blob, { upsert: true, contentType: fileType })
       } catch(_){}
     }
 
@@ -1304,7 +1301,7 @@ export const App = {
     const m = fromMessage(data)
     upsertById(this.state.messages, m)
     const c = this.chat(chatId)
-    const displayText = m.text && !hasOldFormat ? (fileType && fileType.startsWith('image/') ? '📷 Фотография' : fileType && fileType.startsWith('audio/') ? '🎤 Голосовое сообщение' : (m.text||'').slice(0,60)) : ((raw||'').startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : (raw||'').startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : t || (imageUrl&&(!fileType||fileType.startsWith('image/'))?'[Фото]':(fileName?'[Файл: '+fileName+']':'[Файл]')))
+    const displayText = m.text && !hasOldFormat ? m.text.slice(0,60) : ((raw||'').startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : (raw||'').startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : t || (imageUrl&&(!fileType||fileType.startsWith('image/'))?'[Фото]':(fileName?'[Файл: '+fileName+']':'[Файл]')))
     if (c){ c.lastText = displayText; c.lastAt = m.createdAt }
     const me = this.me()
     if (me){
