@@ -2275,7 +2275,7 @@ export function viewMessages(activeChatId){
             <div class="typing-indicator" id="typingIndicator" style="display:none;font-size:12px;color:var(--green)">\uD83D\uDCDD \u043F\u0435\u0447\u0430\u0442\u0430\u0435\u0442...</div>
           </div>
           <div class="spacer"></div>
-          ${other ? `<button class="btn-ghost btn-sm" id="deleteChatBtn" title="Удалить чат" style="font-size:18px;line-height:1">\uD83D\uDDD1\uFE0F</button>` : ''}
+          ${other ? `<button class="btn-ghost btn-sm chat-delete-btn" id="deleteChatBtn" title="\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0447\u0430\u0442">\uD83D\uDDD1\uFE0F</button>` : ''}
           ${other ? `<a class="btn-outline btn-sm" href="/profile/${other.id}" data-link>Профиль</a>` : ''}
         </div>
         <div class="chat-body" id="chatBody">

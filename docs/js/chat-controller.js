@@ -374,7 +374,11 @@ const ChatController = {
     overlay = document.createElement('div')
     overlay.id = 'chatConfirmModal'
     overlay.className = 'modal-bg open'
-    overlay.innerHTML = '<div class="modal-wrap"><div class="modal" style="max-width:380px"><div class="modal-header"><span class="close" data-close>&times;</span><h2>' + esc(opts.title || '\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435') + '</h2></div><div class="modal-body"><p style="color:var(--t-muted,#6B7280);font-size:14px;margin-bottom:20px">' + esc(opts.text || '') + '</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn-ghost" data-close>' + esc(opts.cancelText || '\u041E\u0442\u043C\u0435\u043D\u0430') + '</button><button class="' + (opts.danger ? 'btn-danger' : 'btn-primary') + '" id="chatConfirmBtn">' + esc(opts.confirmText || '\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C') + '</button></div></div></div></div>'
+    var checkboxHtml = ''
+    if (opts.checkboxLabel) {
+      checkboxHtml = '<label class="modal-checkbox-label"><input type="checkbox" id="modalCheckbox"> ' + esc(opts.checkboxLabel) + '</label>'
+    }
+    overlay.innerHTML = '<div class="modal-wrap"><div class="modal" style="max-width:380px"><div class="modal-header"><span class="close" data-close>&times;</span><h2>' + esc(opts.title || '') + '</h2></div><div class="modal-body"><p style="color:var(--t-muted,#6B7280);font-size:14px;margin-bottom:16px">' + esc(opts.text || '') + '</p>' + checkboxHtml + '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn-ghost" data-close>' + esc(opts.cancelText || '\u041E\u0442\u043C\u0435\u043D\u0430') + '</button><button class="' + (opts.danger ? 'btn-danger' : 'btn-primary') + '" id="chatConfirmBtn">' + esc(opts.confirmText || '') + '</button></div></div></div></div>'
     var root = document.getElementById('modalRoot')
     if (!root) { root = document.createElement('div'); root.id = 'modalRoot'; document.body.appendChild(root) }
     root.appendChild(overlay)
@@ -383,30 +387,32 @@ const ChatController = {
     document.getElementById('chatConfirmBtn').addEventListener('click', function () { overlay.remove(); if (opts.onConfirm) opts.onConfirm() })
   },
 
-  _showDeleteChatModal() {
-    var other = ChatController._getOther()
-    var otherName = other ? other.name : '\u0441\u043E\u0431\u0435\u0441\u0435\u0434\u043D\u0438\u043A\u0430'
-    var overlay = document.createElement('div')
-    overlay.className = 'modal-bg open'
-    overlay.innerHTML = '<div class="modal-wrap"><div class="modal" style="max-width:400px"><div class="modal-header"><span class="close" data-close>&times;</span><h2>\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0447\u0430\u0442</h2></div><div class="modal-body"><p style="color:var(--t-muted,#6B7280);font-size:14px;margin-bottom:16px">\u042D\u0442\u043E \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u043D\u0435\u043E\u0431\u0440\u0430\u0442\u0438\u043C\u043E. \u0412\u0441\u044F \u0438\u0441\u0442\u043E\u0440\u0438\u044F \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0438 \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u0430.</p><label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;margin-bottom:16px"><input type="checkbox" id="deleteChatForBoth"> \u0422\u0430\u043A\u0436\u0435 \u0443\u0434\u0430\u043C\u0438\u0442\u044C \u0434\u043B\u044F ' + esc(otherName) + '</label><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-ghost" data-close>\u041E\u0442\u043C\u0435\u043D\u0430</button><button class="btn-danger" id="deleteChatConfirmBtn">\u0423\u0434\u0430\u043B\u0438\u0442\u044C</button></div></div></div></div>'
-    document.getElementById('modalRoot').appendChild(overlay)
-    overlay.querySelector('[data-close]').addEventListener('click', function () { overlay.remove() })
-    overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove() })
-    document.getElementById('deleteChatConfirmBtn').addEventListener('click', function () {
-      var forBoth = document.getElementById('deleteChatForBoth').checked
-      overlay.remove()
-      if (forBoth) App.deleteChatForBoth(ChatStore.chatId)
-      else App.deleteChatForMe(ChatStore.chatId)
-      window.navigate('/messages')
-    })
+  _getOther() {
+    if (!ChatStore.chatId || !App.me()) return null
+    var chat = App.chat(ChatStore.chatId)
+    if (!chat) return null
+    var meId = App.me().id
+    var otherId = String(chat.clientId) === String(meId) ? chat.freelancerId : chat.clientId
+    return App.user(otherId)
   },
 
-  _getOther() {
-    var me = App.me()
-    var chat = App.chat(ChatStore.chatId)
-    if (!me || !chat) return null
-    var otherId = chat.clientId === me.id ? chat.freelancerId : chat.clientId
-    return App.user(otherId)
+  _showDeleteChatModal() {
+    var other = ChatController._getOther()
+    var otherName = other ? other.name : ''
+    ChatController._showConfirmModal({
+      title: '\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0447\u0430\u0442',
+      text: '\u042D\u0442\u043E \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u043D\u0435\u043E\u0431\u0440\u0430\u0442\u0438\u043C\u043E. \u0412\u0441\u044F \u0438\u0441\u0442\u043E\u0440\u0438\u044F \u043F\u0435\u0440\u0435\u043F\u0438\u0441\u043A\u0438 \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u0430.',
+      confirmText: '\u0423\u0434\u0430\u043B\u0438\u0442\u044C',
+      cancelText: '\u041E\u0442\u043C\u0435\u043D\u0430',
+      danger: true,
+      checkboxLabel: otherName ? '\u0422\u0430\u043A\u0436\u0435 \u0443\u0434\u0430\u043B\u0438\u0442\u044C \u0434\u043B\u044F ' + otherName : '',
+      onConfirm: function () {
+        var forBoth = document.getElementById('modalCheckbox') ? document.getElementById('modalCheckbox').checked : false
+        if (forBoth) App.deleteChatForBoth(ChatStore.chatId)
+        else App.deleteChatForMe(ChatStore.chatId)
+        window.navigate('/messages')
+      }
+    })
   },
 
   _bindInputFocus(signal) {
