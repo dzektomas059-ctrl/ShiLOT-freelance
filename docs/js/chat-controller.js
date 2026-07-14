@@ -1,5 +1,5 @@
 import { App, toggleVoiceRecord, compressAndConvertImage, incrementQuestProgress } from './api.js'
-import { fmtDate, toast } from './utils.js'
+import { fmtDate, toast, esc } from './utils.js'
 import { renderChatMessages, renderChatMessagesBody } from './ui.js'
 
 const ChatStore = {
@@ -299,23 +299,31 @@ const ChatController = {
     menu = document.createElement('div')
     menu.id = 'chatActionMenu'
     menu.className = 'chat-action-menu'
-    menu.innerHTML = '<div class="chat-action-menu-item" data-action="edit">\u270F\u2000\u0420\u0435\u0434\u0430\u043A\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C</div><div class="chat-action-menu-item" data-action="delete">\u2716\u2000\u0423\u0434\u0430\u043B\u0438\u0442\u044C</div>'
-    menu.style.cssText = 'position:absolute;background:var(--bg-card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:100;min-width:160px;overflow:hidden'
+    menu.innerHTML = '<div class="chat-action-menu-item" data-action="edit"><span>\u270F</span> \u0420\u0435\u0434\u0430\u043A\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C</div><div class="chat-action-menu-item" data-action="delete"><span>\u2716</span> \u0423\u0434\u0430\u043B\u0438\u0442\u044C</div>'
     var bubble = document.querySelector('.bubble.out[data-id="' + msgId + '"]') || document.querySelector('.msg-wrapper[data-id="' + msgId + '"]')
     if (!bubble) return
     var rect = bubble.getBoundingClientRect()
-    menu.style.top = (rect.top + window.scrollY) + 'px'
-    menu.style.right = (document.body.clientWidth - rect.right + 40) + 'px'
+    var top = rect.top + window.scrollY
+    var right = document.body.clientWidth - rect.right + 40
+    if (top + menu.offsetHeight + 8 > window.innerHeight + window.scrollY) {
+      top = rect.bottom + window.scrollY - menu.offsetHeight - 8
+    }
+    menu.style.top = Math.max(4, top) + 'px'
+    menu.style.right = Math.max(4, right) + 'px'
     menu.addEventListener('click', function (e) {
-      var action = e.target.dataset.action
-      if (!action) return
+      var item = e.target.closest('.chat-action-menu-item')
+      if (!item) return
+      var action = item.dataset.action
       menu.remove()
       if (action === 'edit') ChatController._startEdit(msgId)
       else if (action === 'delete') ChatController._confirmDeleteMessage(msgId)
     })
     document.body.appendChild(menu)
-    var closer = function (e2) { if (!menu.contains(e2.target)) { menu.remove(); document.removeEventListener('click', closer) } }
-    setTimeout(function () { document.addEventListener('click', closer) }, 10)
+    var closer = function (e2) {
+      if (e2.type === 'keydown' && e2.key !== 'Escape') return
+      if (!menu.contains(e2.target)) { menu.remove(); document.removeEventListener('keydown', closer); document.removeEventListener('click', closer) }
+    }
+    setTimeout(function () { document.addEventListener('click', closer); document.addEventListener('keydown', closer) }, 10)
   },
 
   _startEdit(msgId) {
@@ -351,8 +359,28 @@ const ChatController = {
   _confirmDeleteMessage(msgId) {
     var msg = App.state.messages.find(function (m) { return m.id === msgId })
     var name = msg ? (msg.text ? (msg.text.startsWith('[VOICE_MSG]:') ? '\u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0435' : msg.text.startsWith('[IMAGE_MSG]:') ? '\u0444\u043E\u0442\u043E' : '\u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435') : '\u0444\u043E\u0442\u043E') : '\u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435'
-    if (!confirm('\u0423\u0434\u0430\u043B\u0438\u0442\u044C ' + name + ' \u0434\u043B\u044F \u043E\u0431\u043E\u0438\u0445?')) return
-    App.deleteMessageForAll(msgId)
+    ChatController._showConfirmModal({
+      title: '\u0423\u0434\u0430\u043B\u0438\u0442\u044C ' + name + '?',
+      text: '\u042D\u0442\u043E \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u043D\u0435\u043B\u044C\u0437\u044F \u043E\u0442\u043C\u0435\u043D\u0438\u0442\u044C. \u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u043E \u0434\u043B\u044F \u043E\u0431\u043E\u0438\u0445 \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u043E\u0432.',
+      confirmText: '\u0423\u0434\u0430\u043B\u0438\u0442\u044C',
+      cancelText: '\u041E\u0442\u043C\u0435\u043D\u0430',
+      danger: true,
+      onConfirm: function () { App.deleteMessageForAll(msgId) }
+    })
+  },
+  _showConfirmModal(opts) {
+    var overlay = document.getElementById('chatConfirmModal')
+    if (overlay) overlay.remove()
+    overlay = document.createElement('div')
+    overlay.id = 'chatConfirmModal'
+    overlay.className = 'modal-bg open'
+    overlay.innerHTML = '<div class="modal-wrap"><div class="modal" style="max-width:380px"><div class="modal-header"><span class="close" data-close>&times;</span><h2>' + esc(opts.title || '\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435') + '</h2></div><div class="modal-body"><p style="color:var(--t-muted,#6B7280);font-size:14px;margin-bottom:20px">' + esc(opts.text || '') + '</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn-ghost" data-close>' + esc(opts.cancelText || '\u041E\u0442\u043C\u0435\u043D\u0430') + '</button><button class="' + (opts.danger ? 'btn-danger' : 'btn-primary') + '" id="chatConfirmBtn">' + esc(opts.confirmText || '\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C') + '</button></div></div></div></div>'
+    var root = document.getElementById('modalRoot')
+    if (!root) { root = document.createElement('div'); root.id = 'modalRoot'; document.body.appendChild(root) }
+    root.appendChild(overlay)
+    overlay.querySelector('[data-close]').addEventListener('click', function () { overlay.remove() })
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove() })
+    document.getElementById('chatConfirmBtn').addEventListener('click', function () { overlay.remove(); if (opts.onConfirm) opts.onConfirm() })
   },
 
   _showDeleteChatModal() {
@@ -482,13 +510,9 @@ const ChatController = {
       if (!ChatStore.chatId) { ChatStore.pendingSend = false; if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C' } return }
     }
 
-    let sendText = text
+    let sendText = text || ''
     if (file) {
-      if (file.type.startsWith('image/')) {
-        sendText = text ? text + ' [IMAGE_MSG]:' + file.dataUrl : '[IMAGE_MSG]:' + file.dataUrl
-      } else {
-        sendText = text || ''
-      }
+      sendText = text || ''
     }
 
     var tempId = 'tmp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)
@@ -565,28 +589,35 @@ const ChatController = {
 
   _showPreview(dataUrl, file) {
     const preview = document.getElementById('chatPreview')
-    const img = document.getElementById('chatPreviewImg')
-    const nameEl = document.getElementById('chatPreviewName')
     if (!preview) return
-    preview.style.display = 'block'
-    const isImg = file.type.startsWith('image/')
-    if (isImg && img) {
-      img.src = dataUrl; img.style.display = 'inline'
-      if (nameEl) nameEl.style.display = 'none'
-    } else if (nameEl) {
-      nameEl.textContent = '\uD83D\uDCCE ' + file.name; nameEl.style.display = 'inline'
-      if (img) img.style.display = 'none'
+    preview.style.display = 'flex'
+    preview.innerHTML = ''
+    var thumb = document.createElement('div')
+    thumb.className = 'chat-preview-thumb'
+    var isImg = file.type.startsWith('image/')
+    if (isImg) {
+      thumb.innerHTML = '<img src="' + esc(dataUrl) + '" alt="">'
+    } else {
+      thumb.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--t-muted,#9CA3AF)">\uD83D\uDCCE</div>'
+    }
+    var clearBtn = document.createElement('button')
+    clearBtn.className = 'chat-preview-clear'
+    clearBtn.textContent = '\u00D7'
+    clearBtn.addEventListener('click', function () { ChatController._clearPreview() })
+    thumb.appendChild(clearBtn)
+    preview.appendChild(thumb)
+    if (!isImg) {
+      var nameEl = document.createElement('div')
+      nameEl.className = 'chat-preview-name'
+      nameEl.textContent = file.name
+      preview.appendChild(nameEl)
     }
   },
 
   _clearPreview() {
     const preview = document.getElementById('chatPreview')
-    const img = document.getElementById('chatPreviewImg')
-    const nameEl = document.getElementById('chatPreviewName')
     const fileInput = document.getElementById('chatFileInput')
-    if (preview) preview.style.display = 'none'
-    if (img) { img.src = ''; img.style.display = 'none' }
-    if (nameEl) { nameEl.textContent = ''; nameEl.style.display = 'none' }
+    if (preview) { preview.style.display = 'none'; preview.innerHTML = '' }
     if (fileInput) fileInput.value = ''
     ChatStore.pendingFile = null
   },

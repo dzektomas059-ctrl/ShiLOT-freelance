@@ -2283,11 +2283,7 @@ export function viewMessages(activeChatId){
         </div>
         <form class="chat-form" id="chatForm" action="javascript:void(0)" onsubmit="event.preventDefault();event.stopPropagation();return false;">
           <div class="chat-form-inner">
-            <div class="chat-preview" id="chatPreview" style="display:none">
-              <img id="chatPreviewImg" alt="" style="display:none">
-              <span id="chatPreviewName" style="display:none"></span>
-              <button type="button" id="chatPreviewClear" class="chat-preview-clear">&times;</button>
-            </div>
+            <div class="chat-preview" id="chatPreview" style="display:none"></div>
             <div class="chat-form-row">
               <input class="input" id="chatText" placeholder="Напишите сообщение..." autocomplete="off" onkeydown="ChatController._onInputKeydown(event)">
               <button type="button" class="chat-attach-btn" id="chatAttachBtn" aria-label="Прикрепить файл">📎</button>
@@ -2335,7 +2331,7 @@ export function renderChatMessagesBody(msgs, me){
         textHtml = '<span class="msg-text">' + esc(m.text) + '</span>';
       }
     }
-    const menuBtn = isMine ? '<button class="msg-menu-btn" data-id="' + m.id + '" onclick="ChatController._showActionMenu(\'' + m.id + '\')" style="background:none;border:none;cursor:pointer;color:var(--t-muted,#9CA3AF);font-size:16px;padding:0 4px;line-height:1;opacity:0.4;transition:opacity .15s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.4">\u22EE</button>' : '';
+    const menuBtn = isMine ? '<button class="chat-msg-menu-btn" data-id="' + m.id + '" onclick="ChatController._showActionMenu(\'' + m.id + '\')">\u22EE</button>' : '';
     return '<div class="bubble ' + (isMine ? 'out' : 'in') + '" data-id="' + m.id + '">' + menuBtn + imgHtml + fileHtml + textHtml + '<span class="time">' + fmtDate(m.createdAt) + editedHtml + statusHtml + '</span></div>';
   }).join('');
 }
