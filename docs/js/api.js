@@ -85,6 +85,14 @@ export const fromMessage = m => m && ({
   deletedAt: m?.deleted_at ? Date.parse(m.deleted_at) : null,
   deletedForAll: !!m?.deleted_for_all,
 })
+export function dataUrlToBlob(dataUrl){
+  var parts = dataUrl.split(',')
+  var mime = (parts[0].match(/:(.*?);/)||[])[1] || 'application/octet-stream'
+  var bytes = atob(parts[1])
+  var arr = new Uint8Array(bytes.length)
+  for (var i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i)
+  return new Blob([arr], { type: mime })
+}
 export const fromReview = r => r && ({
   id:r?.id, orderId:r?.order_id, serviceId:r?.service_id,
   reviewerId:r?.reviewer_id, targetId:r?.freelancer_id,
@@ -1265,8 +1273,7 @@ export const App = {
       try {
         var ext = (fileName.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg'
         var path = chatId + '/' + Date.now() + '_' + senderId + '.' + ext
-        var blobResp = await fetch(imageUrl)
-        var blob = await blobResp.blob()
+        var blob = dataUrlToBlob(imageUrl)
         var upRes = await sb.storage.from('chat_attachments').upload(path, blob, { upsert: true, contentType: fileType })
         if (!upRes.error) {
           storageUrl = sb.storage.from('chat_attachments').getPublicUrl(path).data.publicUrl + '?v=' + Date.now()
@@ -1282,15 +1289,13 @@ export const App = {
       else if (fileType.startsWith('audio/') && !raw.startsWith('[VOICE_MSG]:')) sendText = raw || ''
     }
 
-    const payload = { chat_id: chatId, sender_id: senderId }
-    if (sendText) payload.text = sendText
+    const payload = { chat_id: chatId, sender_id: senderId, text: sendText || '' }
     if (storageUrl) payload.image_url = storageUrl
     if (fileName) payload.file_name = fileName
     if (fileType) payload.file_type = fileType
     let { data, error } = await sb.from('messages').insert([payload]).select('*').single()
     if (error && (error.code === '42703' || (error.message && (error.message.includes('file_name') || error.message.includes('file_type'))))) {
-      const fallbackPayload = { chat_id: chatId, sender_id: senderId }
-      if (sendText) fallbackPayload.text = sendText
+      const fallbackPayload = { chat_id: chatId, sender_id: senderId, text: sendText || '' }
       if (storageUrl) fallbackPayload.image_url = storageUrl
       const res = await sb.from('messages').insert([fallbackPayload]).select('*').single()
       data = res.data; error = res.error
