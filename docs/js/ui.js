@@ -766,22 +766,20 @@ export function viewProfile(id){
         <h2 style="margin:0">Портфолио (${portfolio.length})</h2>
         ${own ? `<button class="btn-primary btn-sm" id="addPortfolio">+ Добавить</button>` : ''}
       </div>
-      ${portfolio.length ? `<div class="portfolio-grid">${portfolio.map(p => {
+      ${portfolio.length ? `<div class="portfolio-grid">${portfolio.map((p, i) => {
         const imgs = (p?.imageUrls && p?.imageUrls.length) ? p.imageUrls : (p?.imageUrl ? [p.imageUrl] : []);
         const cover = imgs[0] || '';
-        const more = imgs.length > 1 ? imgs.length - 1 : 0;
         return `
-        <div class="portfolio-item" data-portfolio="${p?.id}" data-portfolio-uid="${id}">
+        <div class="portfolio-item" data-portfolio="${p?.id}" data-portfolio-uid="${id}" style="animation-delay:${i * 0.05}s">
           <div class="p-cover">
-            ${cover ? `<img src="${esc(cover)}" alt="${esc(p?.title)}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">` : '<div style="height:180px;background:#181818;display:flex;align-items:center;justify-content:center;color:#666;border-radius:8px">Нет изображения</div>'}
+            ${cover ? `<img src="${esc(cover)}" alt="${esc(p?.title)}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">` : '<div style="width:100%;height:100%;background:#181818;display:flex;align-items:center;justify-content:center;color:#666;font-size:13px">Нет изображения</div>'}
             ${imgs.length > 1 ? `<span class="p-count">📷 ${imgs.length}</span>` : ''}
-            ${more > 0 ? `<span class="p-add-more">+${more} ещё</span>` : ''}
-          </div>
-          <div class="p-info">
-            <div class="p-title">${esc(p?.title)}</div>
-            ${p?.projectUrl ? `<a href="${esc(p.projectUrl)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--green);margin:4px 0;display:inline-block">🔗 Открыть проект</a>` : ''}
-            <div class="p-desc">${esc(p?.description||'')}</div>
-            ${own ? `<div class="p-actions"><button class="btn-outline btn-sm" data-delete-portfolio="${p?.id}">Удалить</button></div>` : ''}
+            <div class="p-overlay">
+              <div class="p-title">${esc(p?.title)}</div>
+              ${p?.description ? `<div class="p-desc">${esc(p?.description)}</div>` : ''}
+              ${p?.projectUrl ? `<a href="${esc(p.projectUrl)}" target="_blank" rel="noopener" style="font-size:12px;color:rgba(255,255,255,.85);margin:2px 0 0;display:inline-block">🔗 Открыть проект</a>` : ''}
+              ${own ? `<div class="p-actions"><button class="btn-outline btn-sm" data-delete-portfolio="${p?.id}">Удалить</button></div>` : ''}
+            </div>
           </div>
         </div>`;
       }).join('')}` : `<div class="portfolio-empty">${own ? 'Вы ещё не добавили работы в портфолио' : 'Портфолио пока пусто'}</div>`}
