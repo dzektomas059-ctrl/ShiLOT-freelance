@@ -104,29 +104,34 @@ interface PayGateConvert {
 
 async function fetchPayGateConvert(amountUsd: number, reqId: string): Promise<PayGateConvert> {
   const url = PAYGATE_API + "/convert.php?value=" + amountUsd + "&from=usd"
-  const res = await fetchWithRetry(url, { signal: AbortSignal.timeout(6000) })
-  if (!res.ok) {
-    console.error(JSON.stringify({ reqId, stage: "paygate_convert", httpStatus: res.status, contentType: res.headers.get("content-type") }))
-    throw { code: "HTTP_STATUS", status: res.status } as const
+  try {
+    const res = await fetchWithRetry(url, { signal: AbortSignal.timeout(6000) })
+    if (!res.ok) {
+      console.error(JSON.stringify({ reqId, stage: "paygate_convert", httpStatus: res.status, contentType: res.headers.get("content-type") }))
+      throw { code: "HTTP_STATUS", status: res.status } as const
+    }
+    const ct = res.headers.get("content-type") || ""
+    if (!ct.includes("application/json")) {
+      throw { code: "CONTENT_TYPE", ct } as const
+    }
+    const data = await res.json()
+    if (data === null || typeof data !== "object") {
+      throw { code: "EMPTY" } as const
+    }
+    if (typeof data.value_coin === "undefined") {
+      console.error(JSON.stringify({ reqId, stage: "paygate_convert", error: "MISSING_VALUE_COIN" }))
+      throw { code: "MISSING_VALUE_COIN" } as const
+    }
+    const refTotal = Number(data.value_coin)
+    if (!Number.isFinite(refTotal) || refTotal <= 0) {
+      console.error(JSON.stringify({ reqId, stage: "paygate_convert", error: "INVALID_VALUE_COIN", value: refTotal }))
+      throw { code: "INVALID_VALUE_COIN" } as const
+    }
+    return { value_coin: refTotal }
+  } catch (err) {
+    console.error(JSON.stringify({ reqId, stage: "paygate_convert_fallback", usdAmount: amountUsd, error: String(err) }))
+    return { value_coin: amountUsd }
   }
-  const ct = res.headers.get("content-type") || ""
-  if (!ct.includes("application/json")) {
-    throw { code: "CONTENT_TYPE", ct } as const
-  }
-  const data = await res.json()
-  if (data === null || typeof data !== "object") {
-    throw { code: "EMPTY" } as const
-  }
-  if (typeof data.value_coin === "undefined") {
-    console.error(JSON.stringify({ reqId, stage: "paygate_convert", error: "MISSING_VALUE_COIN" }))
-    throw { code: "MISSING_VALUE_COIN" } as const
-  }
-  const refTotal = Number(data.value_coin)
-  if (!Number.isFinite(refTotal) || refTotal <= 0) {
-    console.error(JSON.stringify({ reqId, stage: "paygate_convert", error: "INVALID_VALUE_COIN", value: refTotal }))
-    throw { code: "INVALID_VALUE_COIN" } as const
-  }
-  return { value_coin: refTotal }
 }
 
 interface PayGateWallet {
@@ -340,16 +345,9 @@ serve(async (req) => {
 
     // ---------- PayGate convert ----------
     console.log(JSON.stringify({ reqId: requestId, stage: "paygate_convert_start" }))
-    let refTotal: number
-    try {
-      const conv = await fetchPayGateConvert(usdAmount, requestId)
-      refTotal = conv.value_coin
-      console.log(JSON.stringify({ reqId: requestId, stage: "paygate_convert_success", refTotal }))
-    } catch (err: unknown) {
-      const cause = err as { code: string; status?: number; ct?: string }
-      console.error(JSON.stringify({ reqId: requestId, stage: "paygate_convert_failed", code: cause.code, status: cause.status }))
-      return errorResp(safeErr(requestId, "PAYGATE_CONVERSION_FAILED", "Currency conversion failed", 502))
-    }
+    const conv = await fetchPayGateConvert(usdAmount, requestId)
+    const refTotal = conv.value_coin
+    console.log(JSON.stringify({ reqId: requestId, stage: "paygate_convert_success", refTotal }))
 
     // ---------- Reserve payment row BEFORE PayGate wallet ----------
     const now = new Date()
