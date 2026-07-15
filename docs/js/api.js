@@ -1509,7 +1509,16 @@ export const App = {
       body,
       headers: { 'Idempotency-Key': idempotencyKey },
     })
-    if (error) throw new Error(error.message || 'Ошибка создания платежа')
+    if (error) {
+      let detail = error.message || 'Ошибка создания платежа'
+      try {
+        if (error.context instanceof Response) {
+          const body = await error.context.clone().json()
+          detail = body.message || body.error || detail
+        }
+      } catch(_){}
+      throw new Error(detail)
+    }
     if (!data || !data.payin_address) throw new Error('Пустой ответ от PayGate')
     try { localStorage.setItem('pg_payment_' + data.id, JSON.stringify({ id: data.id, key: idempotencyKey, expires_at: data.expires_at, ts: Date.now() })) } catch(_){}
     return data
