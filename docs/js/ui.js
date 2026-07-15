@@ -2769,6 +2769,9 @@ export function viewAdmin(){
       card('Выводы средств', withdrawalsCount, 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2zm12 5l-4 4m0 0l-4-4m4 4V9', '#admin-withdrawals')+
     '</div>'+
 
+    '<div class="admin-section-title">Действия</div>'+
+    '<div style="margin-bottom:20px"><button class="btn-primary btn-sm" id="adminCreateOrderBtn">+ Создать заказ от клиента</button></div>'+
+
     '<div class="admin-section-title">Модерация и Безопасность</div>'+
     '<div class="admin-grid admin-grid-4">'+
       card('Задания на модерации', pendingJobs, 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z', '#admin-jobs')+
@@ -2797,6 +2800,49 @@ export function viewAdminJobs(){
         (t.moderationStatus !== 'rejected' ? '<button class="btn-outline btn-sm" data-moderate-job="'+t.id+'|rejected">Отклонить</button>' : '')+
         '<a class="btn-ghost btn-sm" href="/task/'+t.id+'" data-link>Открыть</a></div></div></div>';
     }).join('') : emptyState('Нет заданий'))+'</div>';
+}
+
+function openAdminCreateOrderModal(){
+  var users = (App.state.users||[]).filter(function(u){ return u.role === 'client' || u.role === 'freelancer'; });
+  if (!users.length){ toast('Нет пользователей для выбора','error'); return; }
+  openModal('<button class="close" data-close>&times;</button><h2>Создать заказ от клиента</h2>'+
+    '<p class="sub">Администратор создаёт задание от имени выбранного пользователя.</p>'+
+    '<form id="adminCreateOrderForm" onsubmit="event.preventDefault(); return false;">'+
+    '<div class="form-row"><label>Клиент</label><select class="select" name="clientId" required>'+
+    users.map(function(u){ return '<option value="'+u.id+'">'+esc(u.name)+(u.email?' ('+esc(u.email)+')':'')+'</option>'; }).join('')+
+    '</select></div>'+
+    '<div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" placeholder="Например, лендинг для онлайн-курса"><div class="err" data-err="title"></div></div>'+
+    '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" required minlength="20" placeholder="Опишите задачу: что нужно сделать, ссылки, дедлайн..."></textarea><div class="err" data-err="description"></div></div>'+
+    '<div class="row-2"><div class="form-row"><label>Категория</label><select class="select" name="category" required>'+
+    CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+
+    '</select></div><div class="form-row"><label>Бюджет, ₽</label><input class="input" name="budget" type="number" min="100" required placeholder="например, 15000"><div class="err" data-err="budget"></div></div></div>'+
+    '<label class="modal-checkbox-label"><input type="checkbox" name="autoApprove" value="1"> Опубликовать сразу (минуя модерацию)</label>'+
+    '<button class="btn-primary btn-block btn-lg" type="submit">Создать заказ</button></form>');
+  $('#modalRoot [data-close]').onclick = closeModal;
+  $('#adminCreateOrderForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var fd = new FormData(e.target);
+    var data = {
+      title: fd.get('title').toString().trim(),
+      description: fd.get('description').toString().trim(),
+      category: fd.get('category').toString(),
+      budget: Number(fd.get('budget')),
+      clientId: fd.get('clientId').toString(),
+      autoApprove: fd.get('autoApprove') === '1',
+    };
+    var btn = e.target.querySelector('button[type=submit]');
+    clearErrors(e.target);
+    var errs = validateForm({
+      title: { required:true, label:'Название', minLen:5 },
+      description: { required:true, label:'Описание', minLen:20 },
+      budget: { required:true, label:'Бюджет', fieldType:'money', minVal:100 },
+    }, data);
+    if (errs){ applyFieldErrors(e.target, errs); return; }
+    btn.disabled = true; var oldText = btn.textContent; btn.textContent = 'Создаём…';
+    try { await App.adminCreateTask(data); }
+    catch(err){ btn.disabled = false; btn.textContent = oldText; toast('Ошибка: '+(err.message||err),'error'); return; }
+    closeModal(); toast('Заказ создан','success'); navigate('/admin'); render();
+  });
 }
 
 export function viewAdminServices(){
@@ -3915,6 +3961,7 @@ export function bindAfterRender(route, param, params){
     if (sbtn) sbtn.onclick = function(e){ e.preventDefault(); submitSearch(); };
   }
   if (route === 'admin' || route === 'admin-jobs' || route === 'admin-services' || route === 'admin-users'){
+    $('#adminCreateOrderBtn')?.addEventListener('click', function(){ openAdminCreateOrderModal(); });
     $$('[data-moderate-job]').forEach(function(b){ b.onclick = async function(){
       var parts = b.dataset.moderateJob.split('|');
       try { await App.moderateJob(parts[0], parts[1]); toast('Статус задания обновлён','success'); render(); }

@@ -980,6 +980,21 @@ export const App = {
     }
     return t
   },
+  async adminCreateTask({ title, description, category, budget, clientId, autoApprove }){
+    const me = this.me()
+    if (!me || !this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!clientId) throw new Error('Не выбран клиент')
+    const payload = {
+      title, description, category, budget: Number(budget)||0,
+      client_id: clientId, status: 'open',
+      moderation_status: autoApprove ? 'approved' : 'pending',
+    }
+    const { data, error } = await sb.from('jobs').insert([payload]).select().single()
+    if (error) throw error
+    const t = fromJob(data)
+    upsertById(this.state.tasks, t)
+    return t
+  },
   async deleteTask(id){
     const me = this.me(); const t = this.task(id)
     if (!t || !me || t.clientId !== me.id) return false
