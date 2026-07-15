@@ -12,6 +12,19 @@ const PAYGATE_MIN_CONFIRMATIONS = Number(Deno.env.get("PAYGATE_MIN_CONFIRMATIONS
 const PAYGATE_API = "https://api.paygate.to/crypto/polygon/usdc"
 const PAYMENT_TTL_SECONDS = 600
 
+async function fetchWithRetry(url: string, options: RequestInit, retries = 2): Promise<Response> {
+  let lastErr: unknown
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const res = await fetch(url, options)
+      if (res.ok) return res
+      lastErr = { code: "HTTP_STATUS", status: res.status }
+    } catch (e) { lastErr = e }
+    if (i < retries) await new Promise(r => setTimeout(r, 400 * (i + 1)))
+  }
+  throw lastErr
+}
+
 type ErrorCode =
   | "CONFIGURATION_ERROR"
   | "UNAUTHORIZED"
@@ -62,22 +75,27 @@ interface PayGateInfo {
   rate?: number
 }
 
+const PAYGATE_DEFAULT_MINIMUM = 0.5
+
 async function fetchPayGateInfo(reqId: string): Promise<PayGateInfo> {
   const url = PAYGATE_API + "/info.php"
-  const res = await fetch(url, { signal: AbortSignal.timeout(10000) })
-  if (!res.ok) {
-    console.error(JSON.stringify({ reqId, stage: "paygate_info", httpStatus: res.status, contentType: res.headers.get("content-type") }))
-    throw { code: "HTTP_STATUS", status: res.status } as const
+  try {
+    const res = await fetchWithRetry(url, { signal: AbortSignal.timeout(6000) })
+    const ct = res.headers.get("content-type") || ""
+    if (!ct.includes("application/json")) {
+      console.error(JSON.stringify({ reqId, stage: "paygate_info", error: "CONTENT_TYPE", ct }))
+      return { minimum: PAYGATE_DEFAULT_MINIMUM }
+    }
+    const data = await res.json()
+    if (data === null || typeof data !== "object") {
+      console.error(JSON.stringify({ reqId, stage: "paygate_info", error: "EMPTY" }))
+      return { minimum: PAYGATE_DEFAULT_MINIMUM }
+    }
+    return { minimum: Number(data.minimum) || PAYGATE_DEFAULT_MINIMUM, rate: data.rate ? Number(data.rate) : undefined }
+  } catch (err) {
+    console.error(JSON.stringify({ reqId, stage: "paygate_info_failed", error: String(err) }))
+    return { minimum: PAYGATE_DEFAULT_MINIMUM }
   }
-  const ct = res.headers.get("content-type") || ""
-  if (!ct.includes("application/json")) {
-    throw { code: "CONTENT_TYPE", ct } as const
-  }
-  const data = await res.json()
-  if (data === null || typeof data !== "object") {
-    throw { code: "EMPTY" } as const
-  }
-  return { minimum: Number(data.minimum) || 0, rate: data.rate ? Number(data.rate) : undefined }
 }
 
 interface PayGateConvert {
@@ -86,7 +104,7 @@ interface PayGateConvert {
 
 async function fetchPayGateConvert(amountUsd: number, reqId: string): Promise<PayGateConvert> {
   const url = PAYGATE_API + "/convert.php?value=" + amountUsd + "&from=usd"
-  const res = await fetch(url, { signal: AbortSignal.timeout(10000) })
+  const res = await fetchWithRetry(url, { signal: AbortSignal.timeout(6000) })
   if (!res.ok) {
     console.error(JSON.stringify({ reqId, stage: "paygate_convert", httpStatus: res.status, contentType: res.headers.get("content-type") }))
     throw { code: "HTTP_STATUS", status: res.status } as const
@@ -123,7 +141,7 @@ async function fetchPayGateWallet(refTotal: number, callbackUrl: string, reqId: 
   }
   const url = PAYGATE_API + "/wallet.php?address=" + encodeURIComponent(PAYGATE_WALLET) +
     "&callback=" + encodeURIComponent(callbackUrl) + "&value=" + refTotal
-  const res = await fetch(url, { signal: AbortSignal.timeout(12000) })
+  const res = await fetchWithRetry(url, { signal: AbortSignal.timeout(6000) })
   if (!res.ok) {
     console.error(JSON.stringify({ reqId, stage: "paygate_wallet", httpStatus: res.status, contentType: res.headers.get("content-type") }))
     throw { code: "HTTP_STATUS", status: res.status } as const
@@ -310,18 +328,10 @@ serve(async (req) => {
 
     // ---------- PayGate info ----------
     console.log(JSON.stringify({ reqId: requestId, stage: "paygate_info_start", usdAmount }))
-    let minimum = 0
-    let paygateRate: number | undefined
-    try {
-      const info = await fetchPayGateInfo(requestId)
-      minimum = info.minimum
-      paygateRate = info.rate
-      console.log(JSON.stringify({ reqId: requestId, stage: "paygate_info_success", minimum, rate: paygateRate }))
-    } catch (err: unknown) {
-      const cause = err as { code: string; status?: number; ct?: string }
-      console.error(JSON.stringify({ reqId: requestId, stage: "paygate_info_failed", code: cause.code, status: cause.status }))
-      return errorResp(safeErr(requestId, "PAYGATE_INFO_FAILED", "Payment gateway info unavailable", 502))
-    }
+    const info = await fetchPayGateInfo(requestId)
+    const minimum = info.minimum
+    const paygateRate = info.rate
+    console.log(JSON.stringify({ reqId: requestId, stage: "paygate_info_success", minimum, rate: paygateRate }))
 
     if (minimum > 0 && usdAmount < minimum) {
       return errorResp(safeErr(requestId, "AMOUNT_BELOW_MINIMUM",

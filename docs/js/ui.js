@@ -3512,8 +3512,12 @@ export async function openPaymentModal(orderId){
     paygateStartBtn.onclick = async function(){
       if (paygateStartBtn.disabled) return;
       paygateStartBtn.disabled = true; paygateStartBtn.textContent = 'Создаём платёж…';
+      var loadingTimeout = setTimeout(function(){
+        if(paygateStartBtn.textContent === 'Создаём платёж…') paygateStartBtn.textContent = '⏳ Платёж ещё создаётся…';
+      }, 3000);
       try {
         var data = await App.createPayGatePayment(null, orderId);
+        clearTimeout(loadingTimeout);
         paygatePaymentId = data.id;
         try { localStorage.setItem('pg_pay_order_' + orderId, data.id); } catch(_){}
         paygateWallet.textContent = data.payin_address || '—';
@@ -3529,7 +3533,7 @@ export async function openPaymentModal(orderId){
         paygateInfo.style.display = 'block';
         paygateStartBtn.textContent = '✅ Платёж создан';
         paygateCheckBtn.style.display = 'block';
-      } catch(e){ toast('Ошибка: ' + (e.message||'Не удалось создать платёж'), 'error'); paygateStartBtn.disabled = false; paygateStartBtn.textContent = '💳 Оплатить USDC'; }
+      } catch(e){ clearTimeout(loadingTimeout); toast('Ошибка: ' + (e.message||'Не удалось создать платёж'), 'error'); paygateStartBtn.disabled = false; paygateStartBtn.textContent = '💳 Оплатить USDC'; }
     };
   }
   if (paygateCopyBtn){
