@@ -519,6 +519,7 @@ export const App = {
             this.state.session = newId
             if (!newId){ try { localStorage.removeItem('minilit_profile_cache') } catch(_){} }
             await this.fetchAll()
+            this.lazyFetchAll()
             if (newId){
               await this.ensureProfile()
               this._cacheProfile()
@@ -583,6 +584,7 @@ export const App = {
       }
       this.state.isLoaded = true
       window.render()
+      this.lazyFetchAll()
     }
   },
   async ensureProfile(){
@@ -614,17 +616,8 @@ export const App = {
     return null
   },
   async fetchAll(){
-    const sessionId = this.state.session
-    let isAdmin = false
-    if (sessionId){
-      try {
-        const { data: myProfile } = await sb.from('profiles').select('is_admin').eq('id', sessionId).maybeSingle()
-        isAdmin = myProfile?.is_admin === true
-      } catch(e) { console.warn('fetchAll: admin check failed', e) }
-    }
     this._gen++
     const gen = this._gen
-    const me = this.me()
     const safeQuery = async (label, promise) => {
       try {
         const res = await promise
@@ -645,59 +638,55 @@ export const App = {
         return { data: [], error: e }
       }
     }
-    const notifPromise = (me && sessionId)
-      ? sb.from('notifications').select('id,user_id,type,title,body,data,link,is_read,created_at').eq('user_id', sessionId).order('created_at', { ascending: false }).limit(50)
-      : Promise.resolve({ data: [] })
-    const complaintsPromise = isAdmin
-      ? sb.from('complaints').select('id,complainant_id,target_type,target_id,reason,status,created_at')
-      : Promise.resolve({ data: [] })
-    const withdrawalsPromise = isAdmin
-      ? sb.from('withdrawals').select('id,user_id,amount,wallet_address,status,created_at').order('created_at', { ascending: false }).limit(100)
-      : Promise.resolve({ data: [] })
-    const meId = sessionId
-    const tavernPropsPromise = meId
-      ? sb.from('tavern_proposals').select('id,project_id,freelancer_id,cover_letter,price,status,created_at').eq('freelancer_id', meId).limit(100)
-      : Promise.resolve({ data: [] })
-    const disputesPromise = isAdmin
-      ? sb.from('disputes').select('id,order_id,opened_by,reason,admin_decision,client_share,freelancer_share,status,created_at,resolved_at').order('created_at', { ascending: false })
-      : Promise.resolve({ data: [] })
-    const [p, j, s, a, o, cc, r, pr, pf, nn, bk, tp, complaints, withdrawals, tavernProps, disputes] = await Promise.all([
+    const [p, j, s] = await Promise.all([
       safeQuery('profiles', sb.from('public_profiles').select('*').range(0, 49)),
       safeQuery('jobs', sb.from('jobs').select('id,title,description,category,budget,client_id,status,moderation_status,created_at').order('created_at', { ascending: false }).range(0, 49)),
       safeQuery('services', sb.from('services').select('id,title,description,category,price,freelancer_id,moderation_status,created_at').order('created_at', { ascending: false }).limit(100)),
-      safeQuery('applications', sb.from('applications').select('id,job_id,freelancer_id,message,status,created_at').order('created_at', { ascending: false }).limit(100)),
-      safeQuery('orders', sb.from('orders').select('id,service_id,client_id,freelancer_id,status,price,title,payment_proof,escrow_amount,dispute_reason,delivered_at,auto_close_days,auto_close_at,closed_at,dispute_opened_at,created_at,updated_at').order('created_at', { ascending: false }).limit(100)),
-      safeQuery('chats', sb.from('chats').select('id,client_id,freelancer_id,job_id,order_id,last_text,last_at,created_at').order('last_at', { ascending: false }).limit(100)),
-      safeQuery('reviews', sb.from('reviews').select('id,order_id,service_id,reviewer_id,freelancer_id,target_role,stars,text,created_at').order('created_at', { ascending: false }).limit(100)),
-      safeQuery('proposals', sb.from('proposals').select('id,task_id,freelancer_id,title,description,price,deadline,video_url,status,created_at').order('created_at', { ascending: false }).range(0, 49)),
-      safeQuery('portfolio', sb.from('portfolio').select('id,user_id,title,description,image_url,image_urls,project_url,created_at').order('created_at', { ascending: false }).limit(100)),
-      safeQuery('notifications', notifPromise),
-      safeQuery('bookmarks', sb.from('bookmarks').select('id,user_id,target_type,target_id,created_at').limit(100)),
-      safeQuery('tavern_projects', sb.from('tavern_projects').select('id,title,description,budget,category,client_id,status,proposal_count,created_at,closed_at').eq('status','open').order('created_at', { ascending: false }).limit(100)),
-      safeQuery('complaints', complaintsPromise),
-      safeQuery('withdrawals', withdrawalsPromise),
-      safeQuery('tavern_proposals', tavernPropsPromise),
-      safeQuery('disputes', disputesPromise),
     ])
     if (gen !== this._gen) return
     this.state.users    = (p.data||[]).map(fromProfile)
     this.state.tasks    = (j.data||[]).map(fromJob)
     this.state.services = (s.data||[]).map(fromService)
-    this.state.responses= (a.data||[]).map(fromApplication)
-    this.state.orders   = (o.data||[]).map(fromOrder)
-    this.state.chats    = (cc.data||[]).map(fromChat)
-    this.state.reviews  = (r.data||[]).map(fromReview)
-    this.state.proposals= (pr.data||[]).map(fromProposal)
-    this.state.portfolio= (pf.data||[]).map(fromPortfolio)
-    this.state.notifications = (nn?.data||[]).map(fromNotification)
-    this.state.notifUnread = this.state.notifications.filter(nt => !nt.read).length
-    this.state.bookmarks = (bk?.data||[]).map(fromBookmark)
-    this._tavernProjects = (tp?.data||[]).map(fromTavernProject)
-    this._tavernProposals = (tavernProps?.data||[]).map(fromTavernProposal)
-    this.state.complaints = (complaints?.data||[]).map(fromComplaint)
-    this.state.withdrawals = (withdrawals?.data||[]).map(fromWithdrawal)
-    this.state.disputes  = (disputes?.data||[]).map(fromDispute)
     setTimeout(function(){ try { updateCategoryCounters() } catch(_){} }, 100)
+  },
+  async lazyFetchAll(){
+    const sessionId = this.state.session
+    const meId = sessionId
+    const gen = this._gen
+    const safeQuery = async (label, promise, cb) => {
+      try {
+        const res = await promise
+        if (res && res.error) {
+          console.warn(`lazyFetchAll: "${label}" query returned error:`, res.error.message || res.error)
+          return
+        }
+        if (res && (res.data||[]).length > 0) {
+          if (cb) cb(res.data)
+          if (gen === this._gen && typeof window.scheduleRender === 'function') window.scheduleRender()
+        }
+      }
+      catch(e) { console.warn(`lazyFetchAll: "${label}" query failed:`, e) }
+    }
+    const isAdm = this.isAdmin()
+    safeQuery('applications', sb.from('applications').select('id,job_id,freelancer_id,message,status,created_at').order('created_at', { ascending: false }).limit(100), (d) => { this.state.responses = d.map(fromApplication) })
+    safeQuery('orders', sb.from('orders').select('id,service_id,client_id,freelancer_id,status,price,title,payment_proof,escrow_amount,dispute_reason,delivered_at,auto_close_days,auto_close_at,closed_at,dispute_opened_at,created_at,updated_at').order('created_at', { ascending: false }).limit(100), (d) => { this.state.orders = d.map(fromOrder) })
+    safeQuery('chats', sb.from('chats').select('id,client_id,freelancer_id,job_id,order_id,last_text,last_at,created_at').order('last_at', { ascending: false }).limit(100), (d) => { this.state.chats = d.map(fromChat) })
+    safeQuery('reviews', sb.from('reviews').select('id,order_id,service_id,reviewer_id,freelancer_id,target_role,stars,text,created_at').order('created_at', { ascending: false }).limit(100), (d) => { this.state.reviews = d.map(fromReview) })
+    safeQuery('proposals', sb.from('proposals').select('id,task_id,freelancer_id,title,description,price,deadline,video_url,status,created_at').order('created_at', { ascending: false }).range(0, 49), (d) => { this.state.proposals = d.map(fromProposal) })
+    safeQuery('portfolio', sb.from('portfolio').select('id,user_id,title,description,image_url,image_urls,project_url,created_at').order('created_at', { ascending: false }).limit(100), (d) => { this.state.portfolio = d.map(fromPortfolio) })
+    if (meId) {
+      safeQuery('notifications', sb.from('notifications').select('id,user_id,type,title,body,data,link,is_read,created_at').eq('user_id', meId).order('created_at', { ascending: false }).limit(50), (d) => { this.state.notifications = d.map(fromNotification); this.state.notifUnread = this.state.notifications.filter(nt => !nt.read).length })
+    }
+    safeQuery('bookmarks', sb.from('bookmarks').select('id,user_id,target_type,target_id,created_at').limit(100), (d) => { this.state.bookmarks = d.map(fromBookmark) })
+    safeQuery('tavern_projects', sb.from('tavern_projects').select('id,title,description,budget,category,client_id,status,proposal_count,created_at,closed_at').eq('status','open').order('created_at', { ascending: false }).limit(100), (d) => { this._tavernProjects = d.map(fromTavernProject) })
+    if (meId) {
+      safeQuery('tavern_proposals', sb.from('tavern_proposals').select('id,project_id,freelancer_id,cover_letter,price,status,created_at').eq('freelancer_id', meId).limit(100), (d) => { this._tavernProposals = d.map(fromTavernProposal) })
+    }
+    if (isAdm) {
+      safeQuery('complaints', sb.from('complaints').select('id,complainant_id,target_type,target_id,reason,status,created_at'), (d) => { this.state.complaints = d.map(fromComplaint) })
+      safeQuery('withdrawals', sb.from('withdrawals').select('id,user_id,amount,wallet_address,status,created_at').order('created_at', { ascending: false }).limit(100), (d) => { this.state.withdrawals = d.map(fromWithdrawal) })
+      safeQuery('disputes', sb.from('disputes').select('id,order_id,opened_by,reason,admin_decision,client_share,freelancer_share,status,created_at,resolved_at').order('created_at', { ascending: false }), (d) => { this.state.disputes = d.map(fromDispute) })
+    }
   },
   async loadMore(table){
     const cfg = {
@@ -772,6 +761,7 @@ export const App = {
     }
     this.state.session = data.user.id
     try { await this.fetchAll() } catch(_){}
+    this.lazyFetchAll()
     try { await this.touchOnline() } catch(_){}
     this._cacheProfile()
     const user = this.me()
