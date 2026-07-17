@@ -12,6 +12,7 @@ var PRECACHE = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './manifest.json',
+  './css/styles.css',
   './js/api.js',
   './js/app.js',
   './js/auth.js',
