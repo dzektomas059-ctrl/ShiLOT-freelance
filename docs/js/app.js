@@ -228,7 +228,7 @@ function navigate(path, opts){
   if (typeof opts === 'boolean') opts = { replace: opts }
   opts = opts || {}
   var full = typeof _spaBase !== 'undefined' ? _spaBase + '/' + path.replace(/^\//,'') : '/' + path.replace(/^\//,'')
-  full = full.replace(/\/$/,'') || (typeof _spaBase !== 'undefined' ? _spaBase : '/')
+  full = full.replace(/\/$/,'') || '/'
   if (full === location.href.replace(location.origin, '').split('#')[0]) return
   if (opts.replace){ history.replaceState(null, '', full) }
   else { history.pushState(null, '', full) }
