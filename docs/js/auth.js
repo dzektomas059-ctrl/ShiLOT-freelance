@@ -403,3 +403,6 @@ export function requireAuth(action='Это действие требует вх�
 export function loginPrompt(){
   return `<div class="container">${emptyState('Войдите в аккаунт','<button class="btn-primary" id="reqLogin">Войти</button>')}</div>`;
 }
+
+window.subscribePush = subscribePush;
+window.unsubscribePush = unsubscribePush;
