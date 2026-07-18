@@ -1,5 +1,5 @@
 import { sb } from './config.min.js'
-import { $, $$, esc, toast, emptyState, formatCountdown, colorFor, initials, urlBase64ToUint8Array } from './utils.min.js'
+import { $, $$, esc, toast, emptyState, formatCountdown, colorFor, initials } from './utils.min.js'
 import { App, validateForm, applyFieldErrors, showCustomNotification, showQuestsModal_impl, incrementQuestProgress } from './api.min.js'
 
 const ONBOARDING_STEPS = [
@@ -9,8 +9,6 @@ const ONBOARDING_STEPS = [
   {icon:'💬',title:'Чат и Safe Deal',body:'Обсуждайте детали в чате. Оплачивайте через Safe Deal — деньги в эскроу до завершения заказа.'},
   {icon:'🎯',title:'Ежедневные квесты',body:'Выполняйте квесты (actions) каждый день и зарабатывайте бонусные коннекты для откликов.'},
 ]
-const VAPID_PUBLIC_KEY = ''
-
 export function showLogin(){
   window._openModal(`
     <button class="close" data-close>&times;</button>
@@ -326,18 +324,44 @@ export function showOnboarding(){
   renderStep();
 }
 
-export async function subscribePush(){
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-  if (!VAPID_PUBLIC_KEY) return false;
+export async function subscribePush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    console.warn('Push-уведомления не поддерживаются браузером');
+    return false;
+  }
   try {
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({
+    const registration = await navigator.serviceWorker.ready;
+    const existingSub = await registration.pushManager.getSubscription();
+    if (existingSub) return existingSub;
+
+    const publicVapidKey = 'BIQR9UmuEqYHI_th5IMGQhyQfCPtgznOg2OLeM5aJPvFIMHGrx5hVlcmA_zn_kDqZ_bGV8rGvFFtpQfRGDb0eCk';
+
+    const padding = '='.repeat((4 - publicVapidKey.length % 4) % 4);
+    const base64 = (publicVapidKey + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+
+    const subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      applicationServerKey: outputArray
     });
-    localStorage.setItem('push_sub', JSON.stringify(sub));
+
+    localStorage.setItem('push_sub', JSON.stringify(subscription));
+    console.log('Пользователь успешно подписан на Push:', subscription);
+
+    if (window.App && window.App.me && window.App.me()) {
+      const userId = window.App.me().id;
+      await window.sb.from('profiles').update({ push_subscription: subscription }).eq('id', userId);
+    }
+
     return true;
-  } catch(e){ console.warn('Push subscribe error:', e); return false; }
+  } catch (error) {
+    console.error('Ошибка подписки на Push:', error);
+    return false;
+  }
 }
 
 export async function unsubscribePush(){

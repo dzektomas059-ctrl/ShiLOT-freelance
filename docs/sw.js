@@ -103,3 +103,32 @@ self.addEventListener('fetch', function(e) {
   // Остальное — сеть с фоллбэком на кэш
   e.respondWith(networkFirst(e.request))
 })
+
+self.addEventListener('push', function(event) {
+  let data = { title: 'MiniLIT', body: 'Новое уведомление!' };
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch (e) {
+      data = { title: 'MiniLIT', body: event.data.text() };
+    }
+  }
+
+  const options = {
+    body: data.body,
+    icon: '/icons/icon-192.png',
+    badge: '/icons/favicon.ico',
+    data: data.link || '/'
+  };
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, options)
+  );
+});
+
+self.addEventListener('notificationclick', function(event) {
+  event.notification.close();
+  event.waitUntil(
+    clients.openWindow(event.notification.data)
+  );
+});
