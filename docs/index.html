@@ -62,23 +62,6 @@
 <link rel="icon" type="image/x-icon" href="./icons/favicon.ico">
 <link rel="shortcut icon" href="./icons/favicon.ico">
 <link rel="manifest" href="./manifest.json">
-<!-- Yandex.Metrika counter -->
-<script type="text/javascript">
-(function(m,e,t,r,i,k,a){
-    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-    m[i].l=1*new Date();
-    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=110543133', 'ym');
-
-ym(110543133, 'init', {
-    clickmap:true,
-    trackLinks:true,
-    accurateTrackBounce:true,
-    webvisor:true
-});
-</script>
-<!-- /Yandex.Metrika counter -->
 <!-- в•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђв•ђ -->
 <script>
 (function(){
@@ -202,7 +185,8 @@ html[data-theme="dark"] .search input#globalSearch{background:var(--t-search,#1a
 .spinner,.loading .spinner{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
-<link rel="stylesheet" href="css/styles.css">
+<link rel="preload" href="css/styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="css/styles.css"></noscript>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
@@ -359,20 +343,20 @@ restoreSPAPath()
       <div class="muted small" style="margin-top:10px">Фриланс-маркетплейс нового поколения. Делаем то, что любим, и любим то, что делаем.</div>
     </div>
     <div>
-      <h5>О ShiLOT</h5>
+      <h2>О ShiLOT</h2>
       <ul>
         <li><a href="#terms" onclick="event.stopPropagation();">Пользовательское соглашение</a></li>
         <li><a href="#privacy" onclick="event.stopPropagation();">Политика конфиденциальности</a></li>
       </ul>
     </div>
     <div>
-      <h5>Сообщество</h5>
+      <h2>Сообщество</h2>
       <ul>
         <li><a href="#habr" onclick="event.stopPropagation();">Хабр</a></li>
       </ul>
     </div>
     <div>
-      <h5>Ресурсы</h5>
+      <h2>Ресурсы</h2>
       <ul>
         <li><a href="#blog" onclick="event.stopPropagation();">Блог</a></li>
         <li><a href="#for-buyers" onclick="event.stopPropagation();">Покупателям</a></li>
@@ -382,7 +366,7 @@ restoreSPAPath()
       </ul>
     </div>
     <div>
-      <h5>Помощь</h5>
+      <h2>Помощь</h2>
       <ul>
         <li><a href="#faq" onclick="event.stopPropagation();">Вопросы и ответы</a></li>
         <li><a href="#support" onclick="event.stopPropagation();">Служба поддержки</a></li>
@@ -426,6 +410,23 @@ restoreSPAPath()
 <div id="lightboxRoot"></div>
 <div id="toastWrap" class="toast-wrap"></div>
 <script type="module" src="./js/app.min.js"></script>
+<!-- Yandex.Metrika counter -->
+<script>
+(function(m,e,t,r,i,k,a){
+    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=110543133', 'ym');
+
+ym(110543133, 'init', {
+    clickmap:true,
+    trackLinks:true,
+    accurateTrackBounce:true,
+    webvisor:true
+});
+</script>
+<!-- /Yandex.Metrika counter -->
 </body>
 </html>
 
