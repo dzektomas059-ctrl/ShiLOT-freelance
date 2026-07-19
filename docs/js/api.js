@@ -1280,7 +1280,7 @@ export const App = {
         var ext = (fileName.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg'
         var path = chatId + '/' + Date.now() + '_' + senderId + '.' + ext
         var blob = dataUrlToBlob(imageUrl)
-        await sb.storage.from('chat_attachments').upload(path, blob, { upsert: true, contentType: fileType })
+        await sb.storage.from('chat_attachments').upload(path, blob, { upsert: true, cacheControl: '31536000', contentType: fileType })
       } catch(_){}
     }
 
@@ -1583,7 +1583,7 @@ export const App = {
     const ext = (file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg'
     const path = `${me.id}/${Date.now()}.${ext}`
     const { error: upErr } = await sb.storage.from(bucket).upload(path, file, {
-      upsert: true, cacheControl: '3600', contentType: file.type || undefined,
+      upsert: true, cacheControl: '31536000', contentType: file.type || undefined,
     })
     if (upErr) throw upErr
     const { data: { publicUrl } } = sb.storage.from(bucket).getPublicUrl(path)
@@ -2130,7 +2130,7 @@ export const App = {
       if (typeof onUploadProgress === 'function') onUploadProgress(10)
       await ensureBucket('portfolio_videos')
       const { error: upErr } = await sb.storage.from('portfolio_videos')
-        .upload(path, file, { cacheControl:'3600', upsert:false, contentType: file.type || 'video/mp4' })
+        .upload(path, file, { cacheControl:'31536000', upsert:false, contentType: file.type || 'video/mp4' })
       if (upErr) return { ok:false, error:'Не удалось загрузить видео: ' + upErr.message }
       if (typeof onUploadProgress === 'function') onUploadProgress(85)
       const { data: pub } = sb.storage.from('portfolio_videos').getPublicUrl(path)

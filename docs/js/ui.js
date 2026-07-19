@@ -3629,7 +3629,7 @@ export function openPortfolioModal(){
           btn.textContent = 'Загружаем '+(i+1)+'/'+pendingFiles.length+'...';
           var ext = (f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg';
           var path = me.id+'/'+Date.now()+'_'+i+'.'+ext;
-          var upRes = await sb.storage.from('portfolio').upload(path, f, { upsert: true, cacheControl: '3600', contentType: f.type || undefined });
+          var upRes = await sb.storage.from('portfolio').upload(path, f, { upsert: true, cacheControl: '31536000', contentType: f.type || undefined });
           if (upRes.error) throw upRes.error;
           var pubUrl = sb.storage.from('portfolio').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
           image_urls.push(pubUrl);
