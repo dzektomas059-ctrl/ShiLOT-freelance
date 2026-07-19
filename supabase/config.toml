@@ -1,7 +1,11 @@
 [auth]
 enabled = true
-site_url = "https://minilit-freelance-25ps.vercel.app"
-additional_redirect_urls = ["https://minilit-freelance-25ps.vercel.app/**"]
+site_url = "https://www.shilot.xyz"
+additional_redirect_urls = [
+  "https://minilit-freelance-25ps.vercel.app/**",
+  "https://www.shilot.xyz/**",
+  "https://shilot.xyz/**",
+]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 [ auth.mfa ]
