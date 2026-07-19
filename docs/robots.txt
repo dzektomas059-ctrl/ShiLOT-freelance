@@ -8,4 +8,4 @@ Disallow: /#admin-complaints
 Disallow: /#admin-disputes
 Disallow: /#admin-withdrawals
 
-Sitemap: https://dzektomas059-ctrl.github.io/minilit-freelance/sitemap.xml
+Sitemap: https://minilit-freelance-25ps.vercel.app/sitemap.xml

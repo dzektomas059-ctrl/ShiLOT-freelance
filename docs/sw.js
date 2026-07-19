@@ -1,10 +1,10 @@
 /*
- * MiniLIT Service Worker
+ * ShiLOT Service Worker
  * v4 — network-first для JS/CSS/HTML (чтобы новые деплои сразу подхватывались),
  *      cache-first для картинок/шрифтов/иконок.
  * Также добавлены новые модули chat-controller.js и realtime.js в PRECACHE.
  */
-var CACHE = 'minilit-v8'
+var CACHE = 'shilot-v8'
 var PRECACHE = [
   './',
   './index.html',
@@ -39,7 +39,7 @@ self.addEventListener('activate', function(e) {
   e.waitUntil(
     caches.keys().then(function(keys) {
       return Promise.all(
-        keys.filter(function(k) { return k !== CACHE && k.startsWith('minilit-') }).map(function(k) { return caches.delete(k) })
+        keys.filter(function(k) { return k !== CACHE && k.startsWith('shilot-') }).map(function(k) { return caches.delete(k) })
       )
     }).then(function() { return self.clients.claim() })
   )
@@ -105,12 +105,12 @@ self.addEventListener('fetch', function(e) {
 })
 
 self.addEventListener('push', function(event) {
-  let data = { title: 'MiniLIT', body: 'Новое уведомление!' };
+  let data = { title: 'ShiLOT', body: 'Новое уведомление!' };
   if (event.data) {
     try {
       data = event.data.json();
     } catch (e) {
-      data = { title: 'MiniLIT', body: event.data.text() };
+      data = { title: 'ShiLOT', body: event.data.text() };
     }
   }
 

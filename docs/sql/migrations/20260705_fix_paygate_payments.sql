@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — Fix: Create paygate_payments table + increment_balance RPC
+﻿-- ============================================================
+-- ShiLOT — Fix: Create paygate_payments table + increment_balance RPC
 -- Выполнить в Supabase SQL Editor
 -- ============================================================
 

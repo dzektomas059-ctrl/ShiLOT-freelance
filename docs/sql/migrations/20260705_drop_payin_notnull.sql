@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — Remove NOT NULL from payin_address in paygate_payments
+﻿-- ============================================================
+-- ShiLOT — Remove NOT NULL from payin_address in paygate_payments
 -- Выполнить в Supabase SQL Editor
 -- ============================================================
 

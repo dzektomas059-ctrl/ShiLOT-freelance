@@ -1,7 +1,7 @@
 {
-  "name": "MiniLIT — фриланс-маркетплейс",
-  "short_name": "MiniLIT",
-  "description": "Биржа заданий и магазин услуг MiniLIT",
+  "name": "ShiLOT — фриланс-маркетплейс",
+  "short_name": "ShiLOT",
+  "description": "Биржа заданий и магазин услуг ShiLOT",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

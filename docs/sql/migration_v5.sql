@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — SQL Migration v5: Zero Trust Security Audit
+﻿-- ============================================================
+-- ShiLOT — SQL Migration v5: Zero Trust Security Audit
 -- Выполнить в Supabase SQL Editor ПОСЛЕ migration_v4.sql
 -- ============================================================
 

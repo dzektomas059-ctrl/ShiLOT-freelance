@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — SQL Migration v4: Balance audit ledger + EVM validation
+﻿-- ============================================================
+-- ShiLOT — SQL Migration v4: Balance audit ledger + EVM validation
 -- Выполнить в Supabase SQL Editor ПОСЛЕ migration_v3.sql
 -- ============================================================
 

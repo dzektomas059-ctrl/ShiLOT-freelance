@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — Fix missing columns in paygate_payments
+﻿-- ============================================================
+-- ShiLOT — Fix missing columns in paygate_payments
 -- Выполнить в Supabase SQL Editor
 -- ============================================================
 

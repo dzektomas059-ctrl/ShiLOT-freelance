@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — Fix admin SELECT policies for orders
+﻿-- ============================================================
+-- ShiLOT — Fix admin SELECT policies for orders
 -- Проблема: политики members read order и members update order
 -- не содержали OR public.is_admin(), поэтому админ не видел
 -- все заказы, и статистика в админ-панели показывала 0.

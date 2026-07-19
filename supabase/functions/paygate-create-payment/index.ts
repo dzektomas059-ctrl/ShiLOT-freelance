@@ -60,7 +60,7 @@ function jsonResp(body: unknown, status: number, reqId: string, extraHeaders?: R
     headers: {
       ...corsHeaders,
       "Content-Type": "application/json",
-      "X-MiniLIT-Function-Version": FUNCTION_VERSION,
+      "X-ShiLOT-Function-Version": FUNCTION_VERSION,
       ...(extraHeaders || {}),
     },
   })

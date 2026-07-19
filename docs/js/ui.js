@@ -231,7 +231,7 @@ export function viewHome(){
     + '<div class="particles">' + Array.from({length:20},function(_,i){return '<div class="particle" style="left:'+(Math.random()*100)+'%;top:'+(Math.random()*100)+'%;animation-delay:'+(Math.random()*8)+'s"></div>';}).join('') + '</div>'
     + '<div class="container landing-hero-content">'
     + '<h1 class="hero-title">Фриланс, в котором всё<br><span style="color:var(--green)">на своих местах</span></h1>'
-    + '<p class="hero-sub">MiniLIT — биржа заказов и магазин услуг в одном окне. Заказчики получают исполнителей за пару кликов, фрилансеры — стабильный поток заказов и понятные правила.</p>'
+    + '<p class="hero-sub">ShiLOT — биржа заказов и магазин услуг в одном окне. Заказчики получают исполнителей за пару кликов, фрилансеры — стабильный поток заказов и понятные правила.</p>'
     + '<div class="cta-group hero-cta">'
     + '<a class="btn-primary btn-lg" href="/tavern" data-link>Найти задание</a>'
     + '<a class="btn-outline btn-lg" href="/services" data-link>Посмотреть услуги</a>'
@@ -271,7 +271,7 @@ export function viewHome(){
     ].map(function(c) { return '<a class="category-card premium-card reveal" data-category="'+c.name+'" href="/tavern?cat='+({
       'Код и Скрипты':'dev','Дизайн и Арт':'design','Тексты и Локализация':'text','Продвижение и Трафик':'traffic','Саунд и Видеомонтаж':'av','ИИ и Нейросети':'ai','Буст и Услуги':'boost','Гейминг и Dota 2':'gaming'
     }[c.name]||'')+'" data-link><div class="category-icon-wrapper"><svg class="category-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">'+c.svg+'</svg></div><h3 class="category-name">'+c.name+'</h3><span class="category-count">Загрузка...</span></a>';}).join('') + '</div></section>'
-    + '<section class="benefits-section reveal"><h2 class="section-title">Почему именно MiniLIT?</h2><p class="section-subtitle">Создаем честную экосистему для фриланса будущего</p><div class="benefits-grid">'
+    + '<section class="benefits-section reveal"><h2 class="section-title">Почему именно ShiLOT?</h2><p class="section-subtitle">Создаем честную экосистему для фриланса будущего</p><div class="benefits-grid">'
     + '<div class="benefit-card premium-card"><div class="benefit-icon-box shield-glow"><svg class="benefit-svg" viewBox="0 0 24 24" fill="none" stroke="#1DBF73" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg></div><h3 class="benefit-title">Безопасные сделки</h3><p class="benefit-desc">Встроенная система депонирования средств. Деньги переводятся исполнителю только после полного утверждения вами выполненной работы.</p></div>'
     + '<div class="benefit-card premium-card"><div class="benefit-icon-box ai-glow"><svg class="benefit-svg" viewBox="0 0 24 24" fill="none" stroke="#1DBF73" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 21m0 0l-.813-5.096M9 21h3m-3.414-9.414a2 2 0 112.828-2.828L15 11.25m-3.414-3.414a2 2 0 112.828-2.828L18 7.5m-1.5 6L21 12m0 0l-1.5-1.5M21 12h-3M3 12h3M3 12l1.5 1.5M3 12l1.5-1.5m10.5 4.5v3m0 0h-3m3 0h3"/></svg></div><h3 class="benefit-title">Интеллектуальные алгоритмы</h3><p class="benefit-desc">Умный подбор исполнителей на основе специализации, рейтинга и истории сданных проектов в Таверне.</p></div>'
     + '<div class="benefit-card premium-card"><div class="benefit-icon-box chat-glow"><svg class="benefit-svg" viewBox="0 0 24 24" fill="none" stroke="#1DBF73" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.084.29.125.597.125.904 0 2.2-2.438 4.025-5.5 4.025-1.167 0-2.257-.263-3.158-.722l-4.5 1.8 1.35-4.05C7.438 10.368 7.125 9.423 7.125 8.5c0-2.2 2.438-4.025 5.5-4.025 3.062 0 5.5 1.825 5.5 4.025z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 10.5h.008v.008H9V10.5zm3 0h.008v.008H12V10.5zm3 0h.008v.008H15V10.5z"/></svg></div><h3 class="benefit-title">Реалтайм экосистема</h3><p class="benefit-desc">Мгновенный обмен сообщениями, файлами и обновлениями статусов заказов без задержек и перезагрузок страниц.</p></div>'
@@ -649,7 +649,7 @@ export function viewService(id){
           aviHTML(f,'lg')+
           '<div>'+
             '<div style="font-weight:600;color:#1f2937">'+esc(f ? f?.name : 'Фрилансер')+'</div>'+
-            '<div class="muted small">'+esc(f?.specialization||'Фрилансер MiniLIT')+'</div>'+
+            '<div class="muted small">'+esc(f?.specialization||'Фрилансер ShiLOT')+'</div>'+
           '</div>'+
         '</a>'+
         '<div style="text-align:right">'+
@@ -734,7 +734,7 @@ export function viewProfile(id){
               <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
               </svg>
-              <span>на MiniLIT с ${u?.createdAt ? new Date(u.createdAt).toLocaleDateString('ru-RU', {month:'long',year:'numeric'}) : 'недавно'}</span>
+              <span>на ShiLOT с ${u?.createdAt ? new Date(u.createdAt).toLocaleDateString('ru-RU', {month:'long',year:'numeric'}) : 'недавно'}</span>
             </div>
             <span class="meta-separator">|</span>
             <div class="meta-detail-item profile-stars-wrap">
@@ -1026,7 +1026,7 @@ export function meResponses(rs, me){
 const INFO_PAGES = {
   'about': {
     title: 'О проекте',
-    lead: 'MiniLIT — это российский фриланс-маркетплейс нового поколения, где встречаются заказчики и исполнители из самых разных профессий.',
+    lead: 'ShiLOT — это российский фриланс-маркетплейс нового поколения, где встречаются заказчики и исполнители из самых разных профессий.',
     body: `
       <p>Мы делаем сделки между фрилансерами и заказчиками простыми, быстрыми и понятными. Заказчик получает исполнителя за пару кликов, фрилансер — стабильный поток заказов и понятные правила работы.</p>
       <h3>Наши принципы</h3>
@@ -1046,10 +1046,10 @@ const INFO_PAGES = {
   },
   'terms': {
     title: 'Пользовательское соглашение',
-    lead: 'Используя сервис MiniLIT, вы соглашаетесь с условиями ниже.',
+    lead: 'Используя сервис ShiLOT, вы соглашаетесь с условиями ниже.',
     body: `
       <h3>1. Общие положения</h3>
-      <p>Настоящее соглашение регулирует отношения между ООО «MiniLIT» (далее — «сервис») и пользователем — заказчиком или исполнителем — при использовании платформы.</p>
+      <p>Настоящее соглашение регулирует отношения между ООО «ShiLOT» (далее — «сервис») и пользователем — заказчиком или исполнителем — при использовании платформы.</p>
       <h3>2. Права и обязанности</h3>
       <p>Пользователь обязуется размещать достоверную информацию, соблюдать условия сделок и законодательство РФ. Сервис обязуется обеспечивать стабильную работу платформы и сохранность данных.</p>
       <h3>3. Сделки и расчёты</h3>
@@ -1080,12 +1080,12 @@ const INFO_PAGES = {
       <h3>Передача третьим лицам</h3>
       <p>Мы не продаём и не передаём ваши данные третьим лицам, за исключением случаев, прямо требуемых законом или необходимых для работы инфраструктуры (Supabase для хранения данных и аутентификации).</p>
       <h3>Как удалить данные</h3>
-      <p>Напишите нам на <a href="mailto:support@minilit.dev">support@minilit.dev</a> с темой «Удаление аккаунта», и мы удалим ваш профиль и связанные данные в течение 7 рабочих дней.</p>
+      <p>Напишите нам на <a href="mailto:support@shilot.dev">support@shilot.dev</a> с темой «Удаление аккаунта», и мы удалим ваш профиль и связанные данные в течение 7 рабочих дней.</p>
     `,
   },
   'how-it-works': {
     title: 'Как начать',
-    lead: 'Три шага — и вы внутри MiniLIT.',
+    lead: 'Три шага — и вы внутри ShiLOT.',
     body: `
       <ol class="info-steps">
         <li><b>Регистрация.</b> Email, имя, выбор роли (заказчик или фрилансер). Можно использовать демо-аккаунт <code>demo@mail.ru / 123456</code>.</li>
@@ -1141,18 +1141,18 @@ export function viewInfo(slug){
 
 const INFO_PAGES_DATA = {
   'about': {
-    title: 'О проекте MiniLIT',
+    title: 'О проекте ShiLOT',
     subtitle: 'Фриланс-платформа нового поколения',
     sections: [
       { title: 'Наша миссия', content: 'Мы создаем децентрализованную, прозрачную и безопасную экосистему для фрилансеров и заказчиков по всему миру. Никаких скрытых комиссий, полная автономия благодаря смарт-логике Supabase RLS.' },
-      { title: 'Почему MiniLIT?', content: 'Мы отказались от тяжелых фреймворков в пользу чистого Vanilla JS. Это делает интерфейс мгновенным, легким и доступным на любом устройстве без долгой загрузки.' },
+      { title: 'Почему ShiLOT?', content: 'Мы отказались от тяжелых фреймворков в пользу чистого Vanilla JS. Это делает интерфейс мгновенным, легким и доступным на любом устройстве без долгой загрузки.' },
     ],
   },
   'terms': {
     title: 'Пользовательское соглашение',
     subtitle: 'Правила использования платформы',
     sections: [
-      { title: '1. Общие положения', content: 'Регистрируясь на MiniLIT, вы соглашаетесь с тем, что все сделки регулируются правилами платформы. Фронтенд работает в режиме Zero Trust, безопасность транзакций гарантирована на стороне СУБД.' },
+      { title: '1. Общие положения', content: 'Регистрируясь на ShiLOT, вы соглашаетесь с тем, что все сделки регулируются правилами платформы. Фронтенд работает в режиме Zero Trust, безопасность транзакций гарантирована на стороне СУБД.' },
       { title: '2. Обязанности сторон', content: 'Исполнитель обязуется выполнять работу качественно и в срок. Заказчик обязуется своевременно оплачивать принятую работу. Платформа не несет ответственности за прямые соглашения вне сервиса.' },
     ],
   },
@@ -1165,7 +1165,7 @@ const INFO_PAGES_DATA = {
     ],
   },
   'careers': {
-    title: 'Карьера в MiniLIT',
+    title: 'Карьера в ShiLOT',
     subtitle: 'Присоединяйтесь к нашей распределенной команде',
     sections: [
       { title: 'Мы в поиске талантов', content: 'Ищем Senior JS-разработчиков, системных архитекторов PostgreSQL и UI/UX дизайнеров, влюбленных в минимализм и скорость.' },
@@ -1173,7 +1173,7 @@ const INFO_PAGES_DATA = {
     ],
   },
   'habr': {
-    title: 'MiniLIT на Хабре',
+    title: 'ShiLOT на Хабре',
     subtitle: 'Наш технический блог и кейсы',
     sections: [
       { title: 'Почему мы пишем на Хабр?', content: 'Мы делимся уникальным опытом разработки высоконагруженного SPA без единого шага сборки, секретами построения RLS политик на PostgreSQL и оптимизации Supabase.' },
@@ -1184,7 +1184,7 @@ const INFO_PAGES_DATA = {
     title: 'Успешные Кейсы',
     subtitle: 'Истории успеха наших пользователей',
     sections: [
-      { title: 'Кейс: Студия дизайна за 3 дня', content: 'Как команда дизайнеров из 3 человек организовала работу через MiniLIT, сократила издержки на комиссии бирж на 80% и закрыла проект на $12,000.' },
+      { title: 'Кейс: Студия дизайна за 3 дня', content: 'Как команда дизайнеров из 3 человек организовала работу через ShiLOT, сократила издержки на комиссии бирж на 80% и закрыла проект на $12,000.' },
       { title: 'Кейс: Разработка мобильного приложения', content: 'Интеграция Supabase Realtime позволила заказчику контролировать процесс разработки чат-бота в реальном времени, сэкономив 50 часов на менеджменте.' },
     ],
   },
@@ -1193,7 +1193,7 @@ const INFO_PAGES_DATA = {
     subtitle: 'Новости, тренды фриланса и обновления',
     sections: [
       { title: 'Тренды удаленной работы в 2026 году', content: 'Автоматизация рутины с помощью ИИ, децентрализованные платежные системы и рост спроса на узкопрофильных специалистов.' },
-      { title: 'Обновление MiniLIT 2.5', content: 'Встречайте обновленный интерфейс, улучшенную систему мгновенных чатов и новую многоуровневую реферальную программу с доходностью до 7%!' },
+      { title: 'Обновление ShiLOT 2.5', content: 'Встречайте обновленный интерфейс, улучшенную систему мгновенных чатов и новую многоуровневую реферальную программу с доходностью до 7%!' },
     ],
   },
   'for-buyers': {
@@ -1214,7 +1214,7 @@ const INFO_PAGES_DATA = {
   },
   'how-it-works': {
     title: 'Как это работает',
-    subtitle: 'Простой цикл взаимодействия на MiniLIT',
+    subtitle: 'Простой цикл взаимодействия на ShiLOT',
     sections: [
       { title: '1. Публикация и Отклик', content: 'Заказчик размещает задачу. Исполнители предлагают свои кандидатуры с указанием цены и сроков.' },
       { title: '2. Выполнение и Контроль', content: 'Заказчик выбирает исполнителя, обсуждает детали в чате реального времени. Исполнитель сдает работу.' },
@@ -1223,7 +1223,7 @@ const INFO_PAGES_DATA = {
   },
   'mobile': {
     title: 'Мобильное приложение',
-    subtitle: 'MiniLIT всегда под рукой',
+    subtitle: 'ShiLOT всегда под рукой',
     sections: [
       { title: 'PWA Технологии', content: 'Наше приложение является прогрессивным веб-приложением (PWA). Вам не нужно скачивать его из App Store или Google Play — просто нажмите «Добавить на главный экран» в меню браузера.' },
       { title: 'Преимущества мобильной версии', content: 'Push-уведомления о новых сообщениях и откликах, офлайн-доступ к сохраненным диалогам и пониженное потребление трафика.' },
@@ -1241,7 +1241,7 @@ const INFO_PAGES_DATA = {
     title: 'Служба поддержки',
     subtitle: 'Мы на связи 24/7',
     sections: [
-      { title: 'Связь через тикеты', content: 'Если у вас возникла техническая проблема, напишите нам во внутренний чат поддержки или создайте обращение, отправив письмо на support@minilit.ru.' },
+      { title: 'Связь через тикеты', content: 'Если у вас возникла техническая проблема, напишите нам во внутренний чат поддержки или создайте обращение, отправив письмо на support@shilot.ru.' },
       { title: 'Связь в Telegram', content: 'Быстрая линия поддержки доступна в нашем официальном Telegram-боте. Среднее время ответа оператора — 3 минуты.' },
     ],
   },
@@ -1305,14 +1305,14 @@ function renderReferralPage(container) {
   const me = App.me();
   const userId = me ? me.id : null;
   const hasPremium = me ? (me.hasPremium || false) : false;
-  const basePath = typeof _spaBase !== 'undefined' ? _spaBase : (window.location.pathname.includes('/minilit-freelance') ? '/minilit-freelance' : '');
+  const basePath = typeof _spaBase !== 'undefined' ? _spaBase : (window.location.pathname.includes('/shilot-freelance') ? '/shilot-freelance' : '');
   const refLink = userId ? `${window.location.origin}${basePath}/#register?ref=${userId}` : 'Зарегистрируйтесь, чтобы получить ссылку';
 
   /* Phase A — render skeleton immediately (no await) */
   container.innerHTML = `
     <div class="info-page-container referral-page fade-in">
       <div class="info-header">
-        <span class="info-badge animate-pulse">Партнерская программа MiniLIT</span>
+        <span class="info-badge animate-pulse">Партнерская программа ShiLOT</span>
         <h1 class="info-title-glowing">Зарабатывайте вместе с друзьями</h1>
         <p class="info-subtitle">Приглашайте фрилансеров и заказчиков. Получайте пожизненный процент от их сделок на платформе!</p>
       </div>
@@ -1336,7 +1336,7 @@ function renderReferralPage(container) {
             <label class="switch-container">
               <input type="checkbox" id="premium-toggle" ${hasPremium ? 'checked' : ''}>
               <span class="switch-slider"></span>
-              <span class="switch-label">Подписка MiniLIT Premium (выплата ${Math.round(REF_CONFIG.SUBSCRIPTION_COMMISSION * 100)}% вместо ${Math.round(REF_CONFIG.ORDER_COMMISSION * 100)}%)</span>
+              <span class="switch-label">Подписка ShiLOT Premium (выплата ${Math.round(REF_CONFIG.SUBSCRIPTION_COMMISSION * 100)}% вместо ${Math.round(REF_CONFIG.ORDER_COMMISSION * 100)}%)</span>
             </label>
           </div>
 
@@ -1600,8 +1600,8 @@ export function viewAboutPage() {
       <a class="info-back" href="/home" data-link>← На главную</a>
 
       <div class="about-hero reveal">
-        <h1>О проекте MiniLIT</h1>
-        <p>MiniLIT — фриланс-маркетплейс нового поколения, где ценят качество и скорость. Мы объединяем заказчиков и исполнителей со всего мира, делая сделки прозрачными, быстрыми и безопасными.</p>
+        <h1>О проекте ShiLOT</h1>
+        <p>ShiLOT — фриланс-маркетплейс нового поколения, где ценят качество и скорость. Мы объединяем заказчиков и исполнителей со всего мира, делая сделки прозрачными, быстрыми и безопасными.</p>
       </div>
 
       <div class="about-values reveal">
@@ -1793,7 +1793,7 @@ export function viewCareersPage() {
 
       <div class="careers-hero reveal">
         <h1>Строим будущее фриланса вместе</h1>
-        <p>MiniLIT — это полностью удалённая команда энтузиастов. Присоединяйся к разработке платформы нового поколения!</p>
+        <p>ShiLOT — это полностью удалённая команда энтузиастов. Присоединяйся к разработке платформы нового поколения!</p>
       </div>
 
       <div class="careers-perks reveal">
@@ -1822,7 +1822,7 @@ export function viewCareersPage() {
 
       <div class="careers-jobs reveal">
         <h2>Открытые вакансии</h2>
-        <p class="muted">Актуальные роли в распределённой команде MiniLIT</p>
+        <p class="muted">Актуальные роли в распределённой команде ShiLOT</p>
 
         <details>
           <summary>
@@ -1843,7 +1843,7 @@ export function viewCareersPage() {
               <li>Разработка серверных функций и RLS-политик</li>
               <li>Интеграция внешних API и платёжных шлюзов</li>
             </ul>
-            <button class="btn-primary btn-sm" onclick="window.open('mailto:careers@minilit.dev?subject=Senior%20Node.js%20%2F%20PostgreSQL%20Developer','_blank')">Откликнуться на вакансию</button>
+            <button class="btn-primary btn-sm" onclick="window.open('mailto:careers@shilot.dev?subject=Senior%20Node.js%20%2F%20PostgreSQL%20Developer','_blank')">Откликнуться на вакансию</button>
           </div>
         </details>
 
@@ -1862,10 +1862,10 @@ export function viewCareersPage() {
             <p><strong>Обязанности:</strong></p>
             <ul>
               <li>Проектирование интерфейсов новых разделов платформы</li>
-              <li>Создание и поддержка дизайн-системы MiniLIT</li>
+              <li>Создание и поддержка дизайн-системы ShiLOT</li>
               <li>A/B тестирование гипотез и улучшение конверсий</li>
             </ul>
-            <button class="btn-primary btn-sm" onclick="window.open('mailto:careers@minilit.dev?subject=Middle%20UX%2FUI%20Designer','_blank')">Откликнуться на вакансию</button>
+            <button class="btn-primary btn-sm" onclick="window.open('mailto:careers@shilot.dev?subject=Middle%20UX%2FUI%20Designer','_blank')">Откликнуться на вакансию</button>
           </div>
         </details>
 
@@ -1887,7 +1887,7 @@ export function viewCareersPage() {
               <li>Составление чек-листов и тест-кейсов</li>
               <li>Коммуникация с разработчиками по багам</li>
             </ul>
-            <button class="btn-primary btn-sm" onclick="window.open('mailto:careers@minilit.dev?subject=QA%20Engineer%20%2F%20%D0%A2%D0%B5%D1%81%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D1%89%D0%B8%D0%BA','_blank')">Откликнуться на вакансию</button>
+            <button class="btn-primary btn-sm" onclick="window.open('mailto:careers@shilot.dev?subject=QA%20Engineer%20%2F%20%D0%A2%D0%B5%D1%81%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D1%89%D0%B8%D0%BA','_blank')">Откликнуться на вакансию</button>
           </div>
         </details>
       </div>
@@ -1895,7 +1895,7 @@ export function viewCareersPage() {
       <div class="careers-cta reveal">
         <h3>Не нашли подходящую роль?</h3>
         <p>Отправьте нам своё резюме — мы всегда ищем талантливых людей!</p>
-        <a class="btn-primary" href="mailto:careers@minilit.dev" target="_blank">Отправить резюме</a>
+        <a class="btn-primary" href="mailto:careers@shilot.dev" target="_blank">Отправить резюме</a>
       </div>
     </div>
   `;
@@ -1998,7 +1998,7 @@ export function viewCasesPage() {
       <a class="info-back" href="/home" data-link>← На главную</a>
 
       <div class="cases-hero reveal">
-        <h1>Истории успеха на MiniLIT</h1>
+        <h1>Истории успеха на ShiLOT</h1>
         <p>Как наши заказчики находят идеальных исполнителей, а фрилансеры создают крутые продукты и зарабатывают</p>
       </div>
 
@@ -3462,7 +3462,7 @@ export async function openPaymentModal(orderId){
         var updatedOrder = await sb.from('orders').select('*').eq('id', orderId).single();
         if (updatedOrder.data) upsertById(App.state.orders, fromOrder(updatedOrder.data));
         closeModal(); toast('Оплата прошла! Средства в эскроу. Ожидайте начала работы.','success'); render();
-        if (freelancer && freelancer.email) App.sendEmail(freelancer.email, 'Заказ оплачен — MiniLIT', '<h2>Заказ #'+o.id+' оплачен</h2><p>Заказ «'+esc(o.title)+'» оплачен через Safe Deal. Можете приступать к работе.</p>');
+        if (freelancer && freelancer.email) App.sendEmail(freelancer.email, 'Заказ оплачен — ShiLOT', '<h2>Заказ #'+o.id+' оплачен</h2><p>Заказ «'+esc(o.title)+'» оплачен через Safe Deal. Можете приступать к работе.</p>');
         App.createNotification(o.freelancerId, 'order', 'Заказ оплачен через Safe Deal', '«'+o.title+'» — '+fmtMoney(o.price)+'. Можете приступать к работе.', { orderId: o.id }, '#me?tab=orders');
       } catch(e){ toast('Ошибка: ' + (e.message||'Не удалось оплатить'), 'error'); confirmBtn.disabled = false; confirmBtn.textContent = 'Оплатить из баланса'; }
     };

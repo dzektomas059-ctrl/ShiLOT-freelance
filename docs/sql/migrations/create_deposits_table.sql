@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — Create deposits table
+﻿-- ============================================================
+-- ShiLOT — Create deposits table
 -- Выполнить в Supabase SQL Editor
 -- Если таблица уже существует, выполнить:
 --   NOTIFY pgrst, 'reload schema';

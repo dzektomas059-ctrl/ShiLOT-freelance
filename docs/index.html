@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <style>html,body{background:#0d0d0d;margin:0}</style>
-<script>!function(){var b=document.createElement('base');b.href=location.pathname.includes('/minilit-freelance')?'/minilit-freelance/':'/';document.head.insertBefore(b,document.head.firstChild)}()</script>
+<script>!function(){var b=document.createElement('base');b.href=location.pathname.includes('/shilot-freelance')?'/shilot-freelance/':'/';document.head.insertBefore(b,document.head.firstChild)}()</script>
 <meta http-equiv="Content-Security-Policy"
   content="
     default-src 'self';
@@ -43,16 +43,16 @@
     form-action 'self'
   ">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>MiniLIT — фриланс-маркетплейс</title>
+<title>ShiLOT — фриланс-маркетплейс</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#1DBF73" media="(prefers-color-scheme: light)">
-<meta name="description" content="MiniLIT — биржа фриланса и удаленной работы. Современная платформа для поиска заказов, исполнителей и многое другое.">
+<meta name="description" content="ShiLOT — биржа фриланса и удаленной работы. Современная платформа для поиска заказов, исполнителей и многое другое.">
 <link rel="sitemap" type="application/xml" href="./sitemap.xml">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MiniLIT">
+<meta name="apple-mobile-web-app-title" content="ShiLOT">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
@@ -90,7 +90,7 @@ ym(110543133, 'init', {
     document.documentElement.setAttribute('data-theme', t);
   }
   try{
-    var t = localStorage.getItem('minilit_theme');
+    var t = localStorage.getItem('shilot_theme');
     if (ALLOWED.indexOf(t) < 0) t = null;
     applyTheme(t);
   }catch(_){ applyTheme('light'); }
@@ -213,7 +213,7 @@ var _spaBase = (function(){
     var b = sessionStorage.getItem('spaBase')
     if (b !== null) { sessionStorage.removeItem('spaBase'); return b }
   } catch(_){}
-  return location.pathname.includes('/minilit-freelance') ? '/minilit-freelance' : '';
+  return location.pathname.includes('/shilot-freelance') ? '/shilot-freelance' : '';
 })()
 function restoreSPAPath(){
   var saved = sessionStorage.getItem('redirect')
@@ -239,7 +239,7 @@ restoreSPAPath()
 <script>
 (function(){
   try {
-    var base = location.pathname.includes('/minilit-freelance') ? '/minilit-freelance' : '';
+    var base = location.pathname.includes('/shilot-freelance') ? '/shilot-freelance' : '';
     document.querySelectorAll('link[rel*="icon"], link[rel="manifest"], link[rel="apple-touch-icon"]').forEach(function(l){
       var h = l.getAttribute('href');
       if (h && h.startsWith('./')) l.setAttribute('href', base + h.slice(1));
@@ -252,12 +252,12 @@ restoreSPAPath()
 (function(){
   var APP_VERSION = 'v8-2026-07-17';
   try {
-    var prev = localStorage.getItem('minilit_app_version');
+    var prev = localStorage.getItem('shilot_app_version');
     if (prev !== APP_VERSION) {
-      localStorage.setItem('minilit_app_version', APP_VERSION);
+      localStorage.setItem('shilot_app_version', APP_VERSION);
       if ('caches' in window) {
         caches.keys().then(function(keys){
-          keys.forEach(function(k){ if (k.indexOf('minilit-') === 0) caches.delete(k); });
+          keys.forEach(function(k){ if (k.indexOf('shilot-') === 0) caches.delete(k); });
         }).catch(function(){});
       }
       if ('serviceWorker' in navigator) {
@@ -359,7 +359,7 @@ restoreSPAPath()
       <div class="muted small" style="margin-top:10px">Фриланс-маркетплейс нового поколения. Делаем то, что любим, и любим то, что делаем.</div>
     </div>
     <div>
-      <h5>О MiniLIT</h5>
+      <h5>О ShiLOT</h5>
       <ul>
         <li><a href="#terms" onclick="event.stopPropagation();">Пользовательское соглашение</a></li>
         <li><a href="#privacy" onclick="event.stopPropagation();">Политика конфиденциальности</a></li>
@@ -392,7 +392,7 @@ restoreSPAPath()
   <div class="foot-bottom">
     <a class="social" href="https://vk.com/ahsleyjohnson" target="_blank" rel="noopener noreferrer" aria-label="VK"><svg viewBox="0 0 24 24" width="14" height="14" fill="#fff"><path d="M2.5 5h2.6c.2 4.4 2.1 6.7 3.6 7v-7H11v3.4c1.5-.2 3.1-1.9 3.6-3.4h2.4c-.4 1.9-1.7 3.6-3 4.5 1.3.7 2.8 2.4 3.4 4.5h-2.6c-.5-1.6-2-2.9-3.8-3.1V19h-.3c-3.4 0-7-2.8-7.2-9z"/></svg></a>
     <a class="social tg" href="https://t.me/scallysavage" target="_blank" rel="noopener noreferrer" aria-label="Telegram"><svg viewBox="0 0 24 24" width="14" height="14" fill="#fff"><path d="M21.5 4.5 2.5 12l5.4 1.6L17 7l-7.4 7.5.3 5 3.4-3.2 4.7 3.4 3.5-15.2z"/></svg></a>
-     <span>В© <span id="footYear"></span> MiniLIT. Все права защищены.</span>
+     <span>В© <span id="footYear"></span> ShiLOT. Все права защищены.</span>
   </div>
 </footer>
 <!-- Bottom navigation (visible on mobile when has-bn class is on <body>) -->

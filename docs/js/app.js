@@ -21,7 +21,7 @@ function captureReferralCode() {
     if (ref) {
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         if (uuidRegex.test(ref)) {
-            localStorage.setItem('minilit_referred_by', ref);
+            localStorage.setItem('shilot_referred_by', ref);
             console.log('Referral code captured:', ref);
         }
     }
@@ -55,7 +55,7 @@ function ensureAudioReady(){
 }
 function playNotificationSound(){
   try {
-    if (localStorage.getItem('minilit_sound_muted') === '1') return
+    if (localStorage.getItem('shilot_sound_muted') === '1') return
   } catch(_){}
   try { if (navigator.vibrate) navigator.vibrate(200) } catch(_){}
   try {
@@ -197,24 +197,24 @@ function parsePath(){
 }
 
 var ROUTE_META = {
-  home:      { title: 'MiniLIT — фриланс-маркетплейс', desc: 'MiniLIT — современная платформа для поиска заказов, исполнителей и удаленной работы.' },
-  tavern:    { title: 'Таверна проектов — MiniLIT', desc: 'Просматривайте и откликайтесь на проекты в Таверне MiniLIT. Биржа проектов с коннектами.' },
-  services:  { title: 'Услуги фрилансеров — MiniLIT', desc: 'Магазин готовых услуг от фрилансеров: дизайн, разработка, маркетинг и многое другое.' },
-  task:      { title: 'Задание — MiniLIT', desc: 'Просмотр задания на фриланс-бирже MiniLIT.' },
-  service:   { title: 'Услуга — MiniLIT', desc: 'Просмотр услуги фрилансера на MiniLIT.' },
-  freelancers: { title: 'Фрилансеры — MiniLIT', desc: 'Каталог фрилансеров на MiniLIT. Найдите исполнителя для вашего проекта.' },
-  profile:   { title: 'Профиль — MiniLIT', desc: 'Профиль пользователя на фриланс-маркетплейсе MiniLIT.' },
-  me:        { title: 'Личный кабинет — MiniLIT', desc: 'Управляйте профилем, заказами и услугами в личном кабинете MiniLIT.' },
-  mytasks:   { title: 'Мои задания — MiniLIT', desc: 'Ваши задания на фриланс-бирже MiniLIT.' },
-  messages:  { title: 'Сообщения — MiniLIT', desc: 'Чат и переписка между заказчиками и исполнителями на MiniLIT.' },
-  bookmarks: { title: 'Избранное — MiniLIT', desc: 'Сохранённые задания, услуги и профили на MiniLIT.' },
-  offer:     { title: 'Предложить услугу — MiniLIT', desc: 'Отправьте предложение исполнителю на MiniLIT.' },
-  referral:  { title: 'Партнёрская программа — MiniLIT', desc: 'Приглашайте друзей и зарабатывайте на партнёрской программе MiniLIT.' },
-  about:     { title: 'О проекте — MiniLIT', desc: 'Узнайте больше о фриланс-маркетплейсе MiniLIT.' },
-  careers:   { title: 'Карьера — MiniLIT', desc: 'Вакансии и карьера в команде MiniLIT.' },
-  cases:     { title: 'Кейсы — MiniLIT', desc: 'Примеры выполненных проектов на MiniLIT.' },
-  admin:     { title: 'Админ-панель — MiniLIT', desc: 'Панель управления платформой MiniLIT.' },
-  '404':     { title: 'Страница не найдена — MiniLIT', desc: 'Запрашиваемая страница не существует. Вернитесь на главную MiniLIT.' },
+  home:      { title: 'ShiLOT — фриланс-маркетплейс', desc: 'ShiLOT — современная платформа для поиска заказов, исполнителей и удаленной работы.' },
+  tavern:    { title: 'Таверна проектов — ShiLOT', desc: 'Просматривайте и откликайтесь на проекты в Таверне ShiLOT. Биржа проектов с коннектами.' },
+  services:  { title: 'Услуги фрилансеров — ShiLOT', desc: 'Магазин готовых услуг от фрилансеров: дизайн, разработка, маркетинг и многое другое.' },
+  task:      { title: 'Задание — ShiLOT', desc: 'Просмотр задания на фриланс-бирже ShiLOT.' },
+  service:   { title: 'Услуга — ShiLOT', desc: 'Просмотр услуги фрилансера на ShiLOT.' },
+  freelancers: { title: 'Фрилансеры — ShiLOT', desc: 'Каталог фрилансеров на ShiLOT. Найдите исполнителя для вашего проекта.' },
+  profile:   { title: 'Профиль — ShiLOT', desc: 'Профиль пользователя на фриланс-маркетплейсе ShiLOT.' },
+  me:        { title: 'Личный кабинет — ShiLOT', desc: 'Управляйте профилем, заказами и услугами в личном кабинете ShiLOT.' },
+  mytasks:   { title: 'Мои задания — ShiLOT', desc: 'Ваши задания на фриланс-бирже ShiLOT.' },
+  messages:  { title: 'Сообщения — ShiLOT', desc: 'Чат и переписка между заказчиками и исполнителями на ShiLOT.' },
+  bookmarks: { title: 'Избранное — ShiLOT', desc: 'Сохранённые задания, услуги и профили на ShiLOT.' },
+  offer:     { title: 'Предложить услугу — ShiLOT', desc: 'Отправьте предложение исполнителю на ShiLOT.' },
+  referral:  { title: 'Партнёрская программа — ShiLOT', desc: 'Приглашайте друзей и зарабатывайте на партнёрской программе ShiLOT.' },
+  about:     { title: 'О проекте — ShiLOT', desc: 'Узнайте больше о фриланс-маркетплейсе ShiLOT.' },
+  careers:   { title: 'Карьера — ShiLOT', desc: 'Вакансии и карьера в команде ShiLOT.' },
+  cases:     { title: 'Кейсы — ShiLOT', desc: 'Примеры выполненных проектов на ShiLOT.' },
+  admin:     { title: 'Админ-панель — ShiLOT', desc: 'Панель управления платформой ShiLOT.' },
+  '404':     { title: 'Страница не найдена — ShiLOT', desc: 'Запрашиваемая страница не существует. Вернитесь на главную ShiLOT.' },
 };
 function setPageMeta(route){
   var m = ROUTE_META[route] || ROUTE_META.home;
@@ -894,7 +894,7 @@ function applyTheme(theme){
   if (THEME_KEYS.indexOf(theme) < 0) theme = 'light'
   const resolved = theme === 'auto' ? resolveSystemTheme() : theme
   document.documentElement.setAttribute('data-theme', resolved)
-  try { localStorage.setItem('minilit_theme', theme) } catch(_){}
+  try { localStorage.setItem('shilot_theme', theme) } catch(_){}
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) meta.setAttribute('content', (THEME_META[theme] && THEME_META[theme].color) || '#1DBF73')
   document.querySelectorAll('.theme-dropdown .opt').forEach(el => {
@@ -904,7 +904,7 @@ function applyTheme(theme){
 
 function initTheme(){
   let saved = null
-  try { saved = localStorage.getItem('minilit_theme') } catch(_){}
+  try { saved = localStorage.getItem('shilot_theme') } catch(_){}
   if (THEME_KEYS.indexOf(saved) < 0){
     saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   }
@@ -1034,7 +1034,7 @@ initTheme()
 $('#footYear').textContent = new Date().getFullYear()
 window.addEventListener('popstate', () => { clearUnreadIfMessages(); render() })
 function clearUnreadIfMessages(){ if (parsePath().route === 'messages') clearUnread() }
-const loaderHtml = '<div class="container" style="padding:60px 0;text-align:center;color:#9aa3af"><div style="display:inline-block;width:40px;height:40px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загружаем MiniLIT…</div></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>'
+const loaderHtml = '<div class="container" style="padding:60px 0;text-align:center;color:#9aa3af"><div style="display:inline-block;width:40px;height:40px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загружаем ShiLOT…</div></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>'
 document.getElementById('app').innerHTML = loaderHtml
 App.init()
   .then(() => {

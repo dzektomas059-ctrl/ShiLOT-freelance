@@ -457,7 +457,7 @@ export const App = {
   async init(){
     const loader = document.getElementById('app-loader') || document.querySelector('.loader-overlay')
     try {
-      console.log('Запуск инициализации MiniLIT...')
+      console.log('Запуск инициализации ShiLOT...')
       const hash = location.hash
       if (hash && (hash.includes('access_token=') || hash.includes('type=signup') || hash.includes('type=recovery') || hash.includes('error=access_denied'))){
         if (hash.includes('error=access_denied')){
@@ -517,7 +517,7 @@ export const App = {
           const newId = sess?.user?.id || null
           if (newId !== this.state.session){
             this.state.session = newId
-            if (!newId){ try { localStorage.removeItem('minilit_profile_cache') } catch(_){} }
+            if (!newId){ try { localStorage.removeItem('shilot_profile_cache') } catch(_){} }
             await this.fetchAll()
             this.lazyFetchAll()
             if (newId){
@@ -730,12 +730,12 @@ export const App = {
       var u = this.me()
       if (!u) return
       var cache = { name: u.name, avatar: u.avatar, cover_url: u.cover_url, _ts: Date.now() }
-      localStorage.setItem('minilit_profile_cache', JSON.stringify(cache))
+      localStorage.setItem('shilot_profile_cache', JSON.stringify(cache))
     } catch(_){}
   },
   _restoreProfile(){
     try {
-      var raw = localStorage.getItem('minilit_profile_cache')
+      var raw = localStorage.getItem('shilot_profile_cache')
       if (!raw) return null
       var cache = JSON.parse(raw)
       if (!cache || !cache._ts) return null
@@ -808,18 +808,18 @@ export const App = {
     }
     this.state.session = data.user?.id || null
     if (this.state.session){
-      const referredBy = localStorage.getItem('minilit_referred_by')
+      const referredBy = localStorage.getItem('shilot_referred_by')
       try {
         const profileData = {
           id: this.state.session,
           email,
           name: name.trim(),
           role,
-          bio: role === 'freelancer' ? 'Привет! Я фрилансер на MiniLIT.' : 'Заказчик на MiniLIT.',
+          bio: role === 'freelancer' ? 'Привет! Я фрилансер на ShiLOT.' : 'Заказчик на ShiLOT.',
         }
         if (referredBy) {
           profileData.referred_by = referredBy
-          localStorage.removeItem('minilit_referred_by')
+          localStorage.removeItem('shilot_referred_by')
         }
         await sb.from('profiles').upsert(profileData, { onConflict: 'id' })
       } catch(_) {}
@@ -834,7 +834,7 @@ export const App = {
       for (const k of Object.keys(localStorage)){
         if (/^sb-.*-auth-token/.test(k) || k.startsWith('supabase.auth.')) localStorage.removeItem(k)
       }
-      localStorage.removeItem('minilit_profile_cache')
+      localStorage.removeItem('shilot_profile_cache')
     } catch(_){}
     this.state.session = null
     this.state.proposals = []
@@ -1125,7 +1125,7 @@ export const App = {
       const other = this.user(otherId)
       if (other && other.email){
         this.sendEmail(other.email,
-          `Статус заказа изменён — MiniLIT`,
+          `Статус заказа изменён — ShiLOT`,
           `<h2>Статус заказа: ${statusLabels[status]||status}</h2>
            <p>Заказ <strong>${esc(order.title)}</strong> #${order.id} теперь «${statusLabels[status]||status}».</p>
            <p><a href="${location.origin}${location.pathname}#me?tab=orders">Открыть заказы</a></p>`)
@@ -1170,7 +1170,7 @@ export const App = {
       const client = this.user(order.clientId)
       if (client && client.email){
         this.sendEmail(client.email,
-          `Исполнитель сдал работу — MiniLIT`,
+          `Исполнитель сдал работу — ShiLOT`,
           `<h2>Работа по заказу сдана</h2>
            <p>Заказ <strong>${esc(order.title)}</strong> ожидает вашей проверки.</p>
            <p>Авто-закрытие через <strong>${days} дн.</strong> — примите работу или откройте спор.</p>
@@ -1320,7 +1320,7 @@ export const App = {
         const recipient = this.user(recipientId)
         if (recipient && recipient.email){
           this.sendEmail(recipient.email,
-            `Новое сообщение от ${me.name} — MiniLIT`,
+            `Новое сообщение от ${me.name} — ShiLOT`,
             `<h2>Новое сообщение</h2><p><strong>${esc(me.name)}</strong>:</p>
              <blockquote>${esc(displayText.slice(0, 200))}</blockquote>
              <p><a href="${location.origin}${location.pathname}#messages?chat=${chatId}">Перейти к чату</a></p>`)
@@ -1540,7 +1540,7 @@ export const App = {
     this.createNotification(o.freelancerId, 'order', 'Заказ оплачен через Safe Deal',
       `«${o.title}» — ${fmtMoney(o.price)}. Можете приступать к работе.`,
       { orderId: o.id }, '#me?tab=orders')
-    if (freelancer?.email) this.sendEmail(freelancer.email, 'Заказ оплачен — MiniLIT',
+    if (freelancer?.email) this.sendEmail(freelancer.email, 'Заказ оплачен — ShiLOT',
       `<h2>Заказ #${o.id} оплачен</h2><p>Заказ «${esc(o.title)}» оплачен через Safe Deal.</p>`)
     return true
   },
@@ -1560,7 +1560,7 @@ export const App = {
       `«${o.title}» — ${fmtMoney(o.price)}. Средства зачислены на баланс за вычетом комиссии ${Math.round(PLATFORM_COMMISSION * 100)}%.`,
       { orderId: o.id }, '#me?tab=orders')
     const freelancer = this.user(o.freelancerId)
-    if (freelancer?.email) this.sendEmail(freelancer.email, 'Заказ принят — MiniLIT',
+    if (freelancer?.email) this.sendEmail(freelancer.email, 'Заказ принят — ShiLOT',
       `<h2>Заказ #${o.id} принят</h2><p>Заказ «${esc(o.title)}» принят заказчиком. Средства зачислены на баланс.</p>`)
     return true
   },
@@ -2156,7 +2156,7 @@ export const App = {
       const client = this.user(job.clientId)
       if (client && client.email){
         this.sendEmail(client.email,
-          `Новый отклик на задание — MiniLIT`,
+          `Новый отклик на задание — ShiLOT`,
           `<h2>Новый отклик</h2>
            <p><strong>${esc(me.name)}</strong> откликнулся на задание <strong>${esc(job.title)}</strong>.</p>
            <p>Бюджет: ${proposal.price} ₽ · Срок: ${esc(proposal.deadline)}</p>
@@ -2246,7 +2246,7 @@ export const App = {
     const client = this.user(project.clientId)
     if (client && client.email){
       this.sendEmail(client.email,
-        `Новый отклик на проект — MiniLIT`,
+        `Новый отклик на проект — ShiLOT`,
         `<h2>Новый отклик</h2><p><strong>${esc(me.name)}</strong> откликнулся на проект <strong>${esc(project.title)}</strong>.</p>
          <p>Цена: ${price} ₽</p>
          <p><a href="${location.origin}${location.pathname}#tavern?project=${projectId}">Посмотреть</a></p>`)

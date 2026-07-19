@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — Fix RLS infinite recursion (2026-07-06)
+﻿-- ============================================================
+-- ShiLOT — Fix RLS infinite recursion (2026-07-06)
 -- Проблема: is_admin() была LANGUAGE sql → PostgreSQL встраивал
 -- её в политики, терялся SECURITY DEFINER → SELECT FROM profiles
 -- внутри is_admin() запускал RLS → бесконечная рекурсия.

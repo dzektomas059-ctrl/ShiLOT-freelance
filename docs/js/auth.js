@@ -3,7 +3,7 @@ import { $, $$, esc, toast, emptyState, formatCountdown, colorFor, initials } fr
 import { App, validateForm, applyFieldErrors, showCustomNotification, showQuestsModal_impl, incrementQuestProgress } from './api.min.js'
 
 const ONBOARDING_STEPS = [
-  {icon:'🚀',title:'Добро пожаловать в MiniLIT!',body:'Это фриланс-биржа, где заказчики находят исполнителей, а фрилансеры — заказы. Проведём короткую экскурсию.'},
+  {icon:'🚀',title:'Добро пожаловать в ShiLOT!',body:'Это фриланс-биржа, где заказчики находят исполнителей, а фрилансеры — заказы. Проведём короткую экскурсию.'},
   {icon:'👤',title:'Заполните профиль',body:'Добавьте аватар, описание и специализацию. Хороший профиль привлекает больше заказчиков.'},
   {icon:'📋',title:'Задания и услуги',body:'Заказчики создают задания, фрилансеры на них откликаются. Также можно продавать готовые услуги с фиксированной ценой.'},
   {icon:'💬',title:'Чат и Safe Deal',body:'Обсуждайте детали в чате. Оплачивайте через Safe Deal — деньги в эскроу до завершения заказа.'},
@@ -12,7 +12,7 @@ const ONBOARDING_STEPS = [
 export function showLogin(){
   window._openModal(`
     <button class="close" data-close>&times;</button>
-    <h2>Вход в MiniLIT</h2>
+    <h2>Вход в ShiLOT</h2>
     <p class="sub">Используйте demo@mail.ru / 123456 для входа в демо-аккаунт.</p>
     <form id="loginForm" onsubmit="event.preventDefault(); return false;">
       <div class="form-row">
@@ -248,7 +248,7 @@ export function showRolePrompt(){
   window._openModal(`
     <button class="close" data-close>&times;</button>
     <h2>Кто вы?</h2>
-    <p class="sub">Выберите, как вы хотите использовать MiniLIT:</p>
+    <p class="sub">Выберите, как вы хотите использовать ShiLOT:</p>
     <div style="display:flex;flex-direction:column;gap:12px;margin:16px 0">
       <button class="role-option" data-role="freelancer" style="display:flex;align-items:center;gap:14px;padding:16px;border:2px solid var(--line);border-radius:12px;background:var(--t-surface,#fff);cursor:pointer;transition:.15s;text-align:left;width:100%;font-family:'Inter',system-ui,sans-serif">
         <span style="font-size:28px">💼</span>
@@ -276,7 +276,7 @@ export function showRolePrompt(){
     try {
       await sb.from('profiles').update({ role }).eq('id', u.id);
       if (role === 'freelancer'){
-        await sb.from('profiles').update({ bio: 'Привет! Я фрилансер на MiniLIT.', specialization: 'Дизайн' }).eq('id', u.id);
+        await sb.from('profiles').update({ bio: 'Привет! Я фрилансер на ShiLOT.', specialization: 'Дизайн' }).eq('id', u.id);
       }
       u.role = role;
       localStorage.setItem('role_prompt_done', '1');

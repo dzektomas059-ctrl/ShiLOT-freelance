@@ -24,7 +24,7 @@ const precache = [...staticFiles, ...jsFiles]
 
 let sw = readFileSync(SW_PATH, 'utf-8')
 
-const versionMatch = sw.match(/var CACHE = '(minilit-v)(\d+)'/)
+const versionMatch = sw.match(/var CACHE = '(shilot-v)(\d+)'/)
 if (versionMatch) {
   const prefix = versionMatch[1]
   const currentVer = versionMatch[2]

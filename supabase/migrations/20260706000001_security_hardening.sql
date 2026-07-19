@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — Security Hardening v1 (Zero Trust Architecture)
+﻿-- ============================================================
+-- ShiLOT — Security Hardening v1 (Zero Trust Architecture)
 -- Исправляет все дыры в RLS, добавляет username,
 -- защищает storage.buckets, добавляет admin override везде
 -- ============================================================

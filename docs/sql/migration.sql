@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — SQL Migration: PayGate.to + Escrow v2
+﻿-- ============================================================
+-- ShiLOT — SQL Migration: PayGate.to + Escrow v2
 -- Выполнить в Supabase SQL Editor ПОСЛЕ setup_supabase.sql
 -- ============================================================
 

@@ -1,5 +1,5 @@
--- ============================================================
--- MiniLIT — Add wallet address validation in request_withdrawal RPC
+﻿-- ============================================================
+-- ShiLOT — Add wallet address validation in request_withdrawal RPC
 -- Выполнить в Supabase SQL Editor
 -- ============================================================
 
