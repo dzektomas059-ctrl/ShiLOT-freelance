@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/yandex_c7c5b73487e6f3ce.html", "destination": "/yandex_c7c5b73487e6f3ce.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
