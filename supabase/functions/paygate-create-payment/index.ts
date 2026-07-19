@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
-import { corsHeaders, handleCors } from "../_shared/cors.ts"
+import { corsHeaders, handleCors, getOrigin } from "../_shared/cors.ts"
 
 const FUNCTION_VERSION = "4ed9553"
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")
@@ -54,20 +54,16 @@ function safeErr(reqId: string, error: ErrorCode, message: string, status: numbe
   return { error, message, request_id: reqId, http_status: status }
 }
 
-function jsonResp(body: unknown, status: number, reqId: string, extraHeaders?: Record<string, string>): Response {
+function jsonResp(body: unknown, status: number, reqId: string, extraHeaders?: Record<string, string>, origin?: string | null): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...corsHeaders,
+      ...corsHeaders(origin),
       "Content-Type": "application/json",
       "X-ShiLOT-Function-Version": FUNCTION_VERSION,
       ...(extraHeaders || {}),
     },
   })
-}
-
-function errorResp(err: SafeError): Response {
-  return jsonResp({ error: err.error, message: err.message, request_id: err.request_id }, err.http_status, err.request_id)
 }
 
 interface PayGateInfo {
@@ -171,13 +167,20 @@ async function fetchPayGateWallet(refTotal: number, callbackUrl: string, reqId: 
 }
 
 serve(async (req) => {
+  const reqOrigin = getOrigin(req)
   const corsRes = handleCors(req)
   if (corsRes) return corsRes
+
+  const sendJson = (body: unknown, status: number, reqId: string, extra?: Record<string, string>) =>
+    jsonResp(body, status, reqId, extra, reqOrigin)
+
+  const error = (err: SafeError) =>
+    sendJson({ error: err.error, message: err.message, request_id: err.request_id }, err.http_status, err.request_id)
 
   const requestId = generateUUID()
 
   if (req.method !== "POST") {
-    return jsonResp({ error: "Method not allowed", request_id: requestId }, 405, requestId)
+    return sendJson({ error: "Method not allowed", request_id: requestId }, 405, requestId)
   }
 
   try {
@@ -185,11 +188,11 @@ serve(async (req) => {
 
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
       console.error(JSON.stringify({ reqId: requestId, stage: "config_error", error: "MISSING_SUPABASE_SECRETS" }))
-      return errorResp(safeErr(requestId, "CONFIGURATION_ERROR", "Server configuration incomplete", 500))
+      return error(safeErr(requestId, "CONFIGURATION_ERROR", "Server configuration incomplete", 500))
     }
     if (!PAYGATE_WALLET) {
       console.error(JSON.stringify({ reqId: requestId, stage: "config_error", error: "MISSING_PAYGATE_WALLET" }))
-      return errorResp(safeErr(requestId, "CONFIGURATION_ERROR", "Payment gateway not configured", 500))
+      return error(safeErr(requestId, "CONFIGURATION_ERROR", "Payment gateway not configured", 500))
     }
 
     let paygateRubPerUsd: number
@@ -197,11 +200,11 @@ serve(async (req) => {
       paygateRubPerUsd = Number(PAYGATE_RUB_PER_USD_STR)
       if (!Number.isFinite(paygateRubPerUsd) || paygateRubPerUsd < 20 || paygateRubPerUsd > 300) {
         console.error(JSON.stringify({ reqId: requestId, stage: "config_error", error: "INVALID_PAYGATE_RATE" }))
-        return errorResp(safeErr(requestId, "CONFIGURATION_ERROR", "Exchange rate configuration invalid", 500))
+        return error(safeErr(requestId, "CONFIGURATION_ERROR", "Exchange rate configuration invalid", 500))
       }
     } else {
       console.error(JSON.stringify({ reqId: requestId, stage: "config_error", error: "MISSING_PAYGATE_RUB_PER_USD" }))
-      return errorResp(safeErr(requestId, "CONFIGURATION_ERROR", "Exchange rate not configured", 500))
+      return error(safeErr(requestId, "CONFIGURATION_ERROR", "Exchange rate not configured", 500))
     }
 
     const authHeader = req.headers.get("Authorization") ?? ""
@@ -215,7 +218,7 @@ serve(async (req) => {
     )
     if (authError || !user) {
       console.log(JSON.stringify({ reqId: requestId, stage: "auth_failed", error: authError?.message || "no_user" }))
-      return errorResp(safeErr(requestId, "UNAUTHORIZED", "Authentication required", 401))
+      return error(safeErr(requestId, "UNAUTHORIZED", "Authentication required", 401))
     }
     console.log(JSON.stringify({ reqId: requestId, stage: "auth_success", userId: user.id }))
 
@@ -225,7 +228,7 @@ serve(async (req) => {
     const idempotencyKey = rawKey.trim()
 
     if (!idempotencyKey || !isValidUUID(idempotencyKey)) {
-      return errorResp(safeErr(requestId, "INVALID_IDEMPOTENCY_KEY", "Idempotency-Key is required and must be a valid UUID v4", 400))
+      return error(safeErr(requestId, "INVALID_IDEMPOTENCY_KEY", "Idempotency-Key is required and must be a valid UUID v4", 400))
     }
 
     console.log(JSON.stringify({ reqId: requestId, stage: "body_validated" }))
@@ -244,15 +247,15 @@ serve(async (req) => {
 
     if (existingError) {
       console.error(JSON.stringify({ reqId: requestId, stage: "idempotency_lookup", error: existingError }))
-      return errorResp(safeErr(requestId, "DATABASE_READ_FAILED", "Could not check previous payments", 500))
+      return error(safeErr(requestId, "DATABASE_READ_FAILED", "Could not check previous payments", 500))
     }
 
     if (existing) {
       if (existing.status === "expired") {
-        return errorResp(safeErr(requestId, "IDEMPOTENCY_CONFLICT", "Idempotency key expired, use a new key", 400))
+        return error(safeErr(requestId, "IDEMPOTENCY_CONFLICT", "Idempotency key expired, use a new key", 400))
       }
       if (existing.status === "creating" || existing.status === "creation_failed") {
-        return jsonResp({
+        return sendJson({
           id: existing.id,
           status: existing.status,
           payin_address: existing.payin_address || null,
@@ -269,12 +272,12 @@ serve(async (req) => {
         }, 200, requestId)
       }
       if (order_id && existing.order_id !== order_id) {
-        return errorResp(safeErr(requestId, "IDEMPOTENCY_CONFLICT", "Idempotency key already used for a different order", 409))
+        return error(safeErr(requestId, "IDEMPOTENCY_CONFLICT", "Idempotency key already used for a different order", 409))
       }
       if (existing.source_amount !== rawAmount) {
-        return errorResp(safeErr(requestId, "IDEMPOTENCY_CONFLICT", "Idempotency key already used for a different amount", 409))
+        return error(safeErr(requestId, "IDEMPOTENCY_CONFLICT", "Idempotency key already used for a different amount", 409))
       }
-      return jsonResp({
+      return sendJson({
         id: existing.id,
         payin_address: existing.payin_address,
         source_amount: existing.source_amount,
@@ -305,30 +308,30 @@ serve(async (req) => {
         .single()
 
       if (orderError || !order) {
-        return errorResp(safeErr(requestId, "ORDER_NOT_FOUND", "Order not found", 404))
+        return error(safeErr(requestId, "ORDER_NOT_FOUND", "Order not found", 404))
       }
       if (order.client_id !== user.id) {
-        return errorResp(safeErr(requestId, "ORDER_FORBIDDEN", "Only the client can pay for this order", 403))
+        return error(safeErr(requestId, "ORDER_FORBIDDEN", "Only the client can pay for this order", 403))
       }
       if (order.status !== "created") {
-        return errorResp(safeErr(requestId, "ORDER_NOT_PAYABLE", "Order already paid or processed", 400))
+        return error(safeErr(requestId, "ORDER_NOT_PAYABLE", "Order already paid or processed", 400))
       }
       sourceAmount = Number(order.price)
       if (!Number.isFinite(sourceAmount) || sourceAmount <= 0) {
-        return errorResp(safeErr(requestId, "INVALID_AMOUNT", "Invalid order price", 400))
+        return error(safeErr(requestId, "INVALID_AMOUNT", "Invalid order price", 400))
       }
     } else {
       type = "deposit"
       sourceAmount = Number(rawAmount)
       if (!Number.isFinite(sourceAmount) || sourceAmount <= 0) {
-        return errorResp(safeErr(requestId, "INVALID_AMOUNT", "Amount must be positive", 400))
+        return error(safeErr(requestId, "INVALID_AMOUNT", "Amount must be positive", 400))
       }
     }
 
     // ---------- Server-side RUB -> USD conversion ----------
     const usdAmount = sourceAmount / paygateRubPerUsd
     if (usdAmount < 0.01) {
-      return errorResp(safeErr(requestId, "AMOUNT_BELOW_MINIMUM", "Amount too small after conversion", 400))
+      return error(safeErr(requestId, "AMOUNT_BELOW_MINIMUM", "Amount too small after conversion", 400))
     }
 
     // ---------- PayGate info ----------
@@ -339,7 +342,7 @@ serve(async (req) => {
     console.log(JSON.stringify({ reqId: requestId, stage: "paygate_info_success", minimum, rate: paygateRate }))
 
     if (minimum > 0 && usdAmount < minimum) {
-      return errorResp(safeErr(requestId, "AMOUNT_BELOW_MINIMUM",
+      return error(safeErr(requestId, "AMOUNT_BELOW_MINIMUM",
         "Minimum amount is " + minimum + " USDC (~" + Math.ceil(minimum * paygateRubPerUsd) + " RUB)", 400))
     }
 
@@ -378,7 +381,7 @@ serve(async (req) => {
 
     if (insertError || !reserved) {
       console.error(JSON.stringify({ reqId: requestId, stage: "database_insert_failed", error: insertError }))
-      return errorResp(safeErr(requestId, "DATABASE_INSERT_FAILED", "Could not create payment record", 500))
+      return error(safeErr(requestId, "DATABASE_INSERT_FAILED", "Could not create payment record", 500))
     }
     console.log(JSON.stringify({ reqId: requestId, stage: "database_insert_success", paymentId: reserved.id }))
 
@@ -395,7 +398,7 @@ serve(async (req) => {
       console.error(JSON.stringify({ reqId: requestId, stage: "paygate_wallet_failed", code: cause.code, status: cause.status }))
       // Update reserved row to creation_failed
       await adminClient.from("paygate_payments").update({ status: "creation_failed" }).eq("id", reserved.id).maybeSingle()
-      return errorResp(safeErr(requestId, "PAYGATE_WALLET_FAILED", "Payment wallet creation failed", 502))
+      return error(safeErr(requestId, "PAYGATE_WALLET_FAILED", "Payment wallet creation failed", 502))
     }
 
     // ---------- Update row with wallet details ----------
@@ -417,13 +420,13 @@ serve(async (req) => {
 
     if (updateError) {
       console.error(JSON.stringify({ reqId: requestId, stage: "database_update_failed", error: updateError }))
-      return errorResp(safeErr(requestId, "DATABASE_UPDATE_FAILED", "Could not finalize payment record", 500))
+      return error(safeErr(requestId, "DATABASE_UPDATE_FAILED", "Could not finalize payment record", 500))
     }
     console.log(JSON.stringify({ reqId: requestId, stage: "database_update_success" }))
 
     // ---------- Response ----------
     console.log(JSON.stringify({ reqId: requestId, stage: "response_success" }))
-    return jsonResp({
+    return sendJson({
       id: reserved.id,
       payin_address: wallet.address_in,
       source_amount: sourceAmount,
@@ -448,7 +451,7 @@ serve(async (req) => {
       message,
       stack: stack?.split("\n").slice(0, 10).join("\\n"),
     }))
-    return jsonResp({
+    return sendJson({
       error: "INTERNAL_ERROR",
       message: message,
       errorName: errName,
