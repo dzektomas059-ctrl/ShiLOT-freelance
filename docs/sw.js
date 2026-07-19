@@ -4,11 +4,11 @@
  *      cache-first для картинок/шрифтов/иконок.
  * Также добавлены новые модули chat-controller.js и realtime.js в PRECACHE.
  */
-var CACHE = 'shilot-v8'
+var CACHE = 'shilot-v9'
 var PRECACHE = [
   './',
   './index.html',
-  './icons/favicon.ico',
+  './icons/favicon.png?v=2',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './manifest.json',
@@ -117,7 +117,7 @@ self.addEventListener('push', function(event) {
   const options = {
     body: data.body,
     icon: '/icons/icon-192.png',
-    badge: '/icons/favicon.ico',
+    badge: '/icons/favicon.png?v=2',
     data: data.link || '/'
   };
 
