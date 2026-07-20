@@ -186,7 +186,7 @@ html[data-theme="dark"] .search input#globalSearch{background:var(--t-search,#1a
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
-<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<!-- supabase moved to <body> end for sync execution before module -->
 <script>
 var _spaBase = (function(){
   try {
@@ -405,7 +405,7 @@ restoreSPAPath()
 <div id="modalRoot"></div>
 <div id="lightboxRoot"></div>
 <div id="toastWrap" class="toast-wrap"></div>
-<script type="module" src="./js/app.min.js"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script><script type="module" src="./js/app.min.js"></script>
 <!-- Yandex.Metrika counter -->
 <script>
 (function(m,e,t,r,i,k,a){

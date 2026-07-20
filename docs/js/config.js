@@ -17,6 +17,7 @@ function tryInit() {
     } catch (e) {
       console.error('[config] createClient error:', e)
       _gaveUp = true
+      setTimeout(function() { _gaveUp = false; console.warn('[config] _gaveUp reset — retrying...') }, 5000)
     }
   }
   return false
