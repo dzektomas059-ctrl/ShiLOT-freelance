@@ -3,7 +3,6 @@ export const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdX
 
 var _client = null
 var _gaveUp = false
-var _retries = 0
 
 function tryInit() {
   if (_client) return true
@@ -16,56 +15,55 @@ function tryInit() {
       })
       return true
     } catch (e) {
-      console.error('Ошибка инициализации клиента Supabase:', e)
+      console.error('[config] createClient error:', e)
       _gaveUp = true
     }
   }
   return false
 }
 
-function retry() {
-  if (_client || _gaveUp) return
-  _retries++
-  if (_retries > 10) { _gaveUp = true; return }
-  setTimeout(function() {
-    tryInit() || retry()
-  }, 300)
+var _stub = {
+  from: function() { return {
+    select: function() { return {
+      eq: function() { return { single: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } } } },
+      order: function() { return { range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } } } },
+      range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } },
+      limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } },
+      single: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }
+    } },
+    insert: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
+    update: function() { return { eq: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }, in: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } } } },
+    delete: function() { return { eq: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } } } }
+  } },
+  auth: {
+    getSession: async function() { return { data: { session: null }, error: { message: 'Supabase клиент не инициализирован' } } },
+    setSession: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
+    onAuthStateChange: function() { return { data: { subscription: { unsubscribe: function() {} } } } },
+    signOut: async function() { return { error: null } }
+  },
+  channel: function() { return { on: function() { return { subscribe: function() {} } }, unsubscribe: function() {} } },
+  rpc: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
+  storage: { from: function() { return { upload: async function() { return { error: { message: 'Supabase клиент не инициализирован' } } } } } }
 }
 
-tryInit() || retry()
+tryInit()
 
-export var sb = new Proxy({}, {
-  get: function(_, prop) {
-    if (!_client && !_gaveUp) tryInit()
-    if (_client) {
-      var val = _client[prop]
-      if (typeof val === 'function') return val.bind(_client)
-      return val
-    }
-    if (prop === 'from') return function() { return {
-      select: function() { return {
-        eq: function() { return { single: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } } } },
-        order: function() { return { range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } } } },
-        range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } },
-        limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } },
-        single: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }
-      } },
-      insert: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
-      update: function() { return { eq: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }, in: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } } } },
-      delete: function() { return { eq: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } } } }
-    } }
-    if (prop === 'auth') return {
-      getSession: async function() { return { data: { session: null }, error: { message: 'Supabase клиент не инициализирован' } } },
-      setSession: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
-      onAuthStateChange: function() { return { data: { subscription: { unsubscribe: function() {} } } } },
-      signOut: async function() { return { error: null } }
-    }
-    if (prop === 'channel') return function() { return { on: function() { return { subscribe: function() {} } }, unsubscribe: function() {} } }
-    if (prop === 'rpc') return async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }
-    if (prop === 'storage') return { from: function() { return { upload: async function() { return { error: { message: 'Supabase клиент не инициализирован' } } } } } }
-    return async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }
-  }
-})
+if (!_client) {
+  console.warn('[config] supabase UMD global not found — will retry on first access')
+}
+
+export var sb = _client !== null
+  ? _client
+  : new Proxy({}, {
+      get: function(_, prop) {
+        if (!_client && !_gaveUp) tryInit()
+        if (_client) {
+          return typeof _client[prop] === 'function' ? _client[prop].bind(_client) : _client[prop]
+        }
+        if (!_gaveUp) console.warn('[config] stub used for "' + prop + '" — retrying later')
+        return _stub[prop]
+      }
+    })
 
 export const PAYGATE_WALLET = '0xE9ef98221E8b8D28DB40D4245E08920ffe3617C9'
 
