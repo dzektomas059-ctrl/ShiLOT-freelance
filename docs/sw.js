@@ -1,26 +1,10 @@
-/*
- * ShiLOT Service Worker
- * v5 — network-first с `cache: 'reload'` для JS/CSS/HTML (обходит HTTP-кеш браузера),
- *      cache-first для картинок/шрифтов/иконок.
- * PRECACHE использует .min.js файлы, соответствующие подключениям в index.html.
- */
-var CACHE = 'shilot-v10'
+var CACHE = 'shilot-v11'
 var PRECACHE = [
   './',
-  './index.html?v=v8-2026-07-17',
   './icons/favicon.png?v=2',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './manifest.json',
-  './css/styles.css',
-  './js/app.min.js?v=v8-2026-07-17',
-  './js/config.min.js?v=v8-2026-07-17',
-  './js/utils.min.js?v=v8-2026-07-17',
-  './js/api.min.js?v=v8-2026-07-17',
-  './js/auth.min.js?v=v8-2026-07-17',
-  './js/chat-controller.min.js?v=v8-2026-07-17',
-  './js/realtime.min.js?v=v8-2026-07-17',
-  './js/ui.min.js?v=v8-2026-07-17',
 ]
 
 self.addEventListener('install', function(e) {
@@ -39,19 +23,29 @@ self.addEventListener('activate', function(e) {
   e.waitUntil(
     caches.keys().then(function(keys) {
       return Promise.all(
-        keys.filter(function(k) { return k !== CACHE && k.startsWith('shilot-') }).map(function(k) { return caches.delete(k) })
+        keys.filter(function(k) { return k !== CACHE }).map(function(k) { return caches.delete(k) })
       )
     }).then(function() { return self.clients.claim() })
   )
 })
 
-// Позволяет странице форсировать активацию нового SW сразу (см. index.html)
 self.addEventListener('message', function(e) {
   if (e && e.data === 'SKIP_WAITING') { self.skipWaiting() }
 })
 
+function isThirdParty(url) {
+  if (url.hostname.endsWith('.supabase.co')) return true
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') return true
+  if (url.hostname === 'mc.yandex.ru' || url.hostname === 'mc.yandex.com') return true
+  if (url.hostname.endsWith('.yandex.ru') || url.hostname.endsWith('.yandex.com')) return true
+  if (url.hostname === 'accounts.google.com') return true
+  if (url.hostname === 'api.qrserver.com' || url.hostname === 'quickchart.io') return true
+  if (url.hostname.endsWith('.githubusercontent.com')) return true
+  return false
+}
+
 function networkFirst(request) {
-  return fetch(request, { cache: 'reload' }).then(function(resp) {
+  return fetch(request, { cache: 'no-cache' }).then(function(resp) {
     if (resp && resp.ok) {
       var clone = resp.clone()
       caches.open(CACHE).then(function(c) { try { c.put(request, clone) } catch(_){} })
@@ -75,64 +69,44 @@ function cacheFirst(request) {
 }
 
 self.addEventListener('fetch', function(e) {
+  if (e.request.method !== 'GET') return
   var url = new URL(e.request.url)
 
-  // Не трогаем запросы к Supabase / сторонним API
-  if (url.origin !== location.origin) {
-    if (url.hostname.endsWith('.supabase.co')) {
-      return
-    }
-    // Пропускаем Google Fonts — CSP всё ещё может блокировать fetch из SW
-    if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-      return
-    }
-    e.respondWith(cacheFirst(e.request))
-    return
-  }
+  // Third-party: network only, never intercept
+  if (url.origin !== location.origin || isThirdParty(url)) return
 
-  if (e.request.method !== 'GET') { return }
+  var path = url.pathname
 
-  // JS/CSS/HTML/JSON — network-first (свежий код важнее оффлайна)
-  if (url.pathname.match(/\.(js|css|html|json)$/) || url.pathname.endsWith('/') || url.pathname.match(/\/index\.html$/)) {
+  // App files (JS, CSS, HTML, JSON, SPA root) — network-first
+  if (path.match(/\.(js|css|html|json)$/) || path === '/' || path.match(/\/index\.html$/)) {
     e.respondWith(networkFirst(e.request))
     return
   }
 
-  // Картинки/шрифты/иконки — cache-first
-  if (url.pathname.match(/\.(png|ico|svg|webp|jpg|jpeg|gif|woff2|woff|ttf)$/)) {
+  // Static assets (icons, images, fonts) — cache-first
+  if (path.match(/\.(png|ico|svg|webp|jpg|jpeg|gif|woff2?|ttf)$/)) {
     e.respondWith(cacheFirst(e.request))
     return
   }
 
-  // Остальное — сеть с фоллбэком на кэш
+  // Everything else — network-first
   e.respondWith(networkFirst(e.request))
 })
 
 self.addEventListener('push', function(event) {
-  let data = { title: 'ShiLOT', body: 'Новое уведомление!' };
+  var data = { title: 'ShiLOT', body: 'Новое уведомление!' }
   if (event.data) {
-    try {
-      data = event.data.json();
-    } catch (e) {
-      data = { title: 'ShiLOT', body: event.data.text() };
-    }
+    try { data = event.data.json() } catch (e) { data = { title: 'ShiLOT', body: event.data.text() } }
   }
-
-  const options = {
-    body: data.body,
-    icon: '/icons/icon-192.png',
-    badge: '/icons/favicon.png?v=2',
-    data: data.link || '/'
-  };
-
   event.waitUntil(
-    self.registration.showNotification(data.title, options)
-  );
-});
+    self.registration.showNotification(data.title, {
+      body: data.body, icon: '/icons/icon-192.png',
+      badge: '/icons/favicon.png?v=2', data: data.link || '/'
+    })
+  )
+})
 
 self.addEventListener('notificationclick', function(event) {
-  event.notification.close();
-  event.waitUntil(
-    clients.openWindow(event.notification.data)
-  );
-});
+  event.notification.close()
+  event.waitUntil(clients.openWindow(event.notification.data))
+})
