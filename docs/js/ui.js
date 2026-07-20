@@ -1,5 +1,5 @@
 import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.min.js'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.min.js'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, formatRelativeTime, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.min.js'
 import { clearErrors, setErr } from './auth.min.js'
 import { ChatController } from './chat-controller.min.js'
@@ -330,42 +330,50 @@ function tavernProjectCard(p, me){
     ? `<img class="tavern-card-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(author.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="tavern-card-avi-init" style="display:none">${initials(author.name)}</div>`
     : `<div class="tavern-card-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const link = p.isJob ? `/task/${p.id}` : `/tavern?view=project&project=${p.id}`;
-  const daysLeft = Math.floor(Math.random() * 5) + 1;
-  const hoursLeft = Math.floor(Math.random() * 24);
   const responded = me ? (
     p.isJob
       ? (App.state.responses||[]).some(r => r.taskId === p.id && r.freelancerId === me.id)
       : (App._tavernProposals||[]).some(r => r.projectId === p.id && r.freelancerId === me.id)
   ) : false;
-  const customerOrders = author ? ((author.orders_total||0) + Math.floor(Math.random() * 15)) : 0;
-  const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
   const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !p.isJob;
+  const timeAgo = formatRelativeTime(p.createdAt);
+  const catLabel = catName(p.category);
   return `
     <div class="tavern-card" data-project="${p.id}">
-      <div class="tavern-card-top">
-        <div class="tavern-card-title-text" data-go="${link}" style="cursor:pointer">${esc(p.title)}</div>
-        <div class="tavern-card-budget">
-          <span class="tavern-card-budget-label">Желаемый бюджет</span>
-          <span class="tavern-card-budget-val">${fmtMoney(p.budget)}</span>
+      <div class="tavern-card-client-row">
+        <a class="tavern-card-client-link" href="/profile/${p.clientId}" data-link>${authorAvi}</a>
+        <div class="tavern-card-client-info">
+          <a class="tavern-card-client-name" href="/profile/${p.clientId}" data-link>${authorName}</a>
+          <span class="tavern-card-dot">•</span>
+          <span class="tavern-card-timeago">${timeAgo}</span>
         </div>
       </div>
-      <div class="tavern-card-desc">${esc(p.description.substring(0,200))}${p.description.length > 200 ? '…' : ''}</div>
-      <div class="tavern-card-customer">
-        <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
-        <div class="tavern-card-customer-body">
-          <a class="tavern-card-customer-name" href="/profile/${p.clientId}" data-link>Покупатель: ${authorName}</a>
-          <div class="tavern-card-customer-stats">
-            <span>Размещено проектов на бирже: ${customerOrders}</span>
-            <span>Нанято: ${hireRate}%</span>
-          </div>
-        </div>
+      <a class="tavern-card-title" href="${link}" data-link>${esc(p.title)}</a>
+      <div class="tavern-card-meta-row">
+        <span class="tavern-card-budget">${fmtMoney(p.budget)}</span>
+        <span class="tavern-card-dot">•</span>
+        <span class="tavern-card-workload">Одноразовый проект</span>
+        <span class="tavern-card-dot">•</span>
+        <span class="tavern-card-deadline">Осталось ${Math.max(1, Math.floor((p.createdAt + 14*86400000 - Date.now()) / 86400000))} д.</span>
       </div>
-      <div class="tavern-card-footer">
-        <span>🕐 Осталось: ${daysLeft} д. ${hoursLeft} ч.</span>
-        <span>📋 Предложений: ${p.proposalCount||0}</span>
-        ${responded ? `<span>✅ Вы откликнулись</span>` : ''}
-        ${!responded && canRespond ? `<button class="btn-tavern-apply" data-respond="${p.id}">Откликнуться</button>` : ''}
-        ${!p.isJob && me && me.id === p.clientId && p.status === 'open' ? `<button class="btn-outline btn-sm" style="margin-left:auto" data-close-project="${p.id}">Закрыть</button>` : ''}
+      <div class="tavern-card-tags-row">
+        <span class="tavern-card-tag">${esc(catLabel)}</span>
+      </div>
+      <div class="tavern-card-actions-row">
+        <button class="tavern-card-dismiss" data-dismiss="${p.id}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          Отклонить
+        </button>
+        ${responded
+          ? `<span class="tavern-card-responded">✓ Вы откликнулись</span>`
+          : canRespond
+            ? `<button class="tavern-card-apply" data-respond="${p.id}">Откликнуться</button>`
+            : ''
+        }
+        ${!p.isJob && me && me.id === p.clientId && p.status === 'open'
+          ? `<button class="tavern-card-close" data-close-project="${p.id}">Закрыть</button>`
+          : ''
+        }
       </div>
     </div>`;
 }

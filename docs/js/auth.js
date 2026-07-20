@@ -1,6 +1,6 @@
-import { sb } from './config.min.js'
-import { $, $$, esc, toast, emptyState, formatCountdown, colorFor, initials } from './utils.min.js'
-import { App, validateForm, applyFieldErrors, showCustomNotification, showQuestsModal_impl, incrementQuestProgress } from './api.min.js'
+import { sb } from './config.js'
+import { $, $$, esc, toast, emptyState, formatCountdown, colorFor, initials } from './utils.js'
+import { App, validateForm, applyFieldErrors, showCustomNotification, showQuestsModal_impl, incrementQuestProgress } from './api.js'
 
 const ONBOARDING_STEPS = [
   {icon:'🚀',title:'Добро пожаловать в ShiLOT!',body:'Это фриланс-биржа, где заказчики находят исполнителей, а фрилансеры — заказы. Проведём короткую экскурсию.'},

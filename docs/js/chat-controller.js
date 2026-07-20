@@ -1,6 +1,6 @@
-import { App, toggleVoiceRecord, compressAndConvertImage, incrementQuestProgress } from './api.min.js'
-import { fmtDate, toast, esc } from './utils.min.js'
-import { renderChatMessages, renderChatMessagesBody } from './ui.min.js'
+import { App, toggleVoiceRecord, compressAndConvertImage, incrementQuestProgress } from './api.js'
+import { fmtDate, toast, esc } from './utils.js'
+import { renderChatMessages, renderChatMessagesBody } from './ui.js'
 
 const ChatStore = {
   chatId: null,
