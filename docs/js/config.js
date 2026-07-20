@@ -23,37 +23,54 @@ function tryInit() {
   return false
 }
 
-var _stub = {
-  from: function() { return {
-    select: function() { return {
-      eq: function() { return { order: function() { return { range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } } } }, range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } }, single: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } } } },
-      order: function() { return { range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } } } },
-      range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } },
-      limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } },
-      single: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }
-    } },
-    insert: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
-    update: function() { return { eq: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }, in: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } } } },
-    delete: function() { return { eq: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } } } }
-  } },
-  auth: {
-    getSession: async function() { return { data: { session: null }, error: { message: 'Supabase клиент не инициализирован' } } },
-    setSession: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
-    onAuthStateChange: function() { return { data: { subscription: { unsubscribe: function() {} } } } },
-    signOut: async function() { return { error: null } },
-    signInWithOAuth: async function() {
-      console.warn('[config] Supabase client not initialized — Google OAuth unavailable, retrying...')
-      tryInit()
-      if (_client) return _client.auth.signInWithOAuth.apply(_client.auth, arguments)
-      return { data: null, error: { message: 'Supabase клиент не инициализирован — Google OAuth недоступен' } }
+/* ——— Stub helpers: любой метод, любой порядок, бесконечная цепочка ——— */
+function stubQuery() {
+  var err = { data: null, error: { message: 'Supabase клиент не инициализирован' } }
+  var fn = function() { return q }
+  fn.then = function(r) { r(err) }
+  var q = new Proxy(fn, {
+    get: function(t, p) {
+      if (p === 'then') return t.then
+      if (p === 'bind') return Function.prototype.bind
+      return q
     }
-  },
-  channel: function() { return { on: function() { return this }, subscribe: function(cb) { if (typeof cb === 'function') cb('SUBSCRIBED') }, unsubscribe: function() {} } },
-  removeChannel: function() {},
-  realtime: { setAuth: function() {} },
-  rpc: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
-  storage: { from: function() { return { upload: async function() { return { error: { message: 'Supabase клиент не инициализирован' } } } } } }
+  })
+  return q
 }
+
+function stubChannel() {
+  var c = {
+    subscribe: function(cb) { if (typeof cb === 'function') cb('SUBSCRIBED'); return c },
+    unsubscribe: function() {},
+    send: function() {}
+  }
+  return new Proxy(c, {
+    get: function(t, p) { return p in t ? t[p] : function() { return c } }
+  })
+}
+
+var _stub = new Proxy({}, {
+  get: function(t, p) {
+    if (p === 'from' || p === 'rpc') return function() { return stubQuery() }
+    if (p === 'channel') return function() { return stubChannel() }
+    if (p === 'removeChannel') return function() {}
+    if (p === 'auth') return {
+      getSession: async function() { return { data: { session: null }, error: { message: 'Supabase клиент не инициализирован' } } },
+      setSession: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
+      onAuthStateChange: function() { return { data: { subscription: { unsubscribe: function() {} } } } },
+      signOut: async function() { return { error: null } },
+      signInWithOAuth: async function() {
+        console.warn('[config] Supabase client not initialized — Google OAuth unavailable, retrying...')
+        tryInit()
+        if (_client) return _client.auth.signInWithOAuth.apply(_client.auth, arguments)
+        return { data: null, error: { message: 'Supabase клиент не инициализирован — Google OAuth недоступен' } }
+      }
+    }
+    if (p === 'realtime') return { setAuth: function() {} }
+    if (p === 'storage') return { from: function() { return new Proxy({}, { get: function() { return async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } } } }) } }
+    return function() {}
+  }
+})
 
 tryInit()
 
