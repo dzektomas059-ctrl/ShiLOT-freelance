@@ -1,5 +1,5 @@
 import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.min.js'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, formatRelativeTime, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.js'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.min.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.min.js'
 import { clearErrors, setErr } from './auth.min.js'
 import { ChatController } from './chat-controller.min.js'
@@ -47,42 +47,6 @@ export function closeModal(){
 }
 window._closeModal = closeModal;
 function escClose(e){ if (e.key === 'Escape') closeModal(); }
-
-export function showConfirm(message, options){
-  options = options || {};
-  var title = options.title || 'Вы уверены?';
-  var confirmText = options.confirmText || 'OK';
-  var cancelText = options.cancelText || 'Отмена';
-  var danger = options.danger !== false;
-  var iconClass = danger ? 'danger' : 'safe';
-  var icon = options.icon || (danger ? '!' : '?');
-  var btnClass = danger ? 'btn-danger' : 'btn-primary';
-  return new Promise(function(resolve){
-    var html =
-      '<div class="confirm-modal">' +
-        '<button class="close" data-close>&times;</button>' +
-        '<div class="confirm-modal-header">' +
-          '<div class="confirm-modal-icon ' + iconClass + '">' + esc(icon) + '</div>' +
-          '<h2>' + esc(title) + '</h2>' +
-        '</div>' +
-        '<div class="confirm-modal-body">' + esc(message) + '</div>' +
-        '<div class="confirm-modal-footer">' +
-          '<button class="btn-ghost" data-confirm-cancel>' + esc(cancelText) + '</button>' +
-          '<button class="' + btnClass + '" data-confirm-ok>' + esc(confirmText) + '</button>' +
-        '</div>' +
-      '</div>';
-    openModal(html, 'confirm-modal');
-    function cleanup(){ document.removeEventListener('keydown', confirmEsc); }
-    function confirmEsc(e){ if (e.key === 'Escape'){ cleanup(); resolve(false); closeModal(); } }
-    document.addEventListener('keydown', confirmEsc);
-    var bg = document.querySelector('.modal-bg.confirm-modal');
-    if (!bg){ cleanup(); resolve(false); return; }
-    bg.querySelector('[data-confirm-ok]')?.addEventListener('click', function(){ cleanup(); resolve(true); closeModal(); });
-    bg.querySelector('[data-confirm-cancel]')?.addEventListener('click', function(){ cleanup(); resolve(false); closeModal(); });
-    bg.addEventListener('click', function(e){ if (e.target === bg){ cleanup(); resolve(false); closeModal(); } });
-  });
-}
-window._showConfirm = showConfirm;
 
 var _lb = null;
 export function openLightbox(images, startIndex, meta){
@@ -330,50 +294,42 @@ function tavernProjectCard(p, me){
     ? `<img class="tavern-card-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(author.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="tavern-card-avi-init" style="display:none">${initials(author.name)}</div>`
     : `<div class="tavern-card-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const link = p.isJob ? `/task/${p.id}` : `/tavern?view=project&project=${p.id}`;
+  const daysLeft = Math.floor(Math.random() * 5) + 1;
+  const hoursLeft = Math.floor(Math.random() * 24);
   const responded = me ? (
     p.isJob
       ? (App.state.responses||[]).some(r => r.taskId === p.id && r.freelancerId === me.id)
       : (App._tavernProposals||[]).some(r => r.projectId === p.id && r.freelancerId === me.id)
   ) : false;
+  const customerOrders = author ? ((author.orders_total||0) + Math.floor(Math.random() * 15)) : 0;
+  const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
   const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !p.isJob;
-  const timeAgo = formatRelativeTime(p.createdAt);
-  const catLabel = catName(p.category);
   return `
     <div class="tavern-card" data-project="${p.id}">
-      <div class="tavern-card-client-row">
-        <a class="tavern-card-client-link" href="/profile/${p.clientId}" data-link>${authorAvi}</a>
-        <div class="tavern-card-client-info">
-          <a class="tavern-card-client-name" href="/profile/${p.clientId}" data-link>${authorName}</a>
-          <span class="tavern-card-dot">•</span>
-          <span class="tavern-card-timeago">${timeAgo}</span>
+      <div class="tavern-card-top">
+        <div class="tavern-card-title-text" data-go="${link}" style="cursor:pointer">${esc(p.title)}</div>
+        <div class="tavern-card-budget">
+          <span class="tavern-card-budget-label">Желаемый бюджет</span>
+          <span class="tavern-card-budget-val">${fmtMoney(p.budget)}</span>
         </div>
       </div>
-      <a class="tavern-card-title" href="${link}" data-link>${esc(p.title)}</a>
-      <div class="tavern-card-meta-row">
-        <span class="tavern-card-budget">${fmtMoney(p.budget)}</span>
-        <span class="tavern-card-dot">•</span>
-        <span class="tavern-card-workload">Одноразовый проект</span>
-        <span class="tavern-card-dot">•</span>
-        <span class="tavern-card-deadline">Осталось ${Math.max(1, Math.floor((p.createdAt + 14*86400000 - Date.now()) / 86400000))} д.</span>
+      <div class="tavern-card-desc">${esc(p.description.substring(0,200))}${p.description.length > 200 ? '…' : ''}</div>
+      <div class="tavern-card-customer">
+        <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
+        <div class="tavern-card-customer-body">
+          <a class="tavern-card-customer-name" href="/profile/${p.clientId}" data-link>Покупатель: ${authorName}</a>
+          <div class="tavern-card-customer-stats">
+            <span>Размещено проектов на бирже: ${customerOrders}</span>
+            <span>Нанято: ${hireRate}%</span>
+          </div>
+        </div>
       </div>
-      <div class="tavern-card-tags-row">
-        <span class="tavern-card-tag">${esc(catLabel)}</span>
-      </div>
-      <div class="tavern-card-actions-row">
-        <button class="tavern-card-dismiss" data-dismiss="${p.id}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          Отклонить
-        </button>
-        ${responded
-          ? `<span class="tavern-card-responded">✓ Вы откликнулись</span>`
-          : canRespond
-            ? `<button class="tavern-card-apply" data-respond="${p.id}">Откликнуться</button>`
-            : ''
-        }
-        ${!p.isJob && me && me.id === p.clientId && p.status === 'open'
-          ? `<button class="tavern-card-close" data-close-project="${p.id}">Закрыть</button>`
-          : ''
-        }
+      <div class="tavern-card-footer">
+        <span>🕐 Осталось: ${daysLeft} д. ${hoursLeft} ч.</span>
+        <span>📋 Предложений: ${p.proposalCount||0}</span>
+        ${responded ? `<span>✅ Вы откликнулись</span>` : ''}
+        ${!responded && canRespond ? `<button class="btn-tavern-apply" data-respond="${p.id}">Откликнуться</button>` : ''}
+        ${!p.isJob && me && me.id === p.clientId && p.status === 'open' ? `<button class="btn-outline btn-sm" style="margin-left:auto" data-close-project="${p.id}">Закрыть</button>` : ''}
       </div>
     </div>`;
 }
@@ -3743,7 +3699,7 @@ export function bindAfterRender(route, param, params){
   if (route === 'task'){
     $('#respondCta')?.addEventListener('click', function(){ requireAuth() && openRespondForm(param); });
     $('#deleteTask')?.addEventListener('click', async function(){
-      if (!await showConfirm('Удалить задание?', { confirmText:'Удалить', danger:true })) return;
+      if (!confirm('Удалить задание?')) return;
       if (await App.deleteTask(param)){ toast('Задание удалено','success'); navigate('/tavern'); render(); }
       else toast('Не удалось удалить','error');
     });
@@ -3768,7 +3724,7 @@ export function bindAfterRender(route, param, params){
   if (route === 'service'){
     $('#orderCta')?.addEventListener('click', function(){ requireAuth() && openOrderForm(param); });
     $('#deleteService')?.addEventListener('click', async function(){
-      if (!await showConfirm('Удалить услугу?', { confirmText:'Удалить', danger:true })) return;
+      if (!confirm('Удалить услугу?')) return;
       if (await App.deleteService(param)){ toast('Услуга удалена','success'); navigate('/services'); render(); }
       else toast('Не удалось удалить','error');
     });
@@ -3807,7 +3763,7 @@ export function bindAfterRender(route, param, params){
     }; });
     $$('[data-delete-portfolio]').forEach(function(b){ b.onclick = async function(){
       var id = b.dataset.deletePortfolio;
-      if (!await showConfirm('Удалить работу из портфолио?', { confirmText:'Удалить', danger:true })) return;
+      if (!confirm('Удалить работу из портфолио?')) return;
       try { await App.deletePortfolio(id); toast('Работа удалена', 'success'); render(); }
       catch(e){ toast('Не удалось удалить', 'error'); }
     }; });
@@ -3986,7 +3942,7 @@ export function bindAfterRender(route, param, params){
     $('#btnNewTaskEmpty')?.addEventListener('click', function(){ requireAuth() && openTaskForm(); });
     $$('[data-delete-task]').forEach(function(b){ b.onclick = async function(){
       var id = b.dataset.deleteTask;
-      if (!await showConfirm('Удалить задание?', { confirmText:'Удалить', danger:true })) return;
+      if (!confirm('Удалить задание?')) return;
       if (await App.deleteTask(id)){ toast('Задание удалено','success'); render(); }
       else toast('Не удалось удалить','error');
     }; });
@@ -4024,32 +3980,30 @@ export function bindAfterRender(route, param, params){
       var btn = e.target.closest('.admin-action-btn');
       if (!btn) return;
       if (btn.dataset.ban !== undefined){
-        if (!await showConfirm('Заблокировать пользователя?', { confirmText:'Заблокировать', danger:true })) return;
+        if (!confirm('Заблокировать пользователя?')) return;
         try { await App.banUser(btn.dataset.ban); toast('Пользователь заблокирован','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.unban !== undefined){
-        if (!await showConfirm('Разблокировать пользователя?', { confirmText:'Разблокировать' })) return;
+        if (!confirm('Разблокировать пользователя?')) return;
         try { await App.unbanUser(btn.dataset.unban); toast('Пользователь разблокирован','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.setrole !== undefined){
         var parts = btn.dataset.setrole.split('|');
-        var roleLabel = parts[1]==='freelancer' ? 'Фрилансер' : 'Заказчик';
-        if (!await showConfirm('Сменить роль пользователю на «'+roleLabel+'»?', { confirmText:'Сменить роль' })) return;
+        if (!confirm('Сменить роль пользователю на «'+(parts[1]==='freelancer'?'Фрилансер':'Заказчик')+'»?')) return;
         try { await App.setUserRole(parts[0], parts[1]); toast('Роль изменена','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.makeadmin !== undefined){
-        if (!await showConfirm('Назначить пользователя администратором?', { confirmText:'Назначить' })) return;
+        if (!confirm('Назначить пользователя администратором?')) return;
         try { await App.setUserAdmin(btn.dataset.makeadmin, true); toast('Администратор назначен','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.removeadmin !== undefined){
-        if (!await showConfirm('Снять права администратора?', { confirmText:'Снять' })) return;
+        if (!confirm('Снять права администратора?')) return;
         try { await App.setUserAdmin(btn.dataset.removeadmin, false); toast('Администратор снят','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.resetbalance !== undefined){
         var uid = btn.dataset.resetbalance;
         var u = App.state.users.find(function(x){ return x.id === uid; });
-        var userName = u ? esc(u.name) : '';
-        if (!await showConfirm('Вы уверены, что хотите обнулить баланс пользователя «'+userName+'»?', { confirmText:'Обнулить баланс', danger:true })) return;
+        if (!confirm('Вы уверены, что хотите обнулить баланс пользователя «'+(u?esc(u.name):'')+'»?')) return;
         try { await App.resetUserBalance(uid); toast('Баланс обнулён','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       }
@@ -4087,7 +4041,7 @@ export function bindAfterRender(route, param, params){
           var clientShare = cs ? Number(cs.value) : 0;
           var freelancerShare = fs ? Number(fs.value) : 0;
           if (clientShare + freelancerShare <= 0){ toast('Укажите суммы распределения','error'); return; }
-          if (!await showConfirm('Распределить эскроу: заказчику '+fmtMoney(clientShare)+', исполнителю '+fmtMoney(freelancerShare)+'?', { confirmText:'Распределить' })) return;
+          if (!confirm('Распределить эскроу: заказчику '+fmtMoney(clientShare)+', исполнителю '+fmtMoney(freelancerShare)+'?')) return;
           b.disabled = true; b.textContent = 'Разрешаем…';
           try {
             await App.resolveDispute(disputeId, clientShare, freelancerShare);
@@ -4116,12 +4070,12 @@ export function bindAfterRender(route, param, params){
             '</div></div></div>';
         }).join('') : emptyState('Нет запросов на вывод');
         $$('[data-approve-wd]').forEach(function(b){ b.onclick = async function(){
-          if (!await showConfirm('Подтвердить выплату?', { confirmText:'Подтвердить' })) return;
+          if (!confirm('Подтвердить выплату?')) return;
           try { await App.approveWithdrawal(b.dataset.approveWd); toast('Выплата подтверждена','success'); render(); }
           catch(e){ toast(e.message,'error'); }
         }; });
         $$('[data-reject-wd]').forEach(function(b){ b.onclick = async function(){
-          if (!await showConfirm('Отклонить запрос? Средства вернутся на баланс.', { confirmText:'Отклонить', danger:true })) return;
+          if (!confirm('Отклонить запрос? Средства вернутся на баланс.')) return;
           try { await App.rejectWithdrawal(b.dataset.rejectWd); toast('Запрос отклонён','success'); render(); }
           catch(e){ toast(e.message,'error'); }
         }; });
@@ -4152,7 +4106,7 @@ export function bindAfterRender(route, param, params){
     $$('[data-close-project]').forEach(function(b){ b.onclick = async function(e){
       e.stopPropagation();
       var id = b.dataset.closeProject;
-      if (!await showConfirm('Закрыть проект? Отклики больше не принимаются.', { confirmText:'Закрыть проект' })) return;
+      if (!confirm('Закрыть проект? Отклики больше не принимаются.')) return;
       if (await App.closeTavernProject(id)){ toast('Проект закрыт','success'); render(); }
     }; });
   }
