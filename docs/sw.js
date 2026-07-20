@@ -82,6 +82,10 @@ self.addEventListener('fetch', function(e) {
     if (url.hostname.endsWith('.supabase.co')) {
       return
     }
+    // Пропускаем Google Fonts — CSP всё ещё может блокировать fetch из SW
+    if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+      return
+    }
     e.respondWith(cacheFirst(e.request))
     return
   }

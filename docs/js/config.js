@@ -26,7 +26,7 @@ function tryInit() {
 var _stub = {
   from: function() { return {
     select: function() { return {
-      eq: function() { return { single: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } } } },
+      eq: function() { return { order: function() { return { range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } } } }, range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } }, single: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } } } },
       order: function() { return { range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } }, limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } } } },
       range: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } },
       limit: async function() { return { data: [], error: { message: 'Supabase клиент не инициализирован' } } },
@@ -48,7 +48,9 @@ var _stub = {
       return { data: null, error: { message: 'Supabase клиент не инициализирован — Google OAuth недоступен' } }
     }
   },
-  channel: function() { return { on: function() { return { subscribe: function() {} } }, unsubscribe: function() {} } },
+  channel: function() { return { on: function() { return this }, subscribe: function(cb) { if (typeof cb === 'function') cb('SUBSCRIBED') }, unsubscribe: function() {} } },
+  removeChannel: function() {},
+  realtime: { setAuth: function() {} },
   rpc: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
   storage: { from: function() { return { upload: async function() { return { error: { message: 'Supabase клиент не инициализирован' } } } } } }
 }
