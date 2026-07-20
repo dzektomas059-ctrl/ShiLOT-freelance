@@ -2019,102 +2019,93 @@ html[data-theme="dark"] .search input#globalSearch::placeholder{color:var(--t-mu
 }
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 /* =====  ===== */
-.tavern-layout{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:start}
-.tavern-sidebar{background:var(--card-bg);border-radius:10px;padding:16px;box-shadow:var(--shadow);position:sticky;top:80px}
-.tavern-sidebar h3{margin:0 0 12px;font-size:16px}
-.tavern-filters{display:flex;flex-direction:column;gap:10px}
-.tavern-filters .input,.tavern-filters .select{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+/* ---------- tavern redesign ---------- */
+.tavern-layout{display:grid;grid-template-columns:280px 1fr;gap:24px;align-items:start}
+.tavern-sidebar{background:#151720;border:1px solid #222533;border-radius:16px;padding:20px;box-shadow:0 8px 32px rgba(0,0,0,.4);position:sticky;top:80px}
+.tavern-sidebar h3{margin:0 0 16px;font-size:15px;font-weight:700;color:#fff;letter-spacing:.2px}
+.tavern-filters{display:flex;flex-direction:column;gap:12px}
+.tavern-filters .input,.tavern-filters .select{width:100%;height:42px;padding:0 14px;border:1px solid #2a2d3a;border-radius:10px;font-size:13px;background:#0D0E12;color:#e0e0e0;transition:border-color .25s ease,box-shadow .25s ease;outline:none}
+.tavern-filters .input:focus,.tavern-filters .select:focus{border-color:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+.tavern-filters .input::placeholder{color:#5a5d6a}
 .tavern-budget-row{display:flex;gap:8px}
 .tavern-budget-row .input{width:0;flex:1}
-.tavern-connects{padding:12px;margin-top:12px;background:var(--green-l);border-radius:8px;text-align:center;font-size:14px}
-.tavern-connects-count{font-size:22px;color:var(--green);display:block}
-.tavern-connects-bar{margin-top:8px;height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
-.tavern-connects-fill{height:100%;background:var(--green);border-radius:3px;transition:width .3s}
-.tavern-my-projects{margin-top:8px}
-.tavern-my-link{display:block;padding:6px 0;font-size:13px;color:var(--gray);border-bottom:1px solid var(--line)}
+.tavern-connects{padding:16px;margin-top:16px;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.12);border-radius:12px;text-align:center;font-size:13px;color:#94A3B8}
+.tavern-connects-count{font-size:26px;font-weight:800;color:#10B981;display:block;margin-top:4px}
+.tavern-connects-bar{margin-top:10px;height:5px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}
+.tavern-connects-fill{height:100%;background:linear-gradient(90deg,#10B981,#34D399);border-radius:4px;transition:width .4s ease}
+.tavern-my-projects{margin-top:12px}
+.tavern-my-link{display:block;padding:8px 0;font-size:13px;color:#94A3B8;border-bottom:1px solid rgba(255,255,255,.04);transition:color .2s}
 .tavern-my-link:last-child{border:none}
+.tavern-my-link:hover{color:#10B981;text-decoration:none}
 .tavern-main{min-width:0}
-.tavern-cards{display:flex;flex-direction:column;gap:12px}
-.tavern-card{background:var(--card-bg);border-radius:10px;padding:18px;box-shadow:var(--shadow);transition:transform .15s}
-.tavern-card:hover{transform:translateY(-1px)}
-.btn-tavern-apply{background:var(--green,#1DBF73);color:#111;border:none;padding:8px 16px;border-radius:8px;font-weight:600;cursor:pointer;transition:all .3s ease;align-self:flex-end;font-size:13px}
-.btn-tavern-apply:hover{background:#19a060;box-shadow:0 0 12px rgba(29,191,115,.4);transform:translateY(-1px)}
-.btn-tavern-apply{background:var(--green,#1DBF73);color:#111;border:none;padding:8px 16px;border-radius:8px;font-weight:600;cursor:pointer;transition:all .3s ease;font-size:13px}
-.btn-tavern-apply:hover{background:#19a060;box-shadow:0 0 12px rgba(29,191,115,.4);transform:translateY(-1px)}
-.tavern-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
-.tavern-card-title-text{font-size:17px;font-weight:700;color:var(--green);line-height:1.4}
-.tavern-card-title{font-size:17px;font-weight:700;color:var(--green);line-height:1.4;text-decoration:none}
+.tavern-cards{display:flex;flex-direction:column;gap:14px}
+.tavern-card{background:#151720;border:1px solid #222533;border-radius:16px;padding:22px;box-shadow:0 4px 20px rgba(0,0,0,.25);transition:transform .3s cubic-bezier(.16,1,.3,1),box-shadow .3s cubic-bezier(.16,1,.3,1);cursor:default}
+.tavern-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.45),0 0 0 1px rgba(16,185,129,.08)}
+.btn-tavern-apply{background:linear-gradient(135deg,#10B981,#059669);color:#fff;border:none;padding:9px 20px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;transition:all .3s cubic-bezier(.16,1,.3,1);align-self:flex-end;margin-left:auto}
+.btn-tavern-apply:hover{transform:scale(1.04);box-shadow:0 4px 16px rgba(16,185,129,.35)}
+.tavern-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:10px}
+.tavern-card-title-text{font-size:18px;font-weight:700;color:#e0e0e0;line-height:1.4;transition:color .25s ease;cursor:pointer}
+.tavern-card-title-text:hover{color:#10B981}
+.tavern-card-title{font-size:17px;font-weight:700;color:#10B981;line-height:1.4;text-decoration:none}
 .tavern-card-title:hover{text-decoration:none;opacity:.85}
-/* status indicator */
-.status-indicator-dot{width:10px;height:10px;border-radius:50%;display:inline-block;will-change:transform}
-.status-free{background-color:#1DBF73;box-shadow:0 0 10px #1DBF73}
-.status-busy{background-color:#f59e0b;box-shadow:0 0 10px #f59e0b}
-.status-dota{background-color:#ff4a4a;box-shadow:0 0 10px #ff4a4a;animation:dotaPulse 2s infinite}
-.profile-status-badge{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
-.status-text-label{font-size:13px;color:#a3a3a3}
-.status-selector-wrapper{margin-top:8px}
-#user-status-select{background:var(--t-surface,#1a1a1a);color:var(--t-text,#fff);border:1px solid var(--t-line,#333);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;width:100%}
-/* voice message */
-.voice-message-player{margin:4px 0}
-.voice-message-player audio{width:100%;max-width:260px;height:40px;border-radius:8px;background:#1a1a1a}
-.voice-message-player audio::-webkit-media-controls-panel{background:#1a1a1a}
-.chat-action-btn{background:none;border:none;cursor:pointer;padding:6px;border-radius:6px;color:var(--t-bar-text,#555);display:flex;align-items:center;transition:all .2s}
-.chat-action-btn:hover{color:var(--green);background:rgba(29,191,115,.1)}
-.chat-action-btn.recording-active{color:#ef4444;background:rgba(239,68,68,.1);animation:recPulse 1s infinite}
-@keyframes recPulse{0%,100%{opacity:1}50%{opacity:.4}}
 .tavern-card-budget{text-align:right;white-space:nowrap;flex-shrink:0}
-.tavern-card-budget-label{font-size:11px;color:var(--gray-l)}
-.tavern-card-budget-val{font-size:16px;font-weight:700;color:var(--green);display:block}
-.tavern-card-desc{font-size:13px;color:var(--gray);line-height:1.5;margin-bottom:14px}
-.tavern-card-customer{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(255,255,255,.03);border-radius:8px;margin-bottom:10px}
-.tavern-card-avi{width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0}
-.tavern-card-avi-init{width:36px;height:36px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0}
-.tavern-card-customer-body{min-width:0}
-.tavern-card-customer-name{font-size:13px;font-weight:600;color:#4f9cf7}
-.tavern-card-customer-name:hover{text-decoration:none;color:#3b82f6}
-.tavern-card-customer-stats{font-size:11px;color:var(--gray-l);display:flex;gap:12px;flex-wrap:wrap;margin-top:1px}
-.tavern-card-footer{display:flex;align-items:center;gap:16px;font-size:12px;color:var(--gray-l)}
-.tavern-card-footer span{display:inline-flex;align-items:center;gap:4px}
-.tavern-detail-card{background:var(--card-bg);border-radius:10px;padding:20px;box-shadow:var(--shadow)}
-.tavern-detail-desc{font-size:14px;line-height:1.6;color:var(--t-text,#1f2937);margin-top:12px}
-.tavern-proposals-section{margin-top:20px}
-.tavern-proposals-section h3{margin:0 0 12px;font-size:16px}
-.tavern-proposal-item{background:var(--card-bg);border-radius:10px;padding:14px;box-shadow:var(--shadow);margin-bottom:10px}
-.tavern-proposal-cover{font-size:13px;color:var(--gray);line-height:1.5;margin:8px 0}
-.tavern-respond-modal .modal{width:520px}
-.tavern-respond-modal textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;resize:vertical}
-.tavern-respond-modal .input{width:100%;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
-.tavern-create-modal .modal{width:520px}
-.tavern-create-modal .input,.tavern-create-modal select,.tavern-create-modal textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px}
+.tavern-card-budget-label{font-size:11px;color:#5a5d6a;text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:2px}
+.tavern-card-budget-val{font-size:18px;font-weight:800;color:#10B981;display:block;line-height:1.2}
+.tavern-card-desc{font-size:13px;color:#94A3B8;line-height:1.6;margin-bottom:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tavern-card-customer{display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-radius:12px;margin-bottom:14px}
+.tavern-card-avi{width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.tavern-card-avi-init{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#10B981,#059669);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.tavern-card-customer-body{min-width:0;flex:1}
+.tavern-card-customer-name{font-size:13px;font-weight:600;color:#60A5FA;transition:color .2s}
+.tavern-card-customer-name:hover{color:#93C5FD;text-decoration:none}
+.tavern-card-customer-stats{font-size:11px;color:#5a5d6a;display:flex;gap:16px;flex-wrap:wrap;margin-top:3px}
+.tavern-card-customer-stats span{display:inline-flex;align-items:center;gap:4px}
+.tavern-card-footer{display:flex;align-items:center;gap:20px;font-size:12px;color:#5a5d6a;flex-wrap:wrap}
+.tavern-card-footer span{display:inline-flex;align-items:center;gap:5px}
+.tavern-card-footer .responded-badge{color:#10B981;font-weight:600}
+/* detail view */
+.tavern-detail-card{background:#151720;border:1px solid #222533;border-radius:16px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+.tavern-detail-desc{font-size:14px;line-height:1.7;color:#c8cace;margin-top:14px}
+.tavern-proposals-section{margin-top:24px}
+.tavern-proposals-section h3{margin:0 0 14px;font-size:16px;font-weight:700;color:#e0e0e0}
+.tavern-proposal-item{background:#151720;border:1px solid #222533;border-radius:12px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.2);margin-bottom:12px}
+.tavern-proposal-cover{font-size:13px;color:#94A3B8;line-height:1.6;margin:10px 0}
+/* respond/create modal overrides */
+.tavern-respond-modal .modal{width:540px}
+.tavern-create-modal .modal{width:540px}
+.tavern-create-modal .input,.tavern-create-modal select,.tavern-create-modal textarea{width:100%;border:1px solid #2a2d3a;border-radius:10px;padding:12px;font-size:14px;background:#0D0E12;color:#e0e0e0;outline:none;transition:border-color .25s ease,box-shadow .25s ease}
+.tavern-create-modal .input:focus,.tavern-create-modal select:focus,.tavern-create-modal textarea:focus{border-color:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.15)}
 .tavern-create-modal textarea{min-height:150px;resize:vertical}
-.tavern-create-modal select{height:42px}
-[data-theme="dark"] .tavern-create-modal select,
-[data-theme="dark"] .tavern-create-modal textarea,
-[data-theme="dark"] .tavern-create-modal .input,
-[data-theme="dark"] .tavern-respond-modal select,
-[data-theme="dark"] .tavern-respond-modal textarea,
-[data-theme="dark"] .tavern-respond-modal .input {
-  background: var(--t-surface-2, #181818);
-  border-color: var(--t-line, #2a2a2a);
-  color: var(--t-text, #f3f4f6);
-}
-[data-theme="dark"] .tavern-create-modal select option,
-[data-theme="dark"] .tavern-respond-modal select option,
-[data-theme="dark"] select option {
-  background: #121212;
-  color: #f3f4f6;
-  padding: 10px;
-}
-/* ---------- pagination ---------- */
-.tavern-pagination{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:20px;flex-wrap:wrap}
-.tavern-pagination a,.tavern-pagination .tavern-page{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;border-radius:6px;font-size:13px;color:var(--t-text);background:var(--card-bg);text-decoration:none;transition:.15s;cursor:pointer}
-.tavern-pagination a:hover,.tavern-page:hover{background:var(--green);color:#fff;text-decoration:none}
-.tavern-pagination .tavern-page.active{background:var(--green);color:#fff;font-weight:600}
-.tavern-pagination .tavern-page-dots{padding:0 4px;color:var(--gray-l)}
+.tavern-create-modal select{height:44px}
+.tavern-respond-modal textarea{width:100%;min-height:120px;border:1px solid #2a2d3a;border-radius:10px;padding:12px;font-size:14px;background:#0D0E12;color:#e0e0e0;outline:none;resize:vertical;transition:border-color .25s ease,box-shadow .25s ease}
+.tavern-respond-modal textarea:focus{border-color:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+.tavern-respond-modal .input{width:100%;height:44px;padding:0 14px;border:1px solid #2a2d3a;border-radius:10px;font-size:14px;background:#0D0E12;color:#e0e0e0;outline:none;transition:border-color .25s ease,box-shadow .25s ease}
+.tavern-respond-modal .input:focus{border-color:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+/* pagination */
+.tavern-pagination{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:24px;flex-wrap:wrap}
+.tavern-pagination a,.tavern-pagination .tavern-page{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;border-radius:10px;font-size:13px;font-weight:600;color:#94A3B8;background:#151720;border:1px solid #222533;text-decoration:none;transition:all .25s ease;cursor:pointer}
+.tavern-pagination a:hover,.tavern-page:hover{background:#10B981;border-color:#10B981;color:#fff;text-decoration:none;transform:translateY(-1px)}
+.tavern-pagination .tavern-page.active{background:#10B981;border-color:#10B981;color:#fff;font-weight:700}
+.tavern-pagination .tavern-page-dots{padding:0 6px;color:#5a5d6a}
 @media (max-width:900px){
   .tavern-layout{grid-template-columns:1fr}
   .tavern-sidebar{position:static}
 }
+/* ---------- confirm modal ---------- */
+.confirm-modal.modal-bg{background:rgba(0,0,0,.6);backdrop-filter:blur(8px)}
+.confirm-modal .modal{background:#151720;border:1px solid #222533;border-radius:20px;padding:28px;width:400px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.confirm-modal{position:relative}
+.confirm-modal .close{position:absolute;top:16px;right:16px;border:none;background:rgba(255,255,255,.04);color:#5a5d6a;font-size:18px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .25s ease;cursor:pointer}
+.confirm-modal .close:hover{background:rgba(255,255,255,.1);color:#e0e0e0;transform:rotate(90deg)}
+.confirm-modal-header{display:flex;align-items:center;gap:14px;margin-bottom:16px;padding-right:36px}
+.confirm-modal-icon{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex-shrink:0}
+.confirm-modal-icon.danger{background:rgba(239,68,68,.15);color:#ef4444}
+.confirm-modal-icon.safe{background:rgba(16,185,129,.15);color:#10B981}
+.confirm-modal-header h2{margin:0;font-size:17px;font-weight:700;color:#fff}
+.confirm-modal-body{font-size:14px;color:#94A3B8;line-height:1.6;margin-bottom:24px}
+.confirm-modal-footer{display:flex;justify-content:flex-end;gap:10px}
+.btn-danger{background:#ef4444;color:#fff;border:none;padding:10px 22px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;transition:all .25s ease;font-family:inherit}
+.btn-danger:hover{background:#dc2626;transform:translateY(-1px);box-shadow:0 4px 16px rgba(239,68,68,.3)}
 
 /* ===== Wallet Modal ===== */
 .modal-bg.wallet-modal{animation:walletFadeIn .25s ease}

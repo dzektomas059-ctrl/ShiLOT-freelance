@@ -48,6 +48,42 @@ export function closeModal(){
 window._closeModal = closeModal;
 function escClose(e){ if (e.key === 'Escape') closeModal(); }
 
+export function showConfirm(message, options){
+  options = options || {};
+  var title = options.title || 'Вы уверены?';
+  var confirmText = options.confirmText || 'OK';
+  var cancelText = options.cancelText || 'Отмена';
+  var danger = options.danger !== false;
+  var iconClass = danger ? 'danger' : 'safe';
+  var icon = options.icon || (danger ? '!' : '?');
+  var btnClass = danger ? 'btn-danger' : 'btn-primary';
+  return new Promise(function(resolve){
+    var html =
+      '<div class="confirm-modal">' +
+        '<button class="close" data-close>&times;</button>' +
+        '<div class="confirm-modal-header">' +
+          '<div class="confirm-modal-icon ' + iconClass + '">' + esc(icon) + '</div>' +
+          '<h2>' + esc(title) + '</h2>' +
+        '</div>' +
+        '<div class="confirm-modal-body">' + esc(message) + '</div>' +
+        '<div class="confirm-modal-footer">' +
+          '<button class="btn-ghost" data-confirm-cancel>' + esc(cancelText) + '</button>' +
+          '<button class="' + btnClass + '" data-confirm-ok>' + esc(confirmText) + '</button>' +
+        '</div>' +
+      '</div>';
+    openModal(html, 'confirm-modal');
+    function cleanup(){ document.removeEventListener('keydown', confirmEsc); }
+    function confirmEsc(e){ if (e.key === 'Escape'){ cleanup(); resolve(false); closeModal(); } }
+    document.addEventListener('keydown', confirmEsc);
+    var bg = document.querySelector('.modal-bg.confirm-modal');
+    if (!bg){ cleanup(); resolve(false); return; }
+    bg.querySelector('[data-confirm-ok]')?.addEventListener('click', function(){ cleanup(); resolve(true); closeModal(); });
+    bg.querySelector('[data-confirm-cancel]')?.addEventListener('click', function(){ cleanup(); resolve(false); closeModal(); });
+    bg.addEventListener('click', function(e){ if (e.target === bg){ cleanup(); resolve(false); closeModal(); } });
+  });
+}
+window._showConfirm = showConfirm;
+
 var _lb = null;
 export function openLightbox(images, startIndex, meta){
   if (!images || !images.length) return;
@@ -3699,7 +3735,7 @@ export function bindAfterRender(route, param, params){
   if (route === 'task'){
     $('#respondCta')?.addEventListener('click', function(){ requireAuth() && openRespondForm(param); });
     $('#deleteTask')?.addEventListener('click', async function(){
-      if (!confirm('Удалить задание?')) return;
+      if (!await showConfirm('Удалить задание?', { confirmText:'Удалить', danger:true })) return;
       if (await App.deleteTask(param)){ toast('Задание удалено','success'); navigate('/tavern'); render(); }
       else toast('Не удалось удалить','error');
     });
@@ -3724,7 +3760,7 @@ export function bindAfterRender(route, param, params){
   if (route === 'service'){
     $('#orderCta')?.addEventListener('click', function(){ requireAuth() && openOrderForm(param); });
     $('#deleteService')?.addEventListener('click', async function(){
-      if (!confirm('Удалить услугу?')) return;
+      if (!await showConfirm('Удалить услугу?', { confirmText:'Удалить', danger:true })) return;
       if (await App.deleteService(param)){ toast('Услуга удалена','success'); navigate('/services'); render(); }
       else toast('Не удалось удалить','error');
     });
@@ -3763,7 +3799,7 @@ export function bindAfterRender(route, param, params){
     }; });
     $$('[data-delete-portfolio]').forEach(function(b){ b.onclick = async function(){
       var id = b.dataset.deletePortfolio;
-      if (!confirm('Удалить работу из портфолио?')) return;
+      if (!await showConfirm('Удалить работу из портфолио?', { confirmText:'Удалить', danger:true })) return;
       try { await App.deletePortfolio(id); toast('Работа удалена', 'success'); render(); }
       catch(e){ toast('Не удалось удалить', 'error'); }
     }; });
@@ -3942,7 +3978,7 @@ export function bindAfterRender(route, param, params){
     $('#btnNewTaskEmpty')?.addEventListener('click', function(){ requireAuth() && openTaskForm(); });
     $$('[data-delete-task]').forEach(function(b){ b.onclick = async function(){
       var id = b.dataset.deleteTask;
-      if (!confirm('Удалить задание?')) return;
+      if (!await showConfirm('Удалить задание?', { confirmText:'Удалить', danger:true })) return;
       if (await App.deleteTask(id)){ toast('Задание удалено','success'); render(); }
       else toast('Не удалось удалить','error');
     }; });
@@ -3980,30 +4016,32 @@ export function bindAfterRender(route, param, params){
       var btn = e.target.closest('.admin-action-btn');
       if (!btn) return;
       if (btn.dataset.ban !== undefined){
-        if (!confirm('Заблокировать пользователя?')) return;
+        if (!await showConfirm('Заблокировать пользователя?', { confirmText:'Заблокировать', danger:true })) return;
         try { await App.banUser(btn.dataset.ban); toast('Пользователь заблокирован','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.unban !== undefined){
-        if (!confirm('Разблокировать пользователя?')) return;
+        if (!await showConfirm('Разблокировать пользователя?', { confirmText:'Разблокировать' })) return;
         try { await App.unbanUser(btn.dataset.unban); toast('Пользователь разблокирован','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.setrole !== undefined){
         var parts = btn.dataset.setrole.split('|');
-        if (!confirm('Сменить роль пользователю на «'+(parts[1]==='freelancer'?'Фрилансер':'Заказчик')+'»?')) return;
+        var roleLabel = parts[1]==='freelancer' ? 'Фрилансер' : 'Заказчик';
+        if (!await showConfirm('Сменить роль пользователю на «'+roleLabel+'»?', { confirmText:'Сменить роль' })) return;
         try { await App.setUserRole(parts[0], parts[1]); toast('Роль изменена','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.makeadmin !== undefined){
-        if (!confirm('Назначить пользователя администратором?')) return;
+        if (!await showConfirm('Назначить пользователя администратором?', { confirmText:'Назначить' })) return;
         try { await App.setUserAdmin(btn.dataset.makeadmin, true); toast('Администратор назначен','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.removeadmin !== undefined){
-        if (!confirm('Снять права администратора?')) return;
+        if (!await showConfirm('Снять права администратора?', { confirmText:'Снять' })) return;
         try { await App.setUserAdmin(btn.dataset.removeadmin, false); toast('Администратор снят','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.resetbalance !== undefined){
         var uid = btn.dataset.resetbalance;
         var u = App.state.users.find(function(x){ return x.id === uid; });
-        if (!confirm('Вы уверены, что хотите обнулить баланс пользователя «'+(u?esc(u.name):'')+'»?')) return;
+        var userName = u ? esc(u.name) : '';
+        if (!await showConfirm('Вы уверены, что хотите обнулить баланс пользователя «'+userName+'»?', { confirmText:'Обнулить баланс', danger:true })) return;
         try { await App.resetUserBalance(uid); toast('Баланс обнулён','success'); render(); }
         catch(e){ toast(e.message,'error'); }
       }
@@ -4041,7 +4079,7 @@ export function bindAfterRender(route, param, params){
           var clientShare = cs ? Number(cs.value) : 0;
           var freelancerShare = fs ? Number(fs.value) : 0;
           if (clientShare + freelancerShare <= 0){ toast('Укажите суммы распределения','error'); return; }
-          if (!confirm('Распределить эскроу: заказчику '+fmtMoney(clientShare)+', исполнителю '+fmtMoney(freelancerShare)+'?')) return;
+          if (!await showConfirm('Распределить эскроу: заказчику '+fmtMoney(clientShare)+', исполнителю '+fmtMoney(freelancerShare)+'?', { confirmText:'Распределить' })) return;
           b.disabled = true; b.textContent = 'Разрешаем…';
           try {
             await App.resolveDispute(disputeId, clientShare, freelancerShare);
@@ -4070,12 +4108,12 @@ export function bindAfterRender(route, param, params){
             '</div></div></div>';
         }).join('') : emptyState('Нет запросов на вывод');
         $$('[data-approve-wd]').forEach(function(b){ b.onclick = async function(){
-          if (!confirm('Подтвердить выплату?')) return;
+          if (!await showConfirm('Подтвердить выплату?', { confirmText:'Подтвердить' })) return;
           try { await App.approveWithdrawal(b.dataset.approveWd); toast('Выплата подтверждена','success'); render(); }
           catch(e){ toast(e.message,'error'); }
         }; });
         $$('[data-reject-wd]').forEach(function(b){ b.onclick = async function(){
-          if (!confirm('Отклонить запрос? Средства вернутся на баланс.')) return;
+          if (!await showConfirm('Отклонить запрос? Средства вернутся на баланс.', { confirmText:'Отклонить', danger:true })) return;
           try { await App.rejectWithdrawal(b.dataset.rejectWd); toast('Запрос отклонён','success'); render(); }
           catch(e){ toast(e.message,'error'); }
         }; });
@@ -4106,7 +4144,7 @@ export function bindAfterRender(route, param, params){
     $$('[data-close-project]').forEach(function(b){ b.onclick = async function(e){
       e.stopPropagation();
       var id = b.dataset.closeProject;
-      if (!confirm('Закрыть проект? Отклики больше не принимаются.')) return;
+      if (!await showConfirm('Закрыть проект? Отклики больше не принимаются.', { confirmText:'Закрыть проект' })) return;
       if (await App.closeTavernProject(id)){ toast('Проект закрыт','success'); render(); }
     }; });
   }
