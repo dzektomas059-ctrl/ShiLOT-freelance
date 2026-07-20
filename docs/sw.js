@@ -1,26 +1,26 @@
 /*
  * ShiLOT Service Worker
- * v4 — network-first для JS/CSS/HTML (чтобы новые деплои сразу подхватывались),
+ * v5 — network-first с `cache: 'reload'` для JS/CSS/HTML (обходит HTTP-кеш браузера),
  *      cache-first для картинок/шрифтов/иконок.
- * Также добавлены новые модули chat-controller.js и realtime.js в PRECACHE.
+ * PRECACHE использует .min.js файлы, соответствующие подключениям в index.html.
  */
-var CACHE = 'shilot-v9'
+var CACHE = 'shilot-v10'
 var PRECACHE = [
   './',
-  './index.html',
+  './index.html?v=v8-2026-07-17',
   './icons/favicon.png?v=2',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './manifest.json',
   './css/styles.css',
-  './js/api.js',
-  './js/app.js',
-  './js/auth.js',
-  './js/chat-controller.js',
-  './js/config.js',
-  './js/realtime.js',
-  './js/ui.js',
-  './js/utils.js',
+  './js/app.min.js?v=v8-2026-07-17',
+  './js/config.min.js?v=v8-2026-07-17',
+  './js/utils.min.js?v=v8-2026-07-17',
+  './js/api.min.js?v=v8-2026-07-17',
+  './js/auth.min.js?v=v8-2026-07-17',
+  './js/chat-controller.min.js?v=v8-2026-07-17',
+  './js/realtime.min.js?v=v8-2026-07-17',
+  './js/ui.min.js?v=v8-2026-07-17',
 ]
 
 self.addEventListener('install', function(e) {
@@ -51,7 +51,7 @@ self.addEventListener('message', function(e) {
 })
 
 function networkFirst(request) {
-  return fetch(request).then(function(resp) {
+  return fetch(request, { cache: 'reload' }).then(function(resp) {
     if (resp && resp.ok) {
       var clone = resp.clone()
       caches.open(CACHE).then(function(c) { try { c.put(request, clone) } catch(_){} })
