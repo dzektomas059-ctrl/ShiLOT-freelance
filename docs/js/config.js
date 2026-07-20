@@ -39,7 +39,13 @@ var _stub = {
     getSession: async function() { return { data: { session: null }, error: { message: 'Supabase клиент не инициализирован' } } },
     setSession: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },
     onAuthStateChange: function() { return { data: { subscription: { unsubscribe: function() {} } } } },
-    signOut: async function() { return { error: null } }
+    signOut: async function() { return { error: null } },
+    signInWithOAuth: async function() {
+      console.warn('[config] Supabase client not initialized — Google OAuth unavailable, retrying...')
+      tryInit()
+      if (_client) return _client.auth.signInWithOAuth.apply(_client.auth, arguments)
+      return { data: null, error: { message: 'Supabase клиент не инициализирован — Google OAuth недоступен' } }
+    }
   },
   channel: function() { return { on: function() { return { subscribe: function() {} } }, unsubscribe: function() {} } },
   rpc: async function() { return { data: null, error: { message: 'Supabase клиент не инициализирован' } } },

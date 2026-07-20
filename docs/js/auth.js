@@ -38,11 +38,17 @@ export function showLogin(){
     <div class="switch-link">Нет аккаунта? <a data-switch="register">Зарегистрироваться</a></div>
   `);
   bindAuthCommon();
-  $('#googleLoginBtn').onclick = () => {
-    sb.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
-    });
+  $('#googleLoginBtn').onclick = async () => {
+    try {
+      const r = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
+      });
+      if (r && r.error) toast(r.error.message || 'Ошибка входа через Google', 'error');
+    } catch (err) {
+      console.error('Google OAuth error:', err);
+      toast('Ошибка входа через Google: ' + (err.message || 'попробуйте ещё раз'), 'error');
+    }
   };
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -185,11 +191,17 @@ export function showRegister(){
     <div class="switch-link">Уже есть аккаунт? <a data-switch="login">Войти</a></div>
   `);
   bindAuthCommon();
-  $('#googleRegisterBtn').onclick = () => {
-    sb.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
-    });
+  $('#googleRegisterBtn').onclick = async () => {
+    try {
+      const r = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
+      });
+      if (r && r.error) toast(r.error.message || 'Ошибка входа через Google', 'error');
+    } catch (err) {
+      console.error('Google OAuth error:', err);
+      toast('Ошибка входа через Google: ' + (err.message || 'попробуйте ещё раз'), 'error');
+    }
   };
   const picker = $('[data-role-picker]');
   picker.addEventListener('click', e => {
