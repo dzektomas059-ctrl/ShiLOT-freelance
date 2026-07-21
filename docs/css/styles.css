@@ -64,7 +64,8 @@ html[data-theme="dark"] .search input#globalSearch{
   cursor:pointer !important;padding:0 !important;
 }
 .search .btn svg{width:16px;height:16px;fill:#fff}
-.nav{display:flex;align-items:center;gap:22px}
+.nav{display:flex;align-items:center;gap:16px}
+.nav a,.topbar-inner .nav a{white-space:nowrap!important}
 .nav a{color:#222;font-weight:500;padding:6px 0;border-bottom:2px solid transparent;transition:.2s}
 .nav a:hover{color:var(--green);text-decoration:none}
 .nav a.active{color:var(--green);border-bottom-color:var(--green)}
@@ -1092,6 +1093,7 @@ html[data-theme="dark"] .balance-widget{
 .custom-select-options::-webkit-scrollbar-track{background:transparent}
 .custom-select-options::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
 .custom-select-options::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.25)}
+html[data-theme="light"] .custom-select-trigger{background:#ffffff!important;border-color:#e2e8f0!important;color:#1a1a1a!important}
 html[data-theme="light"] .custom-select-options{background:#ffffff!important;border:1px solid #e2e8f0!important;box-shadow:0 10px 25px rgba(0,0,0,.05)!important}
 html[data-theme="light"] .custom-select-options button{color:#1a1a1a!important}
 html[data-theme="light"] .custom-select-options button:hover{background-color:#f1f5f9!important}
