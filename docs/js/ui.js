@@ -294,8 +294,7 @@ function tavernProjectCard(p, me){
     ? `<img class="contra-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(author.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="contra-avi-init" style="display:none">${initials(author.name)}</div>`
     : `<div class="contra-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const link = p.isJob ? `/task/${p.id}` : `/tavern?view=project&project=${p.id}`;
-  const daysLeft = Math.floor(Math.random() * 5) + 1;
-  const hoursLeft = Math.floor(Math.random() * 24);
+  const expiresAt = p.createdAt ? new Date(p.createdAt + 7 * 24 * 60 * 60 * 1000).toISOString() : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
   const responded = me ? (
     p.isJob
       ? (App.state.responses||[]).some(r => r.taskId === p.id && r.freelancerId === me.id)
@@ -305,7 +304,7 @@ function tavernProjectCard(p, me){
   const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
   const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !p.isJob;
   return `
-    <div class="contra-card" data-project="${p.id}">
+    <div class="contra-card" data-project="${p.id}" data-expires="${expiresAt}">
       <div class="contra-card-header">
         <div class="contra-card-user">
           <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
@@ -335,7 +334,7 @@ function tavernProjectCard(p, me){
         <div class="contra-card-meta">
           <span class="contra-meta-item contra-meta-budget">${fmtMoney(p.budget)}</span>
           <span class="contra-meta-item contra-meta-proposals">${p.proposalCount||0} откликов</span>
-          <span class="contra-meta-item contra-meta-time">${daysLeft}д ${hoursLeft}ч</span>
+          <span class="contra-meta-item contra-meta-time"><span class="contra-timer-text">Загрузка...</span></span>
         </div>
         <div class="contra-card-desc">${esc(p.description.substring(0,120))}${p.description.length > 120 ? '…' : ''}</div>
         <div class="contra-card-tags">
@@ -459,6 +458,37 @@ function renderTavernProposalsList(projectId, proposals){
         </div>`;
       }).join('')}
     </div>`;
+}
+function startTavernTimers(){
+  if (window.tavernTimerInterval) clearInterval(window.tavernTimerInterval);
+  window.tavernTimerInterval = setInterval(function(){
+    var cards = document.querySelectorAll('.contra-card[data-expires]');
+    if (!cards.length){ clearInterval(window.tavernTimerInterval); return; }
+    cards.forEach(function(card){
+      var expires = new Date(card.getAttribute('data-expires'));
+      var now = new Date();
+      var diff = expires - now;
+      var el = card.querySelector('.contra-timer-text');
+      if (!el) return;
+      if (diff <= 0){
+        el.textContent = 'Истекло';
+        if (!card.classList.contains('fade-out-shrink')){
+          card.classList.add('fade-out-shrink');
+          setTimeout(function(){ if (card.parentNode) card.remove(); }, 500);
+        }
+        return;
+      }
+      var days = Math.floor(diff / 86400000);
+      var hours = Math.floor((diff % 86400000) / 3600000);
+      var minutes = Math.floor((diff % 3600000) / 60000);
+      var seconds = Math.floor((diff % 60000) / 1000);
+      var s = '';
+      if (days > 0) s += days + 'д ';
+      if (hours > 0 || days > 0) s += hours + 'ч ';
+      s += minutes + 'м ' + seconds + 'с';
+      el.textContent = s;
+    });
+  }, 1000);
 }
 export function viewTavern(params){
   setTimeout(() => incrementQuestProgress('respondTavern'), 100);
@@ -4157,6 +4187,7 @@ export function bindAfterRender(route, param, params){
     })();
   }
   if (route === 'tavern'){
+    startTavernTimers();
     if (params.view === 'project' && params.project) App.loadTavernProposals(params.project);
     $('#tavernFilterForm')?.addEventListener('submit', function(e){
       e.preventDefault();

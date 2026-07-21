@@ -2366,7 +2366,27 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
   border: 1px solid var(--line, #e8e8e8);
   border-radius: 12px;
   padding: 20px;
-  transition: box-shadow .2s, border-color .2s;
+  max-height: 1000px;
+  opacity: 1;
+  overflow: hidden;
+  transition:
+    opacity .5s cubic-bezier(.4,0,.2,1),
+    max-height .5s cubic-bezier(.4,0,.2,1),
+    padding .5s cubic-bezier(.4,0,.2,1),
+    margin .5s cubic-bezier(.4,0,.2,1),
+    border-color .5s ease,
+    box-shadow .2s,
+    border-color .2s;
+}
+.contra-card.fade-out-shrink {
+  opacity: 0 !important;
+  max-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  border-color: transparent !important;
+  pointer-events: none;
 }
 .contra-card:hover {
   border-color: var(--line, #d0d0d0);
@@ -2571,6 +2591,9 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 .contra-meta-budget {
   font-weight: 700;
   color: var(--green, #1DBF73);
+}
+.contra-timer-text {
+  font-variant-numeric: tabular-nums;
 }
 .contra-meta-item + .contra-meta-item::before {
   content: '·';
