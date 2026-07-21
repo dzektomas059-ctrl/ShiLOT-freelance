@@ -460,11 +460,6 @@ function renderTavernProposalsList(projectId, proposals){
       }).join('')}
     </div>`;
 }
-function updateFoundCount(){
-  var active = document.querySelectorAll('.contra-card:not(.fade-out-shrink)').length;
-  var el = document.querySelector('[class*="tavern-layout"]')?.parentElement?.querySelector('.muted.small');
-  if (el) el.textContent = 'Найдено: ' + active;
-}
 function startTavernTimers(){
   if (window.tavernTimerInterval) clearInterval(window.tavernTimerInterval);
   window.tavernTimerInterval = setInterval(function(){
@@ -483,18 +478,8 @@ function startTavernTimers(){
       if (!el) return;
       if (diff <= 0){
         el.textContent = 'Истекло';
-        var prevDiff = Number(card.dataset.prevDiff) || 0;
-        card.dataset.prevDiff = diff;
-        if (prevDiff > 0 && !card.classList.contains('fade-out-shrink')){
-          card.classList.add('fade-out-shrink');
-          setTimeout(function(){
-            if (card.parentNode) card.remove();
-            updateFoundCount();
-          }, 500);
-        }
         return;
       }
-      card.dataset.prevDiff = diff;
       var days = Math.floor(diff / 86400000);
       var hours = Math.floor((diff % 86400000) / 3600000);
       var minutes = Math.floor((diff % 3600000) / 60000);
