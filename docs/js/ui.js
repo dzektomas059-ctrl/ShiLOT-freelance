@@ -291,8 +291,8 @@ function tavernProjectCard(p, me){
   const author = App.user(p.clientId);
   const authorName = author ? esc(author.name) : '—';
   const authorAvi = author && author.avatar
-    ? `<img class="tavern-card-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(author.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="tavern-card-avi-init" style="display:none">${initials(author.name)}</div>`
-    : `<div class="tavern-card-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
+    ? `<img class="contra-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(author.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="contra-avi-init" style="display:none">${initials(author.name)}</div>`
+    : `<div class="contra-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const link = p.isJob ? `/task/${p.id}` : `/tavern?view=project&project=${p.id}`;
   const daysLeft = Math.floor(Math.random() * 5) + 1;
   const hoursLeft = Math.floor(Math.random() * 24);
@@ -305,31 +305,49 @@ function tavernProjectCard(p, me){
   const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
   const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !p.isJob;
   return `
-    <div class="tavern-card" data-project="${p.id}">
-      <div class="tavern-card-top">
-        <div class="tavern-card-title-text" data-go="${link}" style="cursor:pointer">${esc(p.title)}</div>
-        <div class="tavern-card-budget">
-          <span class="tavern-card-budget-label">Желаемый бюджет</span>
-          <span class="tavern-card-budget-val">${fmtMoney(p.budget)}</span>
+    <div class="contra-card" data-project="${p.id}">
+      <div class="contra-card-header">
+        <div class="contra-card-user">
+          <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
+          <div class="contra-card-user-info">
+            <a class="contra-card-user-name" href="/profile/${p.clientId}" data-link>${authorName}</a>
+            <span class="contra-card-user-meta">${customerOrders} проектов · наём ${hireRate}%</span>
+          </div>
         </div>
-      </div>
-      <div class="tavern-card-desc">${esc(p.description.substring(0,200))}${p.description.length > 200 ? '…' : ''}</div>
-      <div class="tavern-card-customer">
-        <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
-        <div class="tavern-card-customer-body">
-          <a class="tavern-card-customer-name" href="/profile/${p.clientId}" data-link>Покупатель: ${authorName}</a>
-          <div class="tavern-card-customer-stats">
-            <span>Размещено проектов на бирже: ${customerOrders}</span>
-            <span>Нанято: ${hireRate}%</span>
+        <div class="contra-card-menu">
+          <button class="contra-menu-btn" data-menu-btn="${p.id}" type="button" aria-label="Меню">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+          </button>
+          <div class="contra-dropdown" data-menu="${p.id}">
+            <button class="contra-dropdown-item" data-bookmark="project|${p.id}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+              <span>В закладки</span>
+            </button>
+            <button class="contra-dropdown-item" data-report="${p.id}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+              <span>Пожаловаться</span>
+            </button>
           </div>
         </div>
       </div>
-      <div class="tavern-card-footer">
-        <span>🕐 Осталось: ${daysLeft} д. ${hoursLeft} ч.</span>
-        <span>📋 Предложений: ${p.proposalCount||0}</span>
-        ${responded ? `<span>✅ Вы откликнулись</span>` : ''}
-        ${!responded && canRespond ? `<button class="btn-tavern-apply" data-respond="${p.id}">Откликнуться</button>` : ''}
-        ${!p.isJob && me && me.id === p.clientId && p.status === 'open' ? `<button class="btn-outline btn-sm" style="margin-left:auto" data-close-project="${p.id}">Закрыть</button>` : ''}
+      <div class="contra-card-body">
+        <div class="contra-card-title" data-go="${link}">${esc(p.title)}</div>
+        <div class="contra-card-meta">
+          <span class="contra-meta-item contra-meta-budget">${fmtMoney(p.budget)}</span>
+          <span class="contra-meta-item contra-meta-proposals">${p.proposalCount||0} откликов</span>
+          <span class="contra-meta-item contra-meta-time">${daysLeft}д ${hoursLeft}ч</span>
+        </div>
+        <div class="contra-card-desc">${esc(p.description.substring(0,120))}${p.description.length > 120 ? '…' : ''}</div>
+        <div class="contra-card-tags">
+          <span class="contra-tag">${esc(catName(p.category))}</span>
+          ${responded ? '<span class="contra-tag contra-tag-green">Вы откликнулись</span>' : ''}
+          ${p.status === 'closed' ? '<span class="contra-tag contra-tag-gray">Закрыт</span>' : ''}
+        </div>
+      </div>
+      <div class="contra-card-actions">
+        <a class="contra-btn contra-btn-outline" href="${link}" data-link>Подробнее</a>
+        ${!responded && canRespond ? `<button class="contra-btn contra-btn-primary" data-respond="${p.id}">Откликнуться</button>` : ''}
+        ${!p.isJob && me && me.id === p.clientId && p.status === 'open' ? `<button class="contra-btn contra-btn-outline" data-close-project="${p.id}">Закрыть</button>` : ''}
       </div>
     </div>`;
 }
@@ -4109,6 +4127,36 @@ export function bindAfterRender(route, param, params){
       if (!confirm('Закрыть проект? Отклики больше не принимаются.')) return;
       if (await App.closeTavernProject(id)){ toast('Проект закрыт','success'); render(); }
     }; });
+    $$('[data-menu-btn]').forEach(function(btn){
+      btn.addEventListener('click', function(e){
+        e.stopPropagation();
+        var id = btn.dataset.menuBtn;
+        $$('.contra-dropdown.open').forEach(function(m){ if (m.dataset.menu !== id) m.classList.remove('open'); });
+        document.querySelector('[data-menu="'+id+'"]')?.classList.toggle('open');
+      });
+    });
+    if (!window._contraMenuBound) {
+      window._contraMenuBound = true;
+      document.addEventListener('click', function(e){
+        if (!e.target.closest('.contra-card-menu')) {
+          $$('.contra-dropdown.open').forEach(function(m){ m.classList.remove('open'); });
+        }
+      });
+    }
+    $$('[data-report]').forEach(function(btn){
+      btn.addEventListener('click', async function(e){
+        e.stopPropagation();
+        var pid = btn.dataset.report;
+        var reason = prompt('Укажите причину жалобы:');
+        if (!reason || !reason.trim()) return;
+        try {
+          await App.fileComplaint('tavern_project', pid, reason.trim());
+          toast('Жалоба отправлена', 'success');
+        } catch(err) {
+          toast('Ошибка: ' + esc(err.message), 'error');
+        }
+      });
+    });
   }
 }
 

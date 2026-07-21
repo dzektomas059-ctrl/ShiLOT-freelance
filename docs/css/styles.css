@@ -2357,3 +2357,440 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 @keyframes msgSlideUp{from{opacity:0;transform:translateY(12px) scale(0.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 .btn-primary,.btn-outline,.btn-ghost,.svc-card,.list-card{transition:all 0.2s cubic-bezier(0.16,1,0.3,1)}
 
+/* ===== Contra-style Tavern Cards ===== */
+.contra-card {
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--line, #e8e8e8);
+  border-radius: 12px;
+  padding: 20px;
+  transition: box-shadow .2s, border-color .2s;
+}
+.contra-card:hover {
+  border-color: var(--line, #d0d0d0);
+  box-shadow: 0 2px 12px var(--shadow, rgba(0,0,0,.06));
+}
+[data-theme="dark"] .contra-card {
+  background: var(--t-surface, #1a1a1d);
+  border-color: var(--t-line, #2a2a2d);
+}
+[data-theme="dark"] .contra-card:hover {
+  border-color: var(--t-line, #3a3a3d);
+  box-shadow: 0 2px 12px rgba(0,0,0,.25);
+}
+.contra-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.contra-card-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.contra-avi {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.contra-avi-init {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--green, #1DBF73);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.contra-card-user-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.contra-card-user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--t-text, #1f2937);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.contra-card-user-name:hover {
+  color: var(--green, #1DBF73);
+  text-decoration: none;
+}
+[data-theme="dark"] .contra-card-user-name {
+  color: var(--t-text, #e5e7eb);
+}
+[data-theme="dark"] .contra-card-user-name:hover {
+  color: var(--green, #1DBF73);
+}
+.contra-card-user-meta {
+  font-size: 11px;
+  color: var(--gray-l, #9ca3af);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.contra-card-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+.contra-menu-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--gray-l, #9ca3af);
+  display: flex;
+  align-items: center;
+  transition: background .15s, color .15s;
+  line-height: 1;
+}
+.contra-menu-btn:hover {
+  background: var(--line, #f0f0f0);
+  color: var(--t-text, #1f2937);
+}
+[data-theme="dark"] .contra-menu-btn:hover {
+  background: var(--t-line, #2a2a2d);
+  color: var(--t-text, #e5e7eb);
+}
+.contra-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  min-width: 140px;
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--line, #e8e8e8);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px var(--shadow, rgba(0,0,0,.08));
+  z-index: 50;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity .15s, transform .15s, visibility .15s;
+  overflow: hidden;
+}
+.contra-dropdown.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+[data-theme="dark"] .contra-dropdown {
+  background: var(--t-surface, #1a1a1d);
+  border-color: var(--t-line, #2a2a2d);
+  box-shadow: 0 4px 16px rgba(0,0,0,.3);
+}
+.contra-dropdown-item {
+  display: block;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--t-text, #1f2937);
+  text-decoration: none;
+  transition: background .1s;
+  cursor: pointer;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+.contra-dropdown-item:hover {
+  background: var(--line, #f5f5f5);
+  text-decoration: none;
+}
+[data-theme="dark"] .contra-dropdown-item {
+  color: var(--t-text, #e5e7eb);
+}
+[data-theme="dark"] .contra-dropdown-item:hover {
+  background: var(--t-line, #2a2a2d);
+}
+.contra-card-body {
+  min-width: 0;
+}
+.contra-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--t-text, #1f2937);
+  line-height: 1.4;
+  cursor: pointer;
+  margin-bottom: 6px;
+  transition: color .15s;
+}
+.contra-card-title:hover {
+  color: var(--green, #1DBF73);
+}
+[data-theme="dark"] .contra-card-title {
+  color: var(--t-text, #e5e7eb);
+}
+[data-theme="dark"] .contra-card-title:hover {
+  color: var(--green, #1DBF73);
+}
+.contra-card-desc {
+  font-size: 13px;
+  color: var(--gray, #6b7280);
+  line-height: 1.5;
+  margin-bottom: 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+[data-theme="dark"] .contra-card-desc {
+  color: var(--t-muted, #9ca3af);
+}
+.contra-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.contra-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gray, #6b7280);
+}
+[data-theme="dark"] .contra-meta-item {
+  color: var(--t-muted, #9ca3af);
+}
+.contra-meta-budget {
+  font-weight: 700;
+  color: var(--green, #1DBF73);
+}
+.contra-meta-item + .contra-meta-item::before {
+  content: '·';
+  color: var(--gray-l, #d1d5db);
+  margin-right: 6px;
+}
+.contra-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 0;
+}
+.contra-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--line, #f0f0f0);
+  color: var(--gray, #6b7280);
+  white-space: nowrap;
+}
+[data-theme="dark"] .contra-tag {
+  background: var(--t-line, #2a2a2d);
+  color: var(--t-muted, #9ca3af);
+}
+.contra-tag-green {
+  background: var(--green-l, #e8faf0);
+  color: var(--green, #1DBF73);
+}
+[data-theme="dark"] .contra-tag-green {
+  background: rgba(29,191,115,.12);
+  color: var(--green, #1DBF73);
+}
+.contra-tag-gray {
+  background: var(--line, #f0f0f0);
+  color: var(--gray-l, #9ca3af);
+}
+[data-theme="dark"] .contra-tag-gray {
+  background: var(--t-line, #2a2a2d);
+  color: var(--t-muted, #6b7280);
+}
+.contra-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line, #e8e8e8);
+}
+[data-theme="dark"] .contra-card-actions {
+  border-top-color: var(--t-line, #2a2a2d);
+}
+.contra-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  border: none;
+  line-height: 1;
+  text-decoration: none;
+}
+.contra-btn-primary {
+  background: var(--green, #1DBF73);
+  color: #111;
+}
+.contra-btn-primary:hover {
+  background: #19a060;
+  box-shadow: 0 0 12px rgba(29,191,115,.3);
+}
+.contra-btn-outline {
+  background: transparent;
+  border: 1px solid var(--line, #d0d0d0);
+  color: var(--gray, #6b7280);
+}
+.contra-btn-outline:hover {
+  border-color: var(--green, #1DBF73);
+  color: var(--green, #1DBF73);
+}
+[data-theme="dark"] .contra-btn-outline {
+  border-color: var(--t-line, #333);
+  color: var(--t-muted, #9ca3af);
+}
+[data-theme="dark"] .contra-btn-outline:hover {
+  border-color: var(--green, #1DBF73);
+  color: var(--green, #1DBF73);
+}
+
+/* ===== Minimalistic Sidebar Filters ===== */
+.tavern-sidebar {
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--line, #e8e8e8);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: none;
+}
+.tavern-sidebar h3 {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--t-text, #1f2937);
+}
+[data-theme="dark"] .tavern-sidebar h3 {
+  color: var(--t-text, #e5e7eb);
+}
+.tavern-filters .input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line, #d0d0d0);
+  border-radius: 8px;
+  font-size: 13px;
+  background: transparent;
+  color: var(--t-text, #1f2937);
+  outline: none;
+  transition: border-color .2s;
+  box-sizing: border-box;
+}
+.tavern-filters .input:focus {
+  border-color: var(--green, #1DBF73);
+}
+[data-theme="dark"] .tavern-filters .input {
+  border-color: var(--t-line, #333);
+  color: var(--t-text, #e5e7eb);
+}
+[data-theme="dark"] .tavern-filters .input:focus {
+  border-color: var(--green, #1DBF73);
+}
+.tavern-filters .btn-primary {
+  width: 100%;
+  height: 40px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tavern-filters .btn-ghost {
+  width: 100%;
+  height: 36px;
+  font-size: 13px;
+  color: var(--gray, #6b7280);
+  border: none;
+  background: none;
+  cursor: pointer;
+  transition: color .15s;
+}
+.tavern-filters .btn-ghost:hover {
+  color: var(--t-text, #1f2937);
+}
+[data-theme="dark"] .tavern-filters .btn-ghost {
+  color: var(--t-muted, #9ca3af);
+}
+[data-theme="dark"] .tavern-filters .btn-ghost:hover {
+  color: var(--t-text, #e5e7eb);
+}
+.tavern-budget-row {
+  display: flex;
+  gap: 8px;
+}
+.tavern-budget-row .input {
+  width: 0;
+  flex: 1;
+}
+.tavern-connects {
+  padding: 14px;
+  margin-top: 16px;
+  background: var(--green-l, #e8faf0);
+  border-radius: 10px;
+  text-align: center;
+  font-size: 13px;
+}
+[data-theme="dark"] .tavern-connects {
+  background: rgba(29,191,115,.08);
+}
+.tavern-connects-count {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--green, #1DBF73);
+  display: block;
+  line-height: 1.2;
+}
+.tavern-connects-bar {
+  margin-top: 8px;
+  height: 4px;
+  background: rgba(0,0,0,.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+[data-theme="dark"] .tavern-connects-bar {
+  background: rgba(255,255,255,.06);
+}
+.tavern-connects-fill {
+  height: 100%;
+  background: var(--green, #1DBF73);
+  border-radius: 2px;
+  transition: width .3s;
+}
+.tavern-my-link {
+  display: block;
+  padding: 7px 0;
+  font-size: 13px;
+  color: var(--gray, #6b7280);
+  border-bottom: 1px solid var(--line, #e8e8e8);
+  text-decoration: none;
+  transition: color .15s;
+}
+.tavern-my-link:hover {
+  color: var(--green, #1DBF73);
+  text-decoration: none;
+}
+.tavern-my-link:last-child {
+  border-bottom: none;
+}
+[data-theme="dark"] .tavern-my-link {
+  color: var(--t-muted, #9ca3af);
+  border-bottom-color: var(--t-line, #2a2a2d);
+}
+[data-theme="dark"] .tavern-my-link:hover {
+  color: var(--green, #1DBF73);
+}
+
