@@ -493,6 +493,9 @@ function startTavernTimers(){
 export function viewTavern(params){
   setTimeout(() => incrementQuestProgress('respondTavern'), 100);
   params = params || {};
+  var urlParams = new URLSearchParams(window.location.search);
+  if (!params.view) params.view = urlParams.get('view');
+  if (!params.project) params.project = urlParams.get('project');
   const me = App.me();
   const cat = params.cat || '';
   const q   = params.q || '';

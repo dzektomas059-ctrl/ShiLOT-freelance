@@ -406,7 +406,6 @@ function renderTopActions(){
         <svg width="12" height="12" viewBox="0 0 24 24" fill="#6B7280"><path d="M7 10l5 5 5-5z"/></svg>
       </button>
       <div class="dropdown" id="userDropdown">
-        <a href="/me" data-link>Личный кабинет</a>
         <a href="/mytasks" data-link>Мои задания</a>
         <a href="/bookmarks" data-link>Избранное</a>
         <a href="/profile/${me.id}" data-link>Мой профиль</a>
