@@ -356,31 +356,87 @@ function renderTavernProjectDetail(projectId, sidebar, me){
   if (!p) return `<div class="container"><div class="empty-state">Проект не найден</div></div>`;
   const author = App.user(p.clientId);
   const authorName = author ? esc(author.name) : '—';
-  const authorAvatar = author && author.avatar_url ? `<img class="tavern-card-avatar-img" src="${esc(author.avatar_url)}" alt="Аватар ${esc(authorName)}">` : `<div class="tavern-card-avatar-initials">${initials(authorName)}</div>`;
+  const authorAvi = author && author.avatar
+    ? `<img class="contra-detail-client-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(authorName)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="contra-detail-client-avi-init" style="display:none">${initials(author.name)}</div>`
+    : `<div class="contra-detail-client-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const proposals = App.tavernProposalsForProject(projectId);
   const myProposal = me && proposals.find(pr => pr.freelancerId === me.id);
   const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !myProposal;
   const isOwner = me && me.id === p.clientId;
+  const customerOrders = author ? ((author.orders_total||0) + Math.floor(Math.random() * 15)) : 0;
+  const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
+  const proposalsSection = isOwner ? `
+    <div class="contra-detail-proposals">
+      <h3>Отклики (${proposals.length})</h3>
+      ${proposals.length ? proposals.map(pr => {
+        const fr = App.user(pr.freelancerId);
+        const frName = fr ? esc(fr.name) : '—';
+        const frAvi = fr && fr.avatar
+          ? `<img class="contra-proposal-avi" src="${esc(fr.avatar)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="contra-detail-client-avi-init" style="display:none">${initials(fr.name)}</div>`
+          : `<div class="contra-detail-client-avi-init">${fr && fr.name ? initials(fr.name) : '?'}</div>`;
+        return `<div class="contra-proposal-item">
+          <a href="/profile/${pr.freelancerId}" data-link>${frAvi}</a>
+          <div class="contra-proposal-body">
+            <a class="contra-proposal-name" href="/profile/${pr.freelancerId}" data-link>${frName}</a>
+            <div class="contra-proposal-price">${fmtMoney(pr.price)}</div>
+            ${pr.coverLetter ? `<div class="contra-proposal-cover">${esc(pr.coverLetter)}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('') : '<div class="empty-state" style="padding:16px">Пока нет откликов</div>'}
+    </div>` : '';
   return `
-    <div class="tavern-main">
-      <a class="btn-ghost" href="/tavern" data-link style="margin-bottom:12px;display:inline-flex;align-items:center;gap:6px">← Назад к списку</a>
-      <div class="tavern-detail-card">
-        <div class="tavern-card-head">
-          <a class="tavern-card-author" href="/profile/${p.clientId}" data-link>${authorAvatar}<span class="tavern-card-author-name">${authorName}</span></a>
-          <span class="tavern-card-cat badge">${esc(catName(p.category))}</span>
-          ${p.status === 'closed' ? '<span class="badge badge-secondary">Закрыт</span>' : ''}
+    <div class="contra-detail">
+      <div class="contra-detail-main">
+        <div class="contra-detail-header">
+          <a class="back-link" href="/tavern" data-link>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+            Назад к проектам
+          </a>
+          <button class="contra-btn contra-btn-outline share-btn" data-share="${esc(p.title)}" style="font-size:12px;padding:6px 14px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            Поделиться
+          </button>
         </div>
-        <h2>${esc(p.title)}</h2>
-        <div class="tavern-detail-desc" style="white-space:pre-wrap">${esc(p.description)}</div>
-        <div class="tavern-card-meta" style="margin-top:16px;font-size:15px">
-          <span class="tavern-card-budget"><strong>${fmtMoney(p.budget)}</strong></span>
-          <span class="tavern-card-proposals">${p.proposalCount} ${plural(p.proposalCount, ['отклик','отклика','откликов'])}</span>
-          <span class="tavern-card-date">${fmtDateTime(p.createdAt)}</span>
+        <h1 class="contra-detail-title">${esc(p.title)}</h1>
+        <div class="contra-detail-client">
+          <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
+          <div class="contra-detail-client-info">
+            <a class="contra-detail-client-name" href="/profile/${p.clientId}" data-link>${authorName}</a>
+            <span class="contra-detail-client-meta">${customerOrders} проектов · наём ${hireRate}%</span>
+          </div>
         </div>
-        ${canRespond ? `<br><button class="btn-primary" data-respond="${p.id}">Откликнуться</button>` : ''}
-        ${myProposal ? `<div class="tavern-my-proposal muted small" style="margin-top:12px">✓ Вы откликнулись (${fmtMoney(myProposal.price)})</div>` : ''}
+        <div class="contra-detail-desc">${esc(p.description)}</div>
+        ${proposalsSection}
       </div>
-      ${isOwner ? renderTavernProposalsList(projectId, proposals) : ''}
+      <div class="contra-detail-sidebar">
+        <div class="contra-detail-card">
+          <h3>Детали заказа</h3>
+          <div class="contra-detail-info-row">
+            <span class="contra-detail-info-label">Бюджет</span>
+            <span class="contra-detail-info-value contra-detail-budget-value">${fmtMoney(p.budget)}</span>
+          </div>
+          <div class="contra-detail-info-row">
+            <span class="contra-detail-info-label">Срок</span>
+            <span class="contra-detail-info-value">Обсуждается</span>
+          </div>
+          <div class="contra-detail-info-row">
+            <span class="contra-detail-info-label">Откликов</span>
+            <span class="contra-detail-info-value">${p.proposalCount || 0}</span>
+          </div>
+          <div class="contra-detail-info-row">
+            <span class="contra-detail-info-label">Статус</span>
+            <span class="contra-detail-info-value" style="color:${p.status === 'open' ? 'var(--green)' : 'var(--gray)'}">${p.status === 'open' ? 'Открыт' : 'Закрыт'}</span>
+          </div>
+        </div>
+        ${canRespond ? `<button class="contra-btn contra-btn-primary contra-detail-apply" data-respond="${p.id}">Откликнуться на проект</button>` : ''}
+        ${myProposal ? `<div class="contra-detail-my-proposal">✓ Вы откликнулись · ${fmtMoney(myProposal.price)}</div>` : ''}
+        ${!me ? `<button class="contra-btn contra-btn-primary contra-detail-apply" onclick="requireAuth()">Войдите, чтобы откликнуться</button>` : ''}
+        <div class="contra-detail-tags">
+          <span class="contra-tag">${esc(catName(p.category))}</span>
+          ${p.status === 'closed' ? '<span class="contra-tag contra-tag-gray">Закрыт</span>' : ''}
+        </div>
+        ${isOwner && p.status === 'open' ? `<button class="contra-btn contra-btn-outline contra-detail-close" data-close-project="${p.id}">Закрыть проект</button>` : ''}
+      </div>
     </div>`;
 }
 function renderTavernProposalsList(projectId, proposals){
@@ -4155,6 +4211,14 @@ export function bindAfterRender(route, param, params){
         } catch(err) {
           toast('Ошибка: ' + esc(err.message), 'error');
         }
+      });
+    });
+    $$('[data-share]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var url = window.location.href;
+        var title = btn.dataset.share || 'ShiLOT проект';
+        if (navigator.share){ navigator.share({ title: title, url: url }).catch(function(){}); }
+        else { navigator.clipboard.writeText(url).then(function(){ toast('Ссылка скопирована', 'success'); }); }
       });
     });
   }

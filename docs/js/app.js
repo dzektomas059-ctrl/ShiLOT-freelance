@@ -256,7 +256,7 @@ function render(){
   try {
     switch (route){
       case 'home':     html = viewHome(); break
-      case 'tavern':   html = viewTavern(); break
+      case 'tavern':   html = viewTavern(params); break
       case 'task':     html = viewTask(param); break
       case 'services': html = viewServices(params); break
       case 'service':  html = viewService(param); break
