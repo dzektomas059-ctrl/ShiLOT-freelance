@@ -422,7 +422,7 @@ function renderTopActions(){
             <span class="status-trigger-text">${statusLabel}</span>
             <svg class="status-select-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
           </button>
-          <div class="status-select-options hidden">
+          <div class="status-select-options">
             <div class="status-select-option" data-status="free">
               <span class="status-dot free"></span>
               <span>Свободен</span>
@@ -482,32 +482,6 @@ function renderTopActions(){
     if (open) armClose(trig, dd)
   }
   if (balTrig) balTrig.onclick = e => { e.stopPropagation(); showDepositModal('crypto') }
-  ;(function(){
-    const container = document.getElementById('statusSelectContainer')
-    if (!container) return
-    const trigger = container.querySelector('.status-select-trigger')
-    const options = container.querySelector('.status-select-options')
-    const optEls = container.querySelectorAll('.status-select-option')
-    trigger.onclick = e => {
-      e.stopPropagation()
-      container.classList.toggle('open')
-    }
-    optEls.forEach(el => {
-      el.onclick = e => {
-        e.stopPropagation()
-        const s = el.dataset.status
-        changeUserStatus(s)
-        container.querySelector('.status-dot-indicator').className = 'status-dot-indicator ' + s
-        container.querySelector('.status-trigger-text').textContent = el.querySelector('span:last-child').textContent
-        container.classList.remove('open')
-        container.querySelectorAll('.status-select-option').forEach(o => o.classList.remove('selected'))
-        el.classList.add('selected')
-      }
-    })
-    document.addEventListener('click', e => {
-      if (!container.contains(e.target)) container.classList.remove('open')
-    })
-  })()
   $('#doLogout').onclick = (e) => {
     e.preventDefault(); e.stopPropagation()
     e.currentTarget.disabled = true
@@ -1129,6 +1103,35 @@ document.addEventListener('click', e => {
   if (respond && !respond.disabled){ e.preventDefault(); e.stopPropagation(); if (!requireAuth()) return; openRespondForm(respond.dataset.respond); return }
   const bookmark = e.target.closest('[data-bookmark]')
   if (bookmark){ e.preventDefault(); e.stopPropagation(); handleBookmarkClick(bookmark); return }
+  /* custom status selector */
+  var ssTrigger = e.target.closest('.status-select-trigger');
+  if (ssTrigger){
+    e.preventDefault(); e.stopPropagation();
+    var ssContainer = ssTrigger.closest('.custom-status-select-container');
+    if (ssContainer) ssContainer.classList.toggle('open');
+    return;
+  }
+  var ssOption = e.target.closest('.status-select-option');
+  if (ssOption){
+    e.preventDefault(); e.stopPropagation();
+    var ssContainer = ssOption.closest('.custom-status-select-container');
+    var ssStatus = ssOption.getAttribute('data-status');
+    if (ssContainer){
+      var ssIndicator = ssContainer.querySelector('.status-dot-indicator');
+      var ssText = ssContainer.querySelector('.status-trigger-text');
+      if (ssIndicator && ssText){
+        ssIndicator.className = 'status-dot-indicator ' + ssStatus;
+        ssText.textContent = ssOption.querySelector('span:not(.status-dot)').textContent;
+      }
+      ssContainer.classList.remove('open');
+      ssContainer.querySelectorAll('.status-select-option').forEach(function(o){ o.classList.remove('selected') });
+      ssOption.classList.add('selected');
+    }
+    if (typeof changeUserStatus === 'function') changeUserStatus(ssStatus);
+    return;
+  }
+  /* close status selectors on outside click */
+  document.querySelectorAll('.custom-status-select-container.open').forEach(function(c){ c.classList.remove('open') });
   /* custom select dropdown */
   var csTrigger = e.target.closest('.custom-select-trigger');
   if (csTrigger){
