@@ -2058,7 +2058,30 @@ html[data-theme="dark"] .search input#globalSearch::placeholder{color:var(--t-mu
 .profile-status-badge{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
 .status-text-label{font-size:13px;color:#a3a3a3}
 .status-selector-wrapper{margin-top:8px}
-#user-status-select{background:var(--t-surface,#1a1a1a);color:var(--t-text,#fff);border:1px solid var(--t-line,#333);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;width:100%}
+/* custom status selector */
+.custom-status-select-container{position:relative;width:100%;margin:4px 0}
+.status-select-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 12px;background:var(--t-surface-2,#1e1e1e);border:1px solid var(--t-line,#2e2e2e);border-radius:8px;color:var(--t-text,#fff);font-size:13px;cursor:pointer;transition:all .2s ease}
+.status-select-trigger:hover{border-color:#475569}
+.status-dot,.status-dot-indicator{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.status-dot-indicator{margin-right:10px}
+.status-dot{margin-right:8px}
+.status-dot.free,.status-dot-indicator.free{background-color:#10b981;box-shadow:0 0 8px rgba(16,185,129,.6)}
+.status-dot.busy,.status-dot-indicator.busy{background-color:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,.6)}
+.status-dot.dota,.status-dot-indicator.dota{background-color:#ef4444;box-shadow:0 0 8px rgba(239,68,68,.6);animation:statusDotaPulse 2s infinite}
+@keyframes statusDotaPulse{0%,100%{opacity:1}50%{opacity:.5}}
+.status-select-arrow{transition:transform .2s ease;opacity:.7;flex-shrink:0}
+.custom-status-select-container.open .status-select-arrow{transform:rotate(180deg)}
+.status-select-options{position:absolute;bottom:calc(100% + 6px);left:0;width:100%;background:var(--t-surface-2,#1e1e1e);border:1px solid var(--t-line,#2e2e2e);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.3);z-index:100;padding:4px;transform:scale(.95);opacity:0;pointer-events:none;transition:all .15s cubic-bezier(.16,1,.3,1)}
+.custom-status-select-container.open .status-select-options{transform:scale(1);opacity:1;pointer-events:auto}
+.status-select-option{display:flex;align-items:center;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--t-muted,#9ca3af);transition:all .15s ease}
+.status-select-option:hover{background:rgba(255,255,255,.05);color:var(--t-text,#fff)}
+.status-select-option.selected{background:rgba(29,191,115,.15);color:var(--green,#1DBF73);font-weight:500}
+html[data-theme="light"] .status-select-trigger{background:#ffffff;border-color:#e2e8f0;color:#1a1a1a}
+html[data-theme="light"] .status-select-trigger:hover{border-color:#94a3b8}
+html[data-theme="light"] .status-select-options{background:#ffffff;border-color:#e2e8f0;box-shadow:0 10px 25px rgba(0,0,0,.05)}
+html[data-theme="light"] .status-select-option{color:#64748b}
+html[data-theme="light"] .status-select-option:hover{background:#f1f5f9;color:#1a1a1a}
+html[data-theme="light"] .status-select-option.selected{background:rgba(29,191,115,.1);color:#1DBF73}
 /* voice message */
 .voice-message-player{margin:4px 0}
 .voice-message-player audio{width:100%;max-width:260px;height:40px;border-radius:8px;background:#1a1a1a}

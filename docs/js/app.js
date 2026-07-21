@@ -370,6 +370,9 @@ function setActiveNav(route){
 
 function renderTopActions(){
   const me = App.me(); const root = $('#topActions')
+  const curStatus = me.activity_status || localStorage.getItem('user_activity_status') || 'free'
+  const statusLabel = curStatus === 'free' ? 'Свободен' : curStatus === 'busy' ? 'Занят' : 'В игре (Dota 2)'
+  const statusDotClass = curStatus === 'free' ? 'free' : curStatus === 'busy' ? 'busy' : 'dota'
   if (!me){
     root.innerHTML = `
       <button class="btn-ghost" id="openLogin">Войти</button>
@@ -412,13 +415,28 @@ function renderTopActions(){
         <a href="/messages" data-link>Сообщения</a>
         ${me.isAdmin ? `<a href="/admin" data-link>Админ-панель</a>` : ''}
         <div class="divider"></div>
-        <div class="status-selector-wrapper">
-          <select id="user-status-select" onchange="changeUserStatus(this.value)">
-            <option value="free">🟢 Свободен</option>
-            <option value="busy">🟡 Занят</option>
-            <option value="dota">🔴 В игре (Dota 2)</option>
-          </select>
-        </div>
+        ${me.role === 'freelancer' ? `
+        <div class="custom-status-select-container" id="statusSelectContainer">
+          <button class="status-select-trigger" type="button">
+            <span class="status-dot-indicator ${statusDotClass}"></span>
+            <span class="status-trigger-text">${statusLabel}</span>
+            <svg class="status-select-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="status-select-options hidden">
+            <div class="status-select-option" data-status="free">
+              <span class="status-dot free"></span>
+              <span>Свободен</span>
+            </div>
+            <div class="status-select-option" data-status="busy">
+              <span class="status-dot busy"></span>
+              <span>Занят</span>
+            </div>
+            <div class="status-select-option" data-status="dota">
+              <span class="status-dot dota"></span>
+              <span>В игре (Dota 2)</span>
+            </div>
+          </div>
+        </div>` : ''}
 
         <button id="doLogout">Выйти</button>
       </div>
@@ -464,6 +482,32 @@ function renderTopActions(){
     if (open) armClose(trig, dd)
   }
   if (balTrig) balTrig.onclick = e => { e.stopPropagation(); showDepositModal('crypto') }
+  ;(function(){
+    const container = document.getElementById('statusSelectContainer')
+    if (!container) return
+    const trigger = container.querySelector('.status-select-trigger')
+    const options = container.querySelector('.status-select-options')
+    const optEls = container.querySelectorAll('.status-select-option')
+    trigger.onclick = e => {
+      e.stopPropagation()
+      container.classList.toggle('open')
+    }
+    optEls.forEach(el => {
+      el.onclick = e => {
+        e.stopPropagation()
+        const s = el.dataset.status
+        changeUserStatus(s)
+        container.querySelector('.status-dot-indicator').className = 'status-dot-indicator ' + s
+        container.querySelector('.status-trigger-text').textContent = el.querySelector('span:last-child').textContent
+        container.classList.remove('open')
+        container.querySelectorAll('.status-select-option').forEach(o => o.classList.remove('selected'))
+        el.classList.add('selected')
+      }
+    })
+    document.addEventListener('click', e => {
+      if (!container.contains(e.target)) container.classList.remove('open')
+    })
+  })()
   $('#doLogout').onclick = (e) => {
     e.preventDefault(); e.stopPropagation()
     e.currentTarget.disabled = true
