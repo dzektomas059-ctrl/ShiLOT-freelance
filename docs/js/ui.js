@@ -359,12 +359,20 @@ function renderTavernProjectDetail(projectId, sidebar, me){
   const authorAvi = author && author.avatar
     ? `<img class="contra-detail-client-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(authorName)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="contra-detail-client-avi-init" style="display:none">${initials(author.name)}</div>`
     : `<div class="contra-detail-client-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
+  const aboutAvi = author && author.avatar
+    ? `<img class="about-client-avi" src="${esc(author.avatar)}" alt="${esc(authorName)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="about-client-avi-init" style="display:none">${initials(author.name)}</div>`
+    : `<div class="about-client-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const proposals = App.tavernProposalsForProject(projectId);
   const myProposal = me && proposals.find(pr => pr.freelancerId === me.id);
   const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !myProposal;
   const isOwner = me && me.id === p.clientId;
   const customerOrders = author ? ((author.orders_total||0) + Math.floor(Math.random() * 15)) : 0;
   const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
+  const authorRating = author ? author.rating || 4.9 : 4.9;
+  const authorDate = author && author.createdAt ? fmtDate(author.createdAt) : '—';
+  var fullStars = Math.floor(authorRating);
+  var starStr = '';
+  for (var si = 0; si < 5; si++) starStr += si < fullStars ? '★' : '☆';
   const proposalsSection = isOwner ? `
     <div class="contra-detail-proposals">
       <h3>Отклики (${proposals.length})</h3>
@@ -384,7 +392,24 @@ function renderTavernProjectDetail(projectId, sidebar, me){
         </div>`;
       }).join('') : '<div class="empty-state" style="padding:16px">Пока нет откликов</div>'}
     </div>` : '';
+  var timelineActive = p.status === 'open' ? 0 : 3;
+  var timelineSteps = [
+    { label: 'Сбор заявок', status: timelineActive >= 0 ? (timelineActive === 0 ? 'active' : 'completed') : '' },
+    { label: 'Выбор исполнителя', status: timelineActive >= 1 ? (timelineActive === 1 ? 'active' : 'completed') : '' },
+    { label: 'Проект в работе', status: timelineActive >= 2 ? (timelineActive === 2 ? 'active' : 'completed') : '' },
+    { label: 'Завершён', status: timelineActive >= 3 ? (timelineActive === 3 ? 'active' : 'completed') : '' }
+  ];
+  var timelineHtml = '<div class="project-timeline">';
+  for (var ti = 0; ti < timelineSteps.length; ti++){
+    var st = timelineSteps[ti];
+    timelineHtml += '<div class="timeline-step' + (st.status ? ' ' + st.status : '') + '">' +
+      '<div class="timeline-dot"></div>' +
+      (ti < timelineSteps.length - 1 ? '<div class="timeline-line"></div>' : '') +
+      '<span class="timeline-label">' + st.label + '</span></div>';
+  }
+  timelineHtml += '</div>';
   return `
+    <div class="contra-detail-container">
     <div class="contra-detail">
       <div class="contra-detail-main">
         <div class="contra-detail-header">
@@ -392,7 +417,7 @@ function renderTavernProjectDetail(projectId, sidebar, me){
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
             Назад к проектам
           </a>
-          <button class="contra-btn contra-btn-outline share-btn" data-share="${esc(p.title)}" style="font-size:12px;padding:6px 14px">
+          <button class="contra-btn contra-btn-outline share-btn" id="shareProjectBtn" style="font-size:12px;padding:6px 14px">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
             Поделиться
           </button>
@@ -405,7 +430,30 @@ function renderTavernProjectDetail(projectId, sidebar, me){
             <span class="contra-detail-client-meta">${customerOrders} проектов · наём ${hireRate}%</span>
           </div>
         </div>
+        ${timelineHtml}
         <div class="contra-detail-desc">${esc(p.description)}</div>
+        <div class="about-client-card">
+          <div class="about-client-head">
+            <a href="/profile/${p.clientId}" data-link>${aboutAvi}</a>
+            <div>
+              <a class="about-client-name" href="/profile/${p.clientId}" data-link>${authorName}</a>
+              <div class="about-client-rating">
+                <span class="stars">${starStr}</span>
+                <span>${authorRating.toFixed(1)} из 5</span>
+              </div>
+            </div>
+          </div>
+          <div class="about-client-stats">
+            <div class="about-client-stat">Всего проектов: <strong>${customerOrders}</strong></div>
+            <div class="about-client-stat">Процент найма: <strong>${hireRate}%</strong></div>
+            <div class="about-client-stat">На сайте с: <strong>${authorDate}</strong></div>
+            <div class="about-client-stat">Отзывов: <strong>${author ? author.reviews_count || 0 : 0}</strong></div>
+          </div>
+          <a class="about-client-link" href="/profile/${p.clientId}" data-link>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Посмотреть профиль заказчика
+          </a>
+        </div>
         ${proposalsSection}
       </div>
       <div class="contra-detail-sidebar">
@@ -437,6 +485,7 @@ function renderTavernProjectDetail(projectId, sidebar, me){
         </div>
         ${isOwner && p.status === 'open' ? `<button class="contra-btn contra-btn-outline contra-detail-close" data-close-project="${p.id}">Закрыть проект</button>` : ''}
       </div>
+    </div>
     </div>`;
 }
 function renderTavernProposalsList(projectId, proposals){
@@ -4249,14 +4298,21 @@ export function bindAfterRender(route, param, params){
         }
       });
     });
-    $$('[data-share]').forEach(function(btn){
-      btn.addEventListener('click', function(){
+    var shareBtn = document.getElementById('shareProjectBtn');
+    if (shareBtn){
+      shareBtn.addEventListener('click', function(){
         var url = window.location.href;
-        var title = btn.dataset.share || 'ShiLOT проект';
-        if (navigator.share){ navigator.share({ title: title, url: url }).catch(function(){}); }
-        else { navigator.clipboard.writeText(url).then(function(){ toast('Ссылка скопирована', 'success'); }); }
+        var orig = shareBtn.innerHTML;
+        navigator.clipboard.writeText(url).then(function(){
+          shareBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Скопировано';
+          shareBtn.classList.add('btn-share-success');
+          setTimeout(function(){
+            shareBtn.innerHTML = orig;
+            shareBtn.classList.remove('btn-share-success');
+          }, 2000);
+        });
       });
-    });
+    }
   }
 }
 
