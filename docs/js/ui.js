@@ -483,7 +483,9 @@ function startTavernTimers(){
       if (!el) return;
       if (diff <= 0){
         el.textContent = 'Истекло';
-        if (!card.classList.contains('fade-out-shrink')){
+        var prevDiff = Number(card.dataset.prevDiff) || 0;
+        card.dataset.prevDiff = diff;
+        if (prevDiff > 0 && !card.classList.contains('fade-out-shrink')){
           card.classList.add('fade-out-shrink');
           setTimeout(function(){
             if (card.parentNode) card.remove();
@@ -492,6 +494,7 @@ function startTavernTimers(){
         }
         return;
       }
+      card.dataset.prevDiff = diff;
       var days = Math.floor(diff / 86400000);
       var hours = Math.floor((diff % 86400000) / 3600000);
       var minutes = Math.floor((diff % 3600000) / 60000);
