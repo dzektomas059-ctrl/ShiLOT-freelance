@@ -1,4 +1,4 @@
-var CACHE = 'shilot-v13'
+var CACHE = 'shilot-v14'
 var PRECACHE = [
   './',
   './icons/favicon.png?v=2',
