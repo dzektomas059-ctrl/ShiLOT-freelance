@@ -295,6 +295,7 @@ function tavernProjectCard(p, me){
     : `<div class="contra-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const link = p.isJob ? `/task/${p.id}` : `/tavern?view=project&project=${p.id}`;
   const expiresAt = p.createdAt ? new Date(p.createdAt + 7 * 24 * 60 * 60 * 1000).toISOString() : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const createdAtStr = p.createdAt ? new Date(p.createdAt).toISOString() : new Date().toISOString();
   const responded = me ? (
     p.isJob
       ? (App.state.responses||[]).some(r => r.taskId === p.id && r.freelancerId === me.id)
@@ -304,7 +305,7 @@ function tavernProjectCard(p, me){
   const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
   const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !p.isJob;
   return `
-    <div class="contra-card" data-project="${p.id}" data-expires="${expiresAt}">
+    <div class="contra-card" data-project="${p.id}" data-expires="${expiresAt}" data-created="${createdAtStr}">
       <div class="contra-card-header">
         <div class="contra-card-user">
           <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
@@ -459,22 +460,35 @@ function renderTavernProposalsList(projectId, proposals){
       }).join('')}
     </div>`;
 }
+function updateFoundCount(){
+  var active = document.querySelectorAll('.contra-card:not(.fade-out-shrink)').length;
+  var el = document.querySelector('[class*="tavern-layout"]')?.parentElement?.querySelector('.muted.small');
+  if (el) el.textContent = 'Найдено: ' + active;
+}
 function startTavernTimers(){
   if (window.tavernTimerInterval) clearInterval(window.tavernTimerInterval);
   window.tavernTimerInterval = setInterval(function(){
     var cards = document.querySelectorAll('.contra-card[data-expires]');
     if (!cards.length){ clearInterval(window.tavernTimerInterval); return; }
     cards.forEach(function(card){
-      var expires = new Date(card.getAttribute('data-expires'));
+      var expiresStr = card.getAttribute('data-expires');
+      var expiresDate = new Date(expiresStr);
+      if (isNaN(expiresDate.getTime())){
+        var createdStr = card.getAttribute('data-created') || new Date().toISOString();
+        expiresDate = new Date(new Date(createdStr).getTime() + 7 * 24 * 60 * 60 * 1000);
+      }
       var now = new Date();
-      var diff = expires - now;
+      var diff = expiresDate - now;
       var el = card.querySelector('.contra-timer-text');
       if (!el) return;
       if (diff <= 0){
         el.textContent = 'Истекло';
         if (!card.classList.contains('fade-out-shrink')){
           card.classList.add('fade-out-shrink');
-          setTimeout(function(){ if (card.parentNode) card.remove(); }, 500);
+          setTimeout(function(){
+            if (card.parentNode) card.remove();
+            updateFoundCount();
+          }, 500);
         }
         return;
       }
