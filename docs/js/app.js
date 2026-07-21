@@ -370,9 +370,6 @@ function setActiveNav(route){
 
 function renderTopActions(){
   const me = App.me(); const root = $('#topActions')
-  const curStatus = me.activity_status || localStorage.getItem('user_activity_status') || 'free'
-  const statusLabel = curStatus === 'free' ? 'Свободен' : curStatus === 'busy' ? 'Занят' : 'В игре (Dota 2)'
-  const statusDotClass = curStatus === 'free' ? 'free' : curStatus === 'busy' ? 'busy' : 'dota'
   if (!me){
     root.innerHTML = `
       <button class="btn-ghost" id="openLogin">Войти</button>
@@ -381,6 +378,9 @@ function renderTopActions(){
     $('#openRegister').onclick = () => showRegister()
     return
   }
+  const curStatus = me.activity_status || localStorage.getItem('user_activity_status') || 'free'
+  const statusLabel = curStatus === 'free' ? 'Свободен' : curStatus === 'busy' ? 'Занят' : 'В игре (Dota 2)'
+  const statusDotClass = curStatus === 'free' ? 'free' : curStatus === 'busy' ? 'busy' : 'dota'
   root.innerHTML = `
     <a class="nav-chat" href="/messages" data-link aria-label="Сообщения" id="msgIcon">
       <span>Чат</span>
