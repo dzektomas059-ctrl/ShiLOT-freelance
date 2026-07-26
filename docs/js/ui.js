@@ -2979,6 +2979,34 @@ document.addEventListener('DOMContentLoaded', function() {
   if (document.getElementById('ffCalcSlider')) { window.__FF_CALC(document.getElementById('ffCalcSlider').value) }
 })
 
+export function viewBlogPage() {
+  return '<div class="container" style="min-height:60vh;display:flex;align-items:center;justify-content:center;padding:60px 16px">' +
+    '<div style="text-align:center;max-width:520px;background:rgba(15,15,20,.7);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:48px 36px">' +
+    '<div style="font-size:56px;margin-bottom:16px">📝</div>' +
+    '<h1 style="font-size:28px;font-weight:800;margin:0 0 12px;background:linear-gradient(135deg,#fff 0%,#00E676 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Блог ShiLOT скоро появится</h1>' +
+    '<p style="font-size:15px;line-height:1.7;color:var(--t-muted,#888);margin:0 0 28px">Мы готовим серию статей о фрилансе, управлении проектами и истории успеха наших пользователей. Следите за обновлениями!</p>' +
+    '<a href="/" data-link style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:60px;font-size:14px;font-weight:600;border:none;background:rgba(0,230,118,.12);color:#00E676;cursor:pointer;transition:all .3s ease;text-decoration:none">← На главную</a></div></div>'
+}
+
+export function viewMobilePage() {
+  return '<div class="container" style="min-height:60vh;display:flex;align-items:center;justify-content:center;padding:60px 16px">' +
+    '<div style="text-align:center;max-width:520px;background:rgba(15,15,20,.7);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:48px 36px">' +
+    '<div style="font-size:56px;margin-bottom:16px">📱</div>' +
+    '<h1 style="font-size:28px;font-weight:800;margin:0 0 12px;background:linear-gradient(135deg,#fff 0%,#818cf8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Мобильное приложение в разработке</h1>' +
+    '<p style="font-size:15px;line-height:1.7;color:var(--t-muted,#888);margin:0 0 28px">Мы создаём нативное мобильное приложение ShiLOT для iOS и Android. Будьте на связи с заказчиками где угодно. Скоро в App Store и Google Play!</p>' +
+    '<a href="/" data-link style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:60px;font-size:14px;font-weight:600;border:none;background:rgba(129,140,248,.12);color:#818cf8;cursor:pointer;transition:all .3s ease;text-decoration:none">← На главную</a></div></div>'
+}
+
+export function viewSupportPage() {
+  return '<div class="container" style="min-height:60vh;display:flex;align-items:center;justify-content:center;padding:60px 16px">' +
+    '<div style="text-align:center;max-width:520px;background:rgba(15,15,20,.7);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:48px 36px">' +
+    '<div style="font-size:56px;margin-bottom:16px">🎧</div>' +
+    '<h1 style="font-size:28px;font-weight:800;margin:0 0 12px;background:linear-gradient(135deg,#fff 0%,#fbbf24 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Служба поддержки</h1>' +
+    '<p style="font-size:15px;line-height:1.7;color:var(--t-muted,#888);margin:0 0 20px">Напишите нам на почту, и мы ответим в ближайшее время.</p>' +
+    '<a href="mailto:support@shilot.dev" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:60px;font-size:14px;font-weight:600;border:none;background:rgba(251,191,36,.12);color:#fbbf24;cursor:pointer;transition:all .3s ease;text-decoration:none">✉️ support@shilot.dev</a>' +
+    '<div style="margin-top:16px"><a href="/" data-link style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:60px;font-size:13px;font-weight:500;color:var(--t-muted,#666);cursor:pointer;transition:all .3s ease;text-decoration:none">← На главную</a></div></div></div>'
+}
+
 export function viewMyTasks(){
   const me = App.me();
   if (!me){
