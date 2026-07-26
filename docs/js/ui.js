@@ -3226,6 +3226,16 @@ export function viewSupportPage() {
     '<div style="margin-top:16px"><a href="/" data-link style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:60px;font-size:13px;font-weight:500;color:var(--t-muted,#666);cursor:pointer;transition:all .3s ease;text-decoration:none">← На главную</a></div></div></div>'
 }
 
+export function viewCommunityPage() {
+  return '<div class="container" style="min-height:60vh;display:flex;align-items:center;justify-content:center;padding:60px 16px">' +
+    '<div style="text-align:center;max-width:560px;background:rgba(15,15,20,.7);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:48px 36px">' +
+    '<div style="font-size:56px;margin-bottom:16px">🌐</div>' +
+    '<h1 style="font-size:28px;font-weight:800;margin:0 0 12px;background:linear-gradient(135deg,#fff 0%,#a78bfa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Сообщество ShiLOT</h1>' +
+    '<p style="font-size:15px;line-height:1.7;color:var(--t-muted,#888);margin:0 0 12px">Присоединяйтесь к нашему сообществу фрилансеров и заказчиков. Делитесь опытом, находите партнёров и участвуйте в жизни платформы.</p>' +
+    '<p style="font-size:13px;line-height:1.6;color:var(--t-muted,#666);margin:0 0 28px">Страница сообщества находится в разработке. Следите за обновлениями!</p>' +
+    '<a href="/" data-link style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:60px;font-size:14px;font-weight:600;border:none;background:rgba(167,139,250,.12);color:#a78bfa;cursor:pointer;transition:all .3s ease;text-decoration:none">← На главную</a></div></div>'
+}
+
 export function viewMyTasks(){
   const me = App.me();
   if (!me){
