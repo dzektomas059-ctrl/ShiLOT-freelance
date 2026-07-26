@@ -583,7 +583,6 @@ export const App = {
         console.log('Экран загрузки скрыт.')
       }
       this.state.isLoaded = true
-      window.render()
       this.lazyFetchAll()
     }
   },

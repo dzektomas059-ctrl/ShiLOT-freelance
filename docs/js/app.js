@@ -290,9 +290,11 @@ function render(){
     html = `<div class="container"><div class="card">Ошибка: ${esc(e.message)}</div></div>`
   }
   app.innerHTML = html
-  app.classList.remove('app-enter')
-  void app.offsetWidth
-  app.classList.add('app-enter')
+  if (window._appRendered) {
+    app.classList.remove('app-enter')
+    void app.offsetWidth
+    app.classList.add('app-enter')
+  }
   try { bindAfterRender(route, param, params) } catch(_){}
 
   if (!window._chatClickDelegated) {
@@ -1051,18 +1053,26 @@ initTheme()
 $('#footYear').textContent = new Date().getFullYear()
 window.addEventListener('popstate', () => { clearUnreadIfMessages(); render() })
 function clearUnreadIfMessages(){ if (parsePath().route === 'messages') clearUnread() }
-const loaderHtml = '<div class="container" style="padding:60px 0;text-align:center;color:#9aa3af"><div style="display:inline-block;width:40px;height:40px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загружаем ShiLOT…</div></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>'
-document.getElementById('app').innerHTML = loaderHtml
 App.init()
   .then(() => {
     try { renderTopActions() } catch(_){}
     try { render() } catch(_){}
     try { applyBottomNav() } catch(_){}
+    window._appRendered = true
+    const loader = document.getElementById('init-loader')
+    if (loader) { loader.style.display = 'none' }
+    const app = document.getElementById('app')
+    if (app) { app.classList.add('app-rendered') }
     setTimeout(() => { try { updateCategoryCounters() } catch(_){} }, 500)
   })
   .catch(err => {
     console.error('App.init fatal error:', err)
-    document.getElementById('app').innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#ef4444">Ошибка загрузки: ' + esc(err.message||String(err)) + '</div>'
+    const app = document.getElementById('app')
+    if (app) { app.innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#ef4444">Ошибка загрузки: ' + esc(err.message||String(err)) + '</div>' }
+    window._appRendered = true
+    const _loader = document.getElementById('init-loader')
+    if (_loader) { _loader.style.display = 'none' }
+    if (app) { app.classList.add('app-rendered') }
   })
 window.addEventListener('resize', applyBottomNav)
 const _origRenderTopActions = renderTopActions
@@ -1193,10 +1203,5 @@ if ('serviceWorker' in navigator) {
       })
     })
   }).catch(function(){})
-  var _swReloaded = false
-  navigator.serviceWorker.addEventListener('controllerchange', function(){
-    if (_swReloaded) return
-    _swReloaded = true
-    try { location.reload() } catch(_){}
-  })
+  // Больше НЕТ auto-reload при controllerchange — убрано, чтобы F5 не перезагружал страницу
 }
