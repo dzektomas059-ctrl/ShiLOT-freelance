@@ -1726,10 +1726,10 @@ export function viewAboutPage() {
       }
       .about-faq summary::-webkit-details-marker { display: none; }
       .about-faq summary::after {
-        content: '+'; font-size: 20px; color: var(--green); font-weight: 700;
-        transition: transform .2s;
+        content: '❯'; font-size: 18px; color: var(--green); font-weight: 700;
+        transition: transform .3s ease; display: inline-block;
       }
-      .about-faq details[open] summary::after { content: '−'; }
+      .about-faq details[open] summary::after { transform: rotate(90deg); }
       .about-faq .faq-body { padding: 0 20px 16px; font-size: 13px; color: var(--gray); line-height: 1.55; }
       @media (max-width: 900px) {
         .about-hero { padding: 28px 18px; }

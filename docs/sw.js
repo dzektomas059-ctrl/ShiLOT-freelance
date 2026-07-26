@@ -1,10 +1,27 @@
-var CACHE = 'shilot-v19'
+var CACHE = 'shilot-v20'
 var PRECACHE = [
   './',
-  './icons/favicon.png?v=2',
+  './index.html',
+  './icons/favicon.ico',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './manifest.json',
+  './js/api.js',
+  './js/api.min.js',
+  './js/app.js',
+  './js/app.min.js',
+  './js/auth.js',
+  './js/auth.min.js',
+  './js/chat-controller.js',
+  './js/chat-controller.min.js',
+  './js/config.js',
+  './js/config.min.js',
+  './js/realtime.js',
+  './js/realtime.min.js',
+  './js/ui.js',
+  './js/ui.min.js',
+  './js/utils.js',
+  './js/utils.min.js',
 ]
 
 self.addEventListener('install', function(e) {

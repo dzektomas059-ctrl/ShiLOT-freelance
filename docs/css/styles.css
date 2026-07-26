@@ -3293,8 +3293,6 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 .about-faq summary{padding:18px 22px!important;font-size:15px!important}
 .about-faq details[open] summary{border-bottom:1px solid rgba(255,255,255,.07)}
 .about-faq .faq-body{padding:18px 22px!important;font-size:14px!important;line-height:1.65!important}
-.about-faq summary::after{content:'+';font-size:22px;transition:transform .3s ease}
-.about-faq details[open] summary::after{content:'−'}
 .about-faq summary:hover{background:rgba(0,230,118,.03)}
 .about-value-card{background:rgba(18,18,20,.6)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:16px!important}
 .btn-primary{background:linear-gradient(135deg,#00E676,#00B0FF)!important;color:#000!important;font-weight:700!important;box-shadow:0 4px 20px rgba(0,230,118,.3)!important;border:none!important;border-radius:12px!important;transition:all .2s ease!important}
