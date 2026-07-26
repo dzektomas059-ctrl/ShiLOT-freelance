@@ -16,7 +16,7 @@ export function aviHTML(user, cls){
   if (!user) return '<span class="avi-wrap ' + cls + '"><div class="avi ' + cls + '">?</div></span>';
   const online = App.isOnline(user) ? 'online' : '';
   const inner = user.avatar
-    ? '<img src="' + esc(user.avatar) + '" alt="' + esc(user.name) + '">'
+    ? '<img src="' + esc(user.avatar) + '" alt="' + esc(user.name) + '" loading="lazy" decoding="async" width="40" height="40" style="object-fit:cover">'
     : esc(initials(user.name));
   return '<span class="avi-wrap ' + cls + ' ' + online + '"><div class="avi ' + cls + '">' + inner + '</div></span>';
 }
@@ -2329,14 +2329,14 @@ export function renderChatMessagesBody(msgs, me){
       else statusHtml = '<span class="msg-status"><span class="check">\u2713</span></span>';
     }
     const editedHtml = m.editedAt ? ' <span class="edited-label" style="font-size:11px;color:var(--t-muted,#9CA3AF);font-style:italic">\u0438\u0437\u043C\u0435\u043D\u0435\u043D\u043E</span>' : '';
-    const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeUrl(m.imageUrl)) + '" alt="\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435">' : '';
+    const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeUrl(m.imageUrl)) + '" alt="\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435" loading="lazy" decoding="async">' : '';
     const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? '<div class="chat-file"><a href="' + esc(safeUrl(m.imageUrl)) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : '';
     var textHtml = '';
     if (m.text){
       if (m.text.startsWith('[VOICE_MSG]:')){
         textHtml = '<audio src="'+esc(safeUrl(m.text.replace('[VOICE_MSG]:','')))+'" controls class="chat-audio-player"></audio>';
       } else if (m.text.startsWith('[IMAGE_MSG]:')){
-        textHtml = '<img src="'+esc(safeUrl(m.text.replace('[IMAGE_MSG]:','')))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="\u0412\u043B\u043E\u0436\u0435\u043D\u043D\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435">';
+        textHtml = '<img src="'+esc(safeUrl(m.text.replace('[IMAGE_MSG]:','')))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="\u0412\u043B\u043E\u0436\u0435\u043D\u043D\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435" loading="lazy" decoding="async">';
       } else {
         textHtml = '<span class="msg-text">' + esc(m.text) + '</span>';
       }
@@ -2392,7 +2392,7 @@ export function freelancerCard(u){
   const m = App.metrics(u.id);
   return `
   <a class="fl-card" href="/profile/${u.id}" data-link>
-    <div class="fl-avi">${u.avatar ? `<img src="${esc(u.avatar)}" alt="Аватар ${esc(u.name)}">` : `<span class="avi-initial">${esc(initials(u.name))}</span>`}</div>
+    <div class="fl-avi">${u.avatar ? `<img src="${esc(u.avatar)}" alt="Аватар ${esc(u.name)}" loading="lazy" decoding="async" width="48" height="48" style="object-fit:cover">` : `<span class="avi-initial">${esc(initials(u.name))}</span>`}</div>
     <div class="fl-body">
       <div class="fl-name">${esc(u.name)}</div>
       <div class="fl-spec">${esc(u.specialization || (u.role==='freelancer'?'Фрилансер':'Заказчик'))}</div>
@@ -3437,7 +3437,7 @@ export async function openPaymentModal(orderId){
     '<div id="paygateInfo" style="background:#f0fdf4;padding:16px;border-radius:8px;margin:12px 0;text-align:center;display:none">'+
     '<p style="font-size:14px;font-weight:600;margin-bottom:8px">Отправьте USDC на этот адрес:</p>'+
     '<div id="paygateWallet" style="font-size:13px;background:var(--bg);padding:10px;border-radius:6px;word-break:break-all;font-family:monospace;user-select:all;cursor:text"></div>'+
-    '<div id="paygateQrWrap" style="display:none;justify-content:center;align-items:center;width:100%;margin:16px 0"><img id="paygateQr" style="margin:0 auto;display:block;border-radius:12px;background:#fff;padding:8px;width:180px;height:180px;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code"></div>'+
+    '<div id="paygateQrWrap" style="display:none;justify-content:center;align-items:center;width:100%;margin:16px 0"><img id="paygateQr" style="margin:0 auto;display:block;border-radius:12px;background:#fff;padding:8px;width:180px;height:180px;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code" loading="lazy" decoding="async"></div>'+
     '<div style="margin:8px 0"><button id="paygateCopyBtn" class="wallet-chip" type="button" title="Копировать адрес">📋 Копировать</button></div>'+
     '<p class="muted small" id="paygateAmountLine">Сеть: <b>Polygon</b> · Только USDC</p>'+
     '<p class="muted small" id="paygateExpiry" style="margin-top:4px"></p></div>'+
@@ -3599,7 +3599,7 @@ export function openPortfolioModal(){
       var t = document.createElement('div');
       t.className = 'pf-thumb';
       t.style.cssText = 'position:relative;width:80px;height:80px;border-radius:6px;overflow:hidden;background:#e6e9ee;flex:0 0 auto';
-      t.innerHTML = '<img src="'+url+'" style="width:100%;height:100%;object-fit:cover">'+
+      t.innerHTML = '<img src="'+url+'" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async">'+
         '<button type="button" data-rm="'+idx+'" aria-label="Удалить" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1">×</button>'+
         (idx===0?'<span style="position:absolute;bottom:2px;left:2px;background:rgba(29,191,115,.95);color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600">COVER</span>':'');
       wrap.appendChild(t);

@@ -24,38 +24,44 @@ export class RealtimeManager {
     } catch(_) {}
 
     if (userId) {
-      const uc = sb.channel('user:' + userId)
-      uc.on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, p => this._call('notification', p, gen))
-      uc.on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, p => this._call('order', p, gen))
-      uc.on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, p => this._call('profile', p, gen))
-      uc.subscribe(() => { this._recovering = false; if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null } })
-      this._channels.push(uc)
+      try {
+        const uc = sb.channel('user:' + userId)
+        uc.on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, p => this._call('notification', p, gen))
+        uc.on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, p => this._call('order', p, gen))
+        uc.on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, p => this._call('profile', p, gen))
+        uc.subscribe(() => { this._recovering = false; if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null } })
+        this._channels.push(uc)
+      } catch(_) {}
     }
 
-    const mc = sb.channel('marketplace')
-    mc.on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, p => this._debounceMarketplace('job', p, gen))
-    mc.on('postgres_changes', { event: '*', schema: 'public', table: 'services' }, p => this._debounceMarketplace('service', p, gen))
-    mc.on('postgres_changes', { event: '*', schema: 'public', table: 'reviews' }, p => this._debounceMarketplace('review', p, gen))
-    mc.on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, p => this._call('application', p, gen))
-    mc.on('postgres_changes', { event: '*', schema: 'public', table: 'proposals' }, p => this._debounceMarketplace('proposal', p, gen))
-    mc.on('postgres_changes', { event: '*', schema: 'public', table: 'tavern_projects' }, p => this._debounceMarketplace('tavern_project', p, gen))
-    mc.on('postgres_changes', { event: '*', schema: 'public', table: 'tavern_proposals' }, p => this._call('tavern_proposal', p, gen))
-    mc.on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, p => this._call('chat', p, gen))
-    mc.subscribe((status) => {
-      if (status === 'SUBSCRIBED') { this._recovering = false; if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null } }
-      else if (['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status) && !this._pollTimer) {
-        this._recovering = true; this._startPollFallback()
-      }
-    })
-    this._channels.push(mc)
+    try {
+      const mc = sb.channel('marketplace')
+      mc.on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, p => this._debounceMarketplace('job', p, gen))
+      mc.on('postgres_changes', { event: '*', schema: 'public', table: 'services' }, p => this._debounceMarketplace('service', p, gen))
+      mc.on('postgres_changes', { event: '*', schema: 'public', table: 'reviews' }, p => this._debounceMarketplace('review', p, gen))
+      mc.on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, p => this._call('application', p, gen))
+      mc.on('postgres_changes', { event: '*', schema: 'public', table: 'proposals' }, p => this._debounceMarketplace('proposal', p, gen))
+      mc.on('postgres_changes', { event: '*', schema: 'public', table: 'tavern_projects' }, p => this._debounceMarketplace('tavern_project', p, gen))
+      mc.on('postgres_changes', { event: '*', schema: 'public', table: 'tavern_proposals' }, p => this._call('tavern_proposal', p, gen))
+      mc.on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, p => this._call('chat', p, gen))
+      mc.subscribe((status) => {
+        if (status === 'SUBSCRIBED') { this._recovering = false; if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null } }
+        else if (['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status) && !this._pollTimer) {
+          this._recovering = true; this._startPollFallback()
+        }
+      })
+      this._channels.push(mc)
+    } catch(_) {}
 
     if (isAdmin && userId) {
-      const ac = sb.channel('admin:' + userId)
-      ac.on('postgres_changes', { event: '*', schema: 'public', table: 'complaints' }, p => this._call('complaint', p, gen))
-      ac.on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals' }, p => this._call('withdrawal', p, gen))
-      ac.on('postgres_changes', { event: '*', schema: 'public', table: 'disputes' }, p => this._call('dispute', p, gen))
-      ac.subscribe()
-      this._channels.push(ac)
+      try {
+        const ac = sb.channel('admin:' + userId)
+        ac.on('postgres_changes', { event: '*', schema: 'public', table: 'complaints' }, p => this._call('complaint', p, gen))
+        ac.on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals' }, p => this._call('withdrawal', p, gen))
+        ac.on('postgres_changes', { event: '*', schema: 'public', table: 'disputes' }, p => this._call('dispute', p, gen))
+        ac.subscribe()
+        this._channels.push(ac)
+      } catch(_) {}
     }
   }
 
@@ -66,19 +72,21 @@ export class RealtimeManager {
       try { sb.removeChannel(this._chatChannel) } catch(_) {}
     }
     const gen = this._gen
-    const ch = sb.channel('chat:' + chatId)
-    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => this._callChat('message', p, gen, chatId))
-    ch.on('broadcast', { event: 'typing' }, function (payload) {
-      try { window.dispatchEvent(new CustomEvent('chat:typing', { detail: payload })) } catch(_){}
-    })
-    ch.subscribe((status) => {
-      if (status === 'SUBSCRIBED') { this._recovering = false; if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null } }
-      else if (['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status) && !this._pollTimer) {
-        this._recovering = true; this._startPollFallback()
-      }
-    })
-    this._chatChannel = ch
-    this._chatTypingSub(chatId)
+    try {
+      const ch = sb.channel('chat:' + chatId)
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => this._callChat('message', p, gen, chatId))
+      ch.on('broadcast', { event: 'typing' }, function (payload) {
+        try { window.dispatchEvent(new CustomEvent('chat:typing', { detail: payload })) } catch(_){}
+      })
+      ch.subscribe((status) => {
+        if (status === 'SUBSCRIBED') { this._recovering = false; if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null } }
+        else if (['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status) && !this._pollTimer) {
+          this._recovering = true; this._startPollFallback()
+        }
+      })
+      this._chatChannel = ch
+      this._chatTypingSub(chatId)
+    } catch(_) {}
   }
 
   _chatTypingSub(chatId) {
