@@ -602,7 +602,7 @@ const ChatController = {
     thumb.className = 'chat-preview-thumb'
     var isImg = file.type.startsWith('image/')
     if (isImg) {
-      thumb.innerHTML = '<img src="' + esc(dataUrl) + '" alt="">'
+      thumb.innerHTML = '<img src="' + esc(dataUrl) + '" alt="Предпросмотр файла">'
     } else {
       thumb.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--t-muted,#9CA3AF)">\uD83D\uDCCE</div>'
     }

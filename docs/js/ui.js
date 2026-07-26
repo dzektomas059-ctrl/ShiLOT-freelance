@@ -930,7 +930,7 @@ export function viewProfile(id){
         return `
         <div class="portfolio-item" data-portfolio="${p?.id}" data-portfolio-uid="${id}" style="animation-delay:${i * 0.05}s">
           <div class="p-cover">
-            ${cover ? `<img src="${esc(cover)}" alt="${esc(p?.title)}" loading="lazy" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">` : '<div style="width:100%;height:100%;background:#181818;display:flex;align-items:center;justify-content:center;color:#666;font-size:13px">Нет изображения</div>'}
+            ${cover ? `<img src="${esc(cover)}" alt="${esc(p?.title)}" loading="lazy" decoding="async" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">` : '<div style="width:100%;height:100%;background:#181818;display:flex;align-items:center;justify-content:center;color:#666;font-size:13px">Нет изображения</div>'}
             ${imgs.length > 1 ? `<span class="p-count">📷 ${imgs.length}</span>` : ''}
             <div class="p-overlay">
               <div class="p-title">${esc(p?.title)}</div>
@@ -2721,7 +2721,7 @@ function portfolioItemHTML(p){
   var more = imgs.length > 1 ? imgs.length - 1 : 0;
   return '<div class="portfolio-item">'+
     '<div class="p-cover">'+
-    (cover ? '<img src="'+esc(cover)+'" alt="'+esc(p.title)+'" loading="lazy">' : '<div style="height:180px;background:#e6e9ee;display:flex;align-items:center;justify-content:center;color:#9aa0a6">Нет изображения</div>')+
+    (cover ? '<img src="'+esc(cover)+'" alt="'+esc(p.title)+'" loading="lazy" decoding="async">' : '<div style="height:180px;background:#e6e9ee;display:flex;align-items:center;justify-content:center;color:#9aa0a6">Нет изображения</div>')+
     (imgs.length > 1 ? '<span class="p-count">📷 '+imgs.length+'</span>' : '')+
     '</div>'+
     '<div class="p-info"><div class="p-title">'+esc(p.title)+'</div>'+

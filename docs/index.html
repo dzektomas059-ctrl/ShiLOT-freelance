@@ -105,7 +105,7 @@ input,textarea,select{font-family:inherit;font-size:14px}
 img{max-width:100%;display:block}
 :root{
   --green:#1DBF73; --green-d:#159b5b; --green-l:#eaf8f0;
-  --gray:#6B7280; --gray-l:#9aa0a6; --line:#e6e9ee;
+  --gray:#6B7280; --gray-l:#6B7280; --line:#e6e9ee;
   --yellow:#f5b700; --bg:#f4f5f7; --bg2:#eef0f3; --fg:#1f2937;
   --card-bg:#fff;
   --shadow:0 1px 2px rgba(16,24,40,.06);
@@ -201,7 +201,7 @@ html[data-theme="dark"] .search input#globalSearch{background:var(--t-search,#1a
 .init-loader .sk-line:nth-child(2){width:140px}
 @keyframes pulse{0%,100%{opacity:.4}50%{opacity:.8}}
 </style>
-<link rel="stylesheet" href="css/styles.css?v=26">
+<link rel="stylesheet" href="css/styles.css?v=27">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
@@ -359,7 +359,7 @@ restoreSPAPath()
     <div>
       <a class="logo" href="/" data-link style="margin-bottom:10px">
         <span class="mark">
-          <img src="/icons/logo.png?v=2" alt="ShiLOT" width="24" height="24" style="vertical-align:middle;border-radius:3px">
+        <img src="/icons/logo.png?v=2" alt="ShiLOT" width="24" height="24" fetchpriority="high" style="vertical-align:middle;border-radius:3px">
         </span>
         <span class="name"><b>Shi</b>LOT</span>
       </a>
@@ -435,7 +435,7 @@ restoreSPAPath()
 <div id="modalRoot"></div>
 <div id="lightboxRoot"></div>
 <div id="toastWrap" class="toast-wrap"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script type="module" src="./js/app.min.js?v=27"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script><script type="module" src="./js/app.min.js?v=27"></script>
 <!-- Yandex.Metrika counter -->
 <script>
 (function(m,e,t,r,i,k,a){
