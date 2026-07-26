@@ -286,18 +286,18 @@ function render(){
       case 'admin-disputes': html = (App.me() && App.isAdmin()) ? viewAdminDisputes() : view404(); break
       case 'admin-withdrawals': html = (App.me() && App.isAdmin()) ? viewAdminWithdrawals() : view404(); break
       case 'referral': viewInfoPage(route); return
-      case 'about': html = viewAboutPage(); break
-      case 'careers': html = viewCareersPage(); break
-      case 'cases': html = viewCasesPage(); break
-      case 'terms': html = viewTermsPage(); break
-      case 'privacy': html = viewPrivacyPage(); break
-      case 'how-it-works': html = viewHowItWorksPage(); break
-      case 'faq': html = viewFaqPage(); break
-      case 'for-clients': html = viewForClientsPage(); break
-      case 'for-freelancers': html = viewForFreelancersPage(); break
-      case 'blog': html = viewBlogPage(); break
-      case 'mobile': html = viewMobilePage(); break
-      case 'support': html = viewSupportPage(); break
+      case 'about': html = typeof viewAboutPage === 'function' ? viewAboutPage() : viewInfo(route); break
+      case 'careers': html = typeof viewCareersPage === 'function' ? viewCareersPage() : viewInfo(route); break
+      case 'cases': html = typeof viewCasesPage === 'function' ? viewCasesPage() : viewInfo(route); break
+      case 'terms': html = typeof viewTermsPage === 'function' ? viewTermsPage() : viewInfo(route); break
+      case 'privacy': html = typeof viewPrivacyPage === 'function' ? viewPrivacyPage() : viewInfo(route); break
+      case 'how-it-works': html = typeof viewHowItWorksPage === 'function' ? viewHowItWorksPage() : viewInfo(route); break
+      case 'faq': html = typeof viewFaqPage === 'function' ? viewFaqPage() : viewInfo(route); break
+      case 'for-clients': html = typeof viewForClientsPage === 'function' ? viewForClientsPage() : viewInfo(route); break
+      case 'for-freelancers': html = typeof viewForFreelancersPage === 'function' ? viewForFreelancersPage() : viewInfo(route); break
+      case 'blog': html = typeof viewBlogPage === 'function' ? viewBlogPage() : viewInfo(route); break
+      case 'mobile': html = typeof viewMobilePage === 'function' ? viewMobilePage() : viewInfo(route); break
+      case 'support': html = typeof viewSupportPage === 'function' ? viewSupportPage() : viewInfo(route); break
       case '404': html = view404(); break
       default:
         if (INFO_PAGES[route]){ html = viewInfo(route); if (html === '') return }
@@ -1203,6 +1203,15 @@ document.addEventListener('click', e => {
         copyBtn.textContent = '✅'
         setTimeout(function(){ copyBtn.textContent = orig }, 1500)
       }).catch(function(err){ console.error('Copy failed:', err) })
+    }
+  }
+  /* global SPA fallback: intercept any <a href="/..."> without data-link */
+  var spaFallback = e.target.closest('a')
+  if (spaFallback && !e.defaultPrevented) {
+    var h = spaFallback.getAttribute('href')
+    if (h && h.startsWith('/') && !h.startsWith('//') && !spaFallback.getAttribute('data-link') && !spaFallback.getAttribute('data-go') && !spaFallback.getAttribute('target')) {
+      e.preventDefault()
+      navigate(h)
     }
   }
 })
