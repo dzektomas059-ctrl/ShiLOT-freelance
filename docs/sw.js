@@ -1,4 +1,4 @@
-var CACHE = 'shilot-v26'
+var CACHE = 'shilot-v27'
 var PRECACHE = [
   './',
   './index.html',
