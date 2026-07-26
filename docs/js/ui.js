@@ -2847,6 +2847,138 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 })
 
+export function viewForClientsPage() {
+  return '<div id="fc-app">' +
+    '<style>' +
+    '#fc-app{--fc-bg:radial-gradient(ellipse at 50% 0%,rgba(0,230,118,.10) 0%,transparent 70%);--fc-card:rgba(15,15,20,.75);--fc-border:rgba(255,255,255,.06);--fc-neon:#00E676;--fc-neon2:#00B0FF;min-height:100vh;padding-bottom:60px}' +
+    '.fc-container{max-width:1100px;margin:0 auto;padding:0 16px}' +
+    '.fc-hero{text-align:center;padding:64px 16px 40px;position:relative;background:var(--fc-bg)}' +
+    '.fc-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,230,118,.12);color:var(--fc-neon);border:1px solid rgba(0,230,118,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.fc-pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--fc-neon);display:inline-block;animation:fcPulse 1.5s ease-in-out infinite}' +
+    '@keyframes fcPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,230,118,.4)}50%{opacity:.6;box-shadow:0 0 0 6px rgba(0,230,118,0)}}' +
+    '.fc-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,#fff 0%,var(--fc-neon) 50%,var(--fc-neon2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.fc-hero p{font-size:16px;line-height:1.7;color:var(--t-muted,#888);max-width:620px;margin:0 auto 32px}' +
+    '.fc-cta-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 34px;border-radius:60px;font-size:15px;font-weight:700;border:none;background:linear-gradient(135deg,var(--fc-neon),var(--fc-neon2));color:#0a0a0f;cursor:pointer;transition:all .3s ease;text-decoration:none;box-shadow:0 4px 28px rgba(0,230,118,.3)}' +
+    '.fc-cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(0,230,118,.45)}' +
+    '.fc-section-title{font-size:22px;font-weight:800;margin:48px 0 4px;text-align:center;letter-spacing:-.3px}' +
+    '.fc-section-sub{text-align:center;color:var(--t-muted,#888);font-size:14px;margin:0 0 32px}' +
+    '.fc-compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:32px 0}' +
+    '.fc-compare-card{background:var(--fc-card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--fc-border);border-radius:20px;padding:28px 24px;transition:all .4s ease}' +
+    '.fc-compare-card:hover{transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,.18)}' +
+    '.fc-compare-card.fc-old{border-color:rgba(255,77,77,.15)}' +
+    '.fc-compare-card.fc-old:hover{border-color:rgba(255,77,77,.3)}' +
+    '.fc-compare-card.fc-old .fc-compare-head{color:#ff4d4d}' +
+    '.fc-compare-card.fc-shilot{border-color:rgba(0,230,118,.15);background:linear-gradient(135deg,rgba(0,230,118,.06),rgba(15,15,20,.8))}' +
+    '.fc-compare-card.fc-shilot:hover{border-color:rgba(0,230,118,.35)}' +
+    '.fc-compare-card.fc-shilot .fc-compare-head{color:var(--fc-neon)}' +
+    '.fc-compare-head{font-size:17px;font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:8px}' +
+    '.fc-compare-sub{font-size:12px;color:var(--t-muted,#666);margin:0 0 16px}' +
+    '.fc-compare-card ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}' +
+    '.fc-compare-card ul li{padding:10px 14px;background:rgba(255,255,255,.03);border-radius:10px;font-size:13px;line-height:1.5;color:var(--t-muted,#888);display:flex;align-items:center;gap:10px}' +
+    '.fc-compare-card ul li b{color:var(--t-text,#e0e0e0)}' +
+    '.fc-compare-card.fc-old ul li::before{content:"❌";font-size:13px}' +
+    '.fc-compare-card.fc-shilot ul li::before{content:"✅";font-size:13px}' +
+    '.fc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 48px}' +
+    '.fc-card{background:var(--fc-card);backdrop-filter:blur(20px);border:1px solid var(--fc-border);border-radius:20px;padding:28px 22px;text-align:center;transition:all .4s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}' +
+    '.fc-card:hover{transform:translateY(-6px);border-color:rgba(0,230,118,.35);box-shadow:inset 0 1px 0 0 rgba(255,255,255,.15),0 20px 40px rgba(0,230,118,.15)}' +
+    '.fc-card::before{content:"";position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at center,rgba(0,230,118,.03),transparent 70%);opacity:0;transition:opacity .6s ease;pointer-events:none}' +
+    '.fc-card:hover::before{opacity:1}' +
+    '.fc-card-icon{font-size:36px;margin-bottom:14px;display:block}' +
+    '.fc-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0)}' +
+    '.fc-card p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0}' +
+    '.fc-cta-section{text-align:center;padding:40px 16px 48px}' +
+    '.fc-cta-section h2{font-size:28px;font-weight:800;margin:0 0 10px;background:linear-gradient(135deg,#fff 0%,var(--fc-neon) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.fc-cta-section p{color:var(--t-muted,#888);margin:0 0 24px;font-size:15px}' +
+    '@media(max-width:900px){.fc-compare,.fc-grid{grid-template-columns:repeat(2,1fr)}}' +
+    '@media(max-width:500px){.fc-hero{padding:40px 16px 24px}.fc-compare,.fc-grid{grid-template-columns:1fr}.fc-card{padding:20px 16px}.fc-compare-card{padding:20px 16px}}' +
+    '</style>' +
+    '<div class="fc-hero"><div class="fc-badge"><span class="fc-pulse-dot"></span> ДЛЯ ЗАКАЗЧИКОВ</div><h1>Найдите идеального исполнителя без переплат 💎</h1><p>Экономьте до 20% на каждом заказе за счет нулевой комиссии платформы. Прямой чат, прозрачные портфолио и быстрое выполнение — всё, чтобы ваш проект стал реальностью.</p><a href="/tavern" data-link class="fc-cta-btn">Разместить задание бесплатно →</a></div>' +
+    '<div class="fc-container"><h2 class="fc-section-title">Сравнение площадок</h2><p class="fc-section-sub">Посмотрите, сколько вы переплачиваете на других биржах</p>' +
+    '<div class="fc-compare"><div class="fc-compare-card fc-old"><div class="fc-compare-head">❌ Обычные биржи</div><div class="fc-compare-sub">Средние показатели по рынку</div><ul><li><b>Комиссия до 20%</b> — скрытые наценки к каждой сделке</li><li><b>Долгий вывод</b> — до 5 рабочих дней на выплату</li><li><b>Ограничения</b> — платные подписки и коннекты</li><li><b>Сложные договоры</b> — бюрократия при каждом заказе</li></ul></div>' +
+    '<div class="fc-compare-card fc-shilot"><div class="fc-compare-head">✅ ShiLOT (0% Комиссия)</div><div class="fc-compare-sub">Бета-версия — никаких наценок</div><ul><li><b>0% наценок</b> на услуги — платформа бесплатна</li><li><b>Прямое общение</b> с исполнителем в Realtime-чате</li><li><b>Умный поиск</b> по навыкам, рейтингу и портфолио</li><li><b>Мгновенный запуск</b> — заказ опубликован за 30 секунд</li></ul></div></div>' +
+    '<h2 class="fc-section-title">Почему заказчики выбирают ShiLOT</h2><p class="fc-section-sub">Четыре причины, которые сэкономят ваши деньги и время</p>' +
+    '<div class="fc-grid"><div class="fc-card"><span class="fc-card-icon">⚡</span><h3>Скорость</h3><p>Первые отклики от проверенных фрилансеров уже через 5 минут после публикации. Запускайте проекты без ожидания.</p></div>' +
+    '<div class="fc-card"><span class="fc-card-icon">🛡️</span><h3>Гарантия качества</h3><p>Честные отзывы и оценки только после реальных выполненных проектов. Никаких накруток — только реальный опыт.</p></div>' +
+    '<div class="fc-card"><span class="fc-card-icon">💬</span><h3>Удобный Realtime-чат</h3><p>Обменивайтесь файлами, ТЗ и голосовыми сообщениями напрямую. Больше не нужно прыгать между мессенджерами.</p></div>' +
+    '<div class="fc-card"><span class="fc-card-icon">🎯</span><h3>Без ограничений</h3><p>Создавайте проекты любого масштаба бесплатно. Никаких платных тарифов — только flat rate 0% для всех.</p></div></div>' +
+    '<div class="fc-cta-section"><h2>Готовы попробовать? 🚀</h2><p>Опубликуйте своё первое задание бесплатно уже сегодня</p><a href="/tavern" data-link class="fc-cta-btn">Начать бесплатно →</a></div></div></div>'
+}
+
+export function viewForFreelancersPage() {
+  return '<div id="ff-app">' +
+    '<style>' +
+    '#ff-app{--ff-bg:radial-gradient(ellipse at 50% 0%,rgba(0,176,255,.10) 0%,transparent 70%);--ff-card:rgba(15,15,20,.75);--ff-border:rgba(255,255,255,.06);--ff-neon:#00B0FF;--ff-accent:#00E676;min-height:100vh;padding-bottom:60px}' +
+    '.ff-container{max-width:1100px;margin:0 auto;padding:0 16px}' +
+    '.ff-hero{text-align:center;padding:64px 16px 40px;position:relative;background:var(--ff-bg)}' +
+    '.ff-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,176,255,.12);color:var(--ff-neon);border:1px solid rgba(0,176,255,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.ff-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,#fff 0%,var(--ff-neon) 50%,var(--ff-accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.ff-hero p{font-size:16px;line-height:1.7;color:var(--t-muted,#888);max-width:620px;margin:0 auto 32px}' +
+    '.ff-cta-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 34px;border-radius:60px;font-size:15px;font-weight:700;border:none;background:linear-gradient(135deg,var(--ff-neon),var(--ff-accent));color:#0a0a0f;cursor:pointer;transition:all .3s ease;text-decoration:none;box-shadow:0 4px 28px rgba(0,176,255,.3)}' +
+    '.ff-cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(0,176,255,.45)}' +
+    '.ff-section-title{font-size:22px;font-weight:800;margin:48px 0 4px;text-align:center;letter-spacing:-.3px}' +
+    '.ff-section-sub{text-align:center;color:var(--t-muted,#888);font-size:14px;margin:0 0 32px}' +
+    '.ff-calc{background:var(--ff-card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--ff-border);border-radius:24px;padding:32px 28px;margin:32px 0;transition:all .4s ease}' +
+    '.ff-calc:hover{border-color:rgba(0,176,255,.2);box-shadow:0 12px 40px rgba(0,0,0,.15)}' +
+    '.ff-calc h3{font-size:17px;font-weight:700;margin:0 0 24px;text-align:center}' +
+    '.ff-calc-row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}' +
+    '.ff-calc-label{font-size:14px;font-weight:600;min-width:200px;color:var(--t-text,#e0e0e0)}' +
+    '.ff-calc-input{flex:1;min-width:200px}' +
+    '.ff-calc-input input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.1);outline:none;cursor:pointer;transition:background .3s ease}' +
+    '.ff-calc-input input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--ff-neon),var(--ff-accent));cursor:pointer;box-shadow:0 0 16px rgba(0,176,255,.3);transition:box-shadow .3s ease}' +
+    '.ff-calc-input input[type="range"]::-webkit-slider-thumb:hover{box-shadow:0 0 24px rgba(0,176,255,.5)}' +
+    '.ff-calc-input input[type="range"]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--ff-neon),var(--ff-accent));cursor:pointer;border:none;box-shadow:0 0 16px rgba(0,176,255,.3)}' +
+    '.ff-calc-val{font-size:28px;font-weight:800;background:linear-gradient(135deg,var(--ff-neon),var(--ff-accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;min-width:130px;text-align:right}' +
+    '.ff-calc-results{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}' +
+    '.ff-calc-result-card{border-radius:16px;padding:20px 22px;text-align:center;transition:all .3s ease}' +
+    '.ff-calc-result-card.ff-loss{background:rgba(255,77,77,.08);border:1px solid rgba(255,77,77,.15)}' +
+    '.ff-calc-result-card.ff-loss .ff-calc-rc-num{color:#ff4d4d}' +
+    '.ff-calc-result-card.ff-gain{background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.15)}' +
+    '.ff-calc-result-card.ff-gain .ff-calc-rc-num{color:var(--ff-accent)}' +
+    '.ff-calc-rc-label{font-size:12px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;color:var(--t-muted,#888);margin-bottom:6px}' +
+    '.ff-calc-rc-num{font-size:32px;font-weight:800}' +
+    '.ff-calc-rc-sub{font-size:12px;color:var(--t-muted,#666);margin-top:6px}' +
+    '.ff-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 48px}' +
+    '.ff-card{background:var(--ff-card);backdrop-filter:blur(20px);border:1px solid var(--ff-border);border-radius:20px;padding:28px 22px;text-align:center;transition:all .4s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}' +
+    '.ff-card:hover{transform:translateY(-6px);border-color:rgba(0,176,255,.35);box-shadow:inset 0 1px 0 0 rgba(255,255,255,.15),0 20px 40px rgba(0,176,255,.15)}' +
+    '.ff-card::before{content:"";position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at center,rgba(0,176,255,.03),transparent 70%);opacity:0;transition:opacity .6s ease;pointer-events:none}' +
+    '.ff-card:hover::before{opacity:1}' +
+    '.ff-card-icon{font-size:36px;margin-bottom:14px;display:block}' +
+    '.ff-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0)}' +
+    '.ff-card p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0}' +
+    '.ff-cta-section{text-align:center;padding:40px 16px 48px}' +
+    '.ff-cta-section h2{font-size:28px;font-weight:800;margin:0 0 10px;background:linear-gradient(135deg,#fff 0%,var(--ff-neon) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.ff-cta-section p{color:var(--t-muted,#888);margin:0 0 24px;font-size:15px}' +
+    '@media(max-width:900px){.ff-grid{grid-template-columns:repeat(2,1fr)}}' +
+    '@media(max-width:500px){.ff-hero{padding:40px 16px 24px}.ff-grid{grid-template-columns:1fr}.ff-card{padding:20px 16px}.ff-calc{padding:20px 16px}.ff-calc-row{flex-direction:column;align-items:stretch;gap:12px}.ff-calc-val{text-align:left;min-width:auto}.ff-calc-results{grid-template-columns:1fr}}' +
+    '</style>' +
+    '<div class="ff-hero"><div class="ff-badge">💼 ДЛЯ ФРИЛАНСЕРОВ</div><h1>Зарабатывайте 100% от суммы ваших сделок 🚀</h1><p>Хватит отдавать 15–25% своего дохода сторонним сервисам. Работайте на себя на площадке нового поколения с нулевой комиссией и Realtime-коммуникациями.</p><a href="/create-service" data-link class="ff-cta-btn">Создать услугу в каталоге →</a></div>' +
+    '<div class="ff-container"><h2 class="ff-section-title">Калькулятор сэкономленных денег</h2><p class="ff-section-sub">Увидьте разницу своими глазами — сколько вы теряете на старых биржах</p>' +
+    '<div class="ff-calc"><h3>💰 Ваш доход на ShiLOT</h3><div class="ff-calc-row"><span class="ff-calc-label">Ваш заработок в месяц:</span><div class="ff-calc-input"><input type="range" id="ffCalcSlider" min="10000" max="300000" step="10000" value="100000" oninput="window.__FF_CALC(this.value)"></div><span class="ff-calc-val" id="ffCalcVal">100 000 ₽</span></div>' +
+    '<div class="ff-calc-results"><div class="ff-calc-result-card ff-loss"><div class="ff-calc-rc-label">🔥 Сгорает на старых биржах</div><div class="ff-calc-rc-num" id="ffCalcLoss">-20 000 ₽</div><div class="ff-calc-rc-sub">20% комиссии — деньги в мусорку</div></div>' +
+    '<div class="ff-calc-result-card ff-gain"><div class="ff-calc-rc-label">✅ Вы забираете на ShiLOT</div><div class="ff-calc-rc-num" id="ffCalcGain">100 000 ₽</div><div class="ff-calc-rc-sub">100% ваших денег — без комиссий</div></div></div></div>' +
+    '<h2 class="ff-section-title">Ваши возможности на ShiLOT</h2><p class="ff-section-sub">Всё, что нужно для успешной карьеры фрилансера</p>' +
+    '<div class="ff-grid"><div class="ff-card"><span class="ff-card-icon">💰</span><h3>0% Комиссия</h3><p>Вся оплата от заказчика переходит вам полностью. ShiLOT не берёт процент на этапе бета-теста — 100% вашего труда остаются с вами.</p></div>' +
+    '<div class="ff-card"><span class="ff-card-icon">🚀</span><h3>Бесплатный старт</h3><p>Коннекты для откликов выдаются каждому пользователю бесплатно. Никаких платных подписок — только ваш талант и желание работать.</p></div>' +
+    '<div class="ff-card"><span class="ff-card-icon">📈</span><h3>Быстрый рост профиля</h3><p>Продвигайте свои услуги в Топ каталога, собирайте реальные отзывы и получайте постоянный поток заказов с минимальными усилиями.</p></div>' +
+    '<div class="ff-card"><span class="ff-card-icon">🤝</span><h3>Сообщество</h3><p>Становитесь Амбассадором или Модератором ShiLOT, получайте постоянные бонусы, ранний доступ к функциям и расширенные привилегии.</p></div></div>' +
+    '<div class="ff-cta-section"><h2>Начните зарабатывать прямо сейчас 💎</h2><p>Создайте свою первую услугу в каталоге и получайте заказы уже сегодня</p><a href="/services" data-link class="ff-cta-btn">Создать услугу →</a></div></div></div>'
+}
+
+window.__FF_CALC = function(val) {
+  var v = parseInt(val) || 100000
+  var elVal = document.getElementById('ffCalcVal')
+  var elLoss = document.getElementById('ffCalcLoss')
+  var elGain = document.getElementById('ffCalcGain')
+  var loss = Math.round(v * 0.2)
+  if (elVal) elVal.textContent = v.toLocaleString('ru-RU') + ' ₽'
+  if (elLoss) elLoss.textContent = '-' + loss.toLocaleString('ru-RU') + ' ₽'
+  if (elGain) elGain.textContent = v.toLocaleString('ru-RU') + ' ₽'
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (document.getElementById('ffCalcSlider')) { window.__FF_CALC(document.getElementById('ffCalcSlider').value) }
+})
+
 export function viewMyTasks(){
   const me = App.me();
   if (!me){
