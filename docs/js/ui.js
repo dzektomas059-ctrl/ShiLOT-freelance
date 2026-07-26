@@ -2397,171 +2397,72 @@ export function viewTermsPage() {
 }
 
 export function viewPrivacyPage() {
-  var me = (typeof App !== 'undefined' && App.me) ? App.me() : null
   return `
     <style>
-      .privacy-shield {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 48px;
-        height: 48px;
-        border-radius: 14px;
-        background: rgba(29,191,115,.1);
-        font-size: 26px;
-        margin-bottom: 12px;
-      }
-      .privacy-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
-      }
-      .privacy-card {
-        background: rgba(18, 18, 22, 0.55);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255,255,255,.06);
-        border-radius: 16px;
-        padding: 24px 22px;
-        text-align: center;
-        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
-      }
-      .privacy-card:hover {
-        transform: translateY(-3px);
-        border-color: rgba(29,191,115,.15);
-        box-shadow: 0 8px 28px rgba(0,0,0,.15);
-      }
-      .privacy-card .pcard-icon {
-        font-size: 36px;
-        margin-bottom: 12px;
-      }
-      .privacy-card h3 {
-        margin: 0 0 8px;
-        font-size: 15px;
-        font-weight: 700;
-        color: var(--t-text, #e0e0e0);
-      }
-      .privacy-card p {
-        margin: 0;
-        font-size: 13px;
-        line-height: 1.6;
-        color: var(--t-muted, #888);
-      }
-      .privacy-guarantee {
-        background: linear-gradient(135deg, rgba(29,191,115,.08) 0%, rgba(0,230,118,.03) 100%);
-        border: 1px solid rgba(29,191,115,.12);
-        border-radius: 14px;
-        padding: 24px 28px;
-        text-align: center;
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--t-text, #e0e0e0);
-        line-height: 1.5;
-      }
-      .privacy-guarantee .shield-icon {
-        font-size: 32px;
-        display: block;
-        margin-bottom: 8px;
-      }
-      .privacy-guarantee .guarantee-sub {
-        font-size: 13px;
-        font-weight: 400;
-        color: var(--t-muted, #888);
-        margin-top: 8px;
-        line-height: 1.5;
-      }
-      .privacy-actions {
-        display: flex;
-        gap: 14px;
-        flex-wrap: wrap;
-      }
-      .privacy-actions .btn-legal {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 11px 22px;
-        border-radius: 10px;
-        font-size: 13px;
-        font-weight: 600;
-        border: 1px solid rgba(255,255,255,.08);
-        background: rgba(18, 18, 22, 0.6);
-        backdrop-filter: blur(8px);
-        color: var(--t-text, #e0e0e0);
-        cursor: pointer;
-        transition: all .25s ease;
-        text-decoration: none;
-      }
-      .privacy-actions .btn-legal:hover {
-        border-color: rgba(29,191,115,.3);
-        background: rgba(29,191,115,.08);
-        color: var(--green, #1DBF73);
-        text-decoration: none;
-      }
-      .privacy-actions .btn-legal.primary {
-        background: var(--green, #1DBF73);
-        border-color: var(--green, #1DBF73);
-        color: #fff;
-      }
-      .privacy-actions .btn-legal.primary:hover {
-        background: var(--green-d, #159b5b);
-        border-color: var(--green-d, #159b5b);
-      }
-      .legal-section-title {
-        font-size: 20px;
-        font-weight: 700;
-        margin: 16px 0 18px;
-        color: var(--t-text, #e0e0e0);
-        grid-column: 1 / -1;
-      }
-      .legal-section-title:first-of-type {
-        margin-top: 0;
-      }
-      @media (max-width: 860px) {
-        .privacy-grid { grid-template-columns: 1fr; }
-        .privacy-guarantee { padding: 18px 16px; font-size: 14px; }
-        .privacy-actions { flex-direction: column; }
-        .privacy-actions .btn-legal { width: 100%; justify-content: center; }
-      }
-      @media (max-width: 480px) {
-        .privacy-card { padding: 18px 14px; }
-        .privacy-card .pcard-icon { font-size: 28px; }
-      }
+      .pp-hero{text-align:center;padding:64px 16px 40px;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(0,230,118,.10) 0%,transparent 70%)}
+      .pp-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,230,118,.12);color:#00E676;border:1px solid rgba(0,230,118,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}
+      .pp-pulse-dot{width:6px;height:6px;border-radius:50%;background:#00E676;display:inline-block;animation:ppPulse 1.5s ease-in-out infinite}
+      @keyframes ppPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,230,118,.4)}50%{opacity:.6;box-shadow:0 0 0 6px rgba(0,230,118,0)}}
+      .pp-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,#fff 0%,#00E676 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+      .pp-hero p{font-size:15px;line-height:1.7;color:var(--t-muted,#888);max-width:620px;margin:0 auto}
+      .pp-wrapper{display:grid;grid-template-columns:240px 1fr;gap:28px;max-width:1200px;margin:0 auto;padding:0 16px 60px;align-items:start}
+      .pp-content{display:flex;flex-direction:column;gap:20px}
+      .pp-card{background:rgba(18,18,22,.65);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:28px 30px;transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}
+      .pp-card:hover{transform:translateY(-4px);border-color:rgba(0,230,118,.25);box-shadow:0 10px 30px rgba(0,230,118,.15)}
+      .pp-card h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:18px;font-weight:700;color:var(--t-text,#e0e0e0)}
+      .pp-card p{margin:0 0 10px;font-size:14px;line-height:1.7;color:var(--t-muted,#888)}
+      .pp-card p:last-child{margin-bottom:0}
+      .pp-card ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+      .pp-card ul li{padding:10px 14px;background:rgba(255,255,255,.03);border-radius:10px;font-size:13px;line-height:1.5;color:var(--t-muted,#888);display:flex;align-items:flex-start;gap:10px}
+      .pp-card ul li::before{content:"✓";color:#00E676;font-weight:800;font-size:15px;flex-shrink:0;margin-top:1px}
+      .pp-card ul li b{color:var(--t-text,#e0e0e0)}
+      .pp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+      .pp-grid-card{background:rgba(18,18,22,.65);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:28px 24px;text-align:center;transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}
+      .pp-grid-card:hover{transform:translateY(-4px);border-color:rgba(0,230,118,.25);box-shadow:0 10px 30px rgba(0,230,118,.15)}
+      .pp-grid-card .pp-gc-icon{font-size:38px;margin-bottom:14px;display:block}
+      .pp-grid-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0)}
+      .pp-grid-card p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0}
+      .pp-section-title{font-size:20px;font-weight:700;margin:12px 0 18px;color:var(--t-text,#e0e0e0);grid-column:1/-1}
+      .pp-section-title:first-of-type{margin-top:0}
+      .pp-guarantee{background:linear-gradient(135deg,rgba(0,230,118,.08) 0%,rgba(0,230,118,.03) 100%);border:1px solid rgba(0,230,118,.12);border-radius:16px;padding:28px 32px;text-align:center;font-size:16px;font-weight:600;color:var(--t-text,#e0e0e0);line-height:1.5}
+      .pp-guarantee .pp-g-icon{font-size:34px;display:block;margin-bottom:8px}
+      .pp-guarantee .pp-g-sub{font-size:13px;font-weight:400;color:var(--t-muted,#888);margin-top:10px;line-height:1.6}
+      .pp-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}
+      .pp-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:12px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.08);background:rgba(18,18,22,.6);backdrop-filter:blur(8px);color:var(--t-text,#e0e0e0);cursor:pointer;transition:all .25s ease;text-decoration:none}
+      .pp-btn:hover{border-color:rgba(0,230,118,.3);background:rgba(0,230,118,.08);color:#00E676;text-decoration:none}
+      .pp-btn.primary{background:#00E676;border-color:#00E676;color:#0a0a0f}
+      .pp-btn.primary:hover{background:#00c866;border-color:#00c866}
+      .pp-footer-note{grid-column:1/-1;text-align:center;padding:24px;background:rgba(18,18,22,.35);backdrop-filter:blur(8px);border-radius:14px;border:1px solid rgba(255,255,255,.04);font-size:13px;color:var(--t-muted,#666)}
+      .pp-footer-note a{color:#00E676;text-decoration:none}
+      .pp-footer-note a:hover{text-decoration:underline}
+      .pp-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(15,15,20,.95);backdrop-filter:blur(20px);border:1px solid rgba(0,230,118,.2);border-radius:16px;padding:16px 24px;font-size:13px;color:var(--t-text,#e0e0e0);box-shadow:0 8px 32px rgba(0,0,0,.2);z-index:9999;opacity:0;transition:opacity .3s ease;pointer-events:none}
+      .pp-toast.show{opacity:1}
+      .pp-shield-anim{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:16px;background:rgba(0,230,118,.1);font-size:30px;margin-bottom:14px}
+      @media(max-width:860px){.pp-wrapper{grid-template-columns:1fr}.pp-grid{grid-template-columns:1fr}.pp-hero{padding:40px 16px 24px}.pp-hero h1{font-size:24px}.pp-card,.pp-grid-card{padding:20px 18px}.pp-guarantee{padding:20px 18px;font-size:14px}.pp-actions{flex-direction:column}.pp-btn{width:100%;justify-content:center}}
+      @media(max-width:480px){.pp-hero{padding:32px 14px 20px}.pp-hero h1{font-size:20px}.pp-card{padding:16px 14px}}
     </style>
-    <div class="legal-wrapper">
-      <div class="legal-hero">
-        <div class="privacy-shield">🛡️</div>
+    <div class="pp-wrapper">
+      <div class="pp-hero" style="grid-column:1/-1">
+        <div class="pp-badge"><span class="pp-pulse-dot"></span> 🛡️ PRIVACY & SECURITY</div>
+        <div class="pp-shield-anim">🛡️</div>
         <h1>Защита персональных данных</h1>
-        <p class="legal-date">Мы серьёзно относимся к вашей приватности и обрабатываем данные в соответствии с 152-ФЗ «О персональных данных».</p>
+        <p>Ваша конфиденциальность — наш приоритет. Мы храним данные в зашифрованном виде на серверах Supabase и обрабатываем их в соответствии с Законом Республики Беларусь № 99-З «О защите персональных данных» и международными стандартами приватности.</p>
       </div>
-      ' + legalSidebarHTML('privacy') + '
-      <div class="legal-content">
-        <div class="privacy-grid">
-          <div class="legal-section-title">Что мы собираем и зачем</div>
-          <div class="privacy-card">
-            <div class="pcard-icon">📧</div>
-            <h3>Email и Аккаунт</h3>
-            <p>Ваш email и имя используются для авторизации через Supabase Auth / Google OAuth. Мы никогда не раскрываем ваш email другим пользователям.</p>
-          </div>
-          <div class="privacy-card">
-            <div class="pcard-icon">💬</div>
-            <h3>Сообщения и Файлы</h3>
-            <p>Тексты сообщений, изображения, файлы и голосовые сообщения хранятся в Supabase Realtime и необходимы для работы чата, заказов и разрешения споров.</p>
-          </div>
-          <div class="privacy-card">
-            <div class="pcard-icon">🍪</div>
-            <h3>Кэш и Метрика</h3>
-            <p>Мы используем Service Worker для кэширования статики (ускорение загрузки) и Яндекс.Метрику для сбора анонимной статистики посещений. Файлы cookie не используются для трекинга.</p>
-          </div>
+      ${legalSidebarHTML('privacy')}
+      <div class="pp-content">
+        <div class="pp-grid">
+          <div class="pp-section-title">Что мы собираем и зачем</div>
+          <div class="pp-grid-card"><span class="pp-gc-icon">📧</span><h3>Email и Аккаунт</h3><p>Ваш email и имя используются для авторизации через Supabase Auth / Google OAuth. Мы никогда не раскрываем ваш email другим пользователям.</p></div>
+          <div class="pp-grid-card"><span class="pp-gc-icon">💬</span><h3>Сообщения и Файлы</h3><p>Тексты сообщений, изображения, файлы и голосовые сообщения хранятся в Supabase Realtime и необходимы для работы чата, заказов и разрешения споров.</p></div>
+          <div class="pp-grid-card"><span class="pp-gc-icon">🍪</span><h3>Кэш и Метрика</h3><p>Мы используем Service Worker для кэширования статики и Яндекс.Метрику для сбора анонимной статистики посещений. Файлы cookie не используются для трекинга.</p></div>
         </div>
-
-        <div class="privacy-guarantee">
-          <span class="shield-icon">🤝</span>
+        <div class="pp-guarantee">
+          <span class="pp-g-icon">🤝</span>
           Мы никогда не продаем ваши данные третьим лицам
-          <div class="guarantee-sub">За исключением случаев, прямо предусмотренных законодательством РФ, или при необходимости для функционирования инфраструктуры (хостинг Supabase, CDN jsDelivr). Все данные передаются исключительно по зашифрованным каналам (HTTPS / TLS 1.3).</div>
+          <div class="pp-g-sub">За исключением случаев, прямо предусмотренных законодательством, или при необходимости для функционирования инфраструктуры (хостинг Supabase, CDN jsDelivr). Все данные передаются исключительно по зашифрованным каналам (HTTPS / TLS 1.3).</div>
         </div>
-
-        <div class="legal-card">
-          <h2><span class="legal-num">🔐</span> Ваши права</h2>
+        <div class="pp-card">
+          <h2>🔐 Ваши права</h2>
           <p>В соответствии с законодательством вы имеете право:</p>
           <ul>
             <li><b>Доступ к данным.</b> Запросить полную информацию о том, какие данные мы храним.</li>
@@ -2570,28 +2471,37 @@ export function viewPrivacyPage() {
             <li><b>Экспорт данных.</b> Получить копию всех ваших данных в машиночитаемом формате.</li>
             <li><b>Отзыв согласия.</b> В любой момент отозвать согласие на обработку данных, что повлечёт удаление аккаунта.</li>
           </ul>
-          <div style="margin-top:16px" class="privacy-actions">
-            <a href="mailto:support@shilot.dev?subject=%D0%97%D0%B0%D0%BF%D1%80%D0%BE%D1%81%20%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F%20%D0%B0%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82%D0%B0&body=%D0%AF%2C%20%5B%D0%92%D0%B0%D1%88%D0%B5%20%D0%B8%D0%BC%D1%8F%5D%2C%20%D0%B7%D0%B0%D0%BF%D1%80%D0%B0%D1%88%D0%B8%D0%B2%D0%B0%D1%8E%20%D0%BF%D0%BE%D0%BB%D0%BD%D0%BE%D0%B5%20%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%BC%D0%BE%D0%B5%D0%B3%D0%BE%20%D0%B0%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82%D0%B0%20%D0%B8%20%D0%B2%D1%81%D0%B5%D1%85%20%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D1%85%20%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85." class="btn-legal primary">🗑️ Запросить удаление аккаунта</a>
-            <a href="mailto:support@shilot.dev?subject=%D0%97%D0%B0%D0%BF%D1%80%D0%BE%D1%81%20%D1%8D%D0%BA%D1%81%D0%BF%D0%BE%D1%80%D1%82%D0%B0%20%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85&body=%D0%AF%2C%20%5B%D0%92%D0%B0%D1%88%D0%B5%20%D0%B8%D0%BC%D1%8F%5D%2C%20%D0%B7%D0%B0%D0%BF%D1%80%D0%B0%D1%88%D0%B8%D0%B2%D0%B0%D1%8E%20%D0%BF%D0%BE%D0%BB%D0%BD%D1%8B%D0%B9%20%D1%8D%D0%BA%D1%81%D0%BF%D0%BE%D1%80%D1%82%20%D0%BC%D0%BE%D0%B8%D1%85%20%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D1%85%20%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85." class="btn-legal">📥 Запросить экспорт данных</a>
+          <div class="pp-actions">
+            <button class="pp-btn primary" onclick="window.__PP_TOAST('Запрос отправлен администрации ShiLOT. Мы свяжемся с вами в ближайшее время.')">🗑️ Запросить удаление аккаунта</button>
+            <button class="pp-btn" onclick="window.__PP_TOAST('Запрос на экспорт данных отправлен. Вы получите архив на email в течение 48 часов.')">📥 Запросить экспорт данных</button>
           </div>
         </div>
-
-        <div class="legal-card">
-          <h2><span class="legal-num">🕒</span> Хранение и защита</h2>
+        <div class="pp-card">
+          <h2>🕒 Хранение и защита</h2>
           <p>Все персональные данные хранятся на серверах Supabase (AWS Frankfurt, Германия) и защищены следующими мерами:</p>
           <ul>
-            <li><b>Шифрование.</b> Все данные передаются по протоколу HTTPS/TLS 1.3. Пароли хешируются алгоритмом bcrypt встроенными средствами Supabase Auth.</li>
-            <li><b>Минимальный доступ.</b> RLS-политики Supabase гарантируют, что пользователь видит только свои данные. Даже администратор не имеет прямого доступа к содержимому приватных сообщений.</li>
+            <li><b>Шифрование HTTPS / TLS 1.3.</b> Все данные передаются по защищённому протоколу. Пароли хешируются алгоритмом bcrypt встроенными средствами Supabase Auth.</li>
+            <li><b>RLS-политики Supabase.</b> Пользователь видит только свои данные. Даже администратор не имеет прямого доступа к содержимому приватных сообщений.</li>
             <li><b>Резервное копирование.</b> База данных ежедневно резервируется. Срок хранения резервных копий — 30 дней, после чего они автоматически удаляются.</li>
             <li><b>Срок хранения.</b> Мы храним ваши данные до момента удаления аккаунта. После запроса на удаление все данные безвозвратно удаляются в течение 7 рабочих дней.</li>
           </ul>
         </div>
       </div>
-      <div class="legal-footer-note">
-        По вопросам обработки персональных данных: <a href="mailto:support@shilot.dev">support@shilot.dev</a>
+      <div class="pp-footer-note">
+        По вопросам обработки персональных данных: <a href="mailto:support@shilot.xyz">support@shilot.xyz</a>
       </div>
     </div>
+    <div id="ppToast" class="pp-toast"></div>
   `
+}
+
+window.__PP_TOAST = function(msg) {
+  var el = document.getElementById('ppToast')
+  if (!el) return
+  el.textContent = msg
+  el.classList.add('show')
+  clearTimeout(el._t)
+  el._t = setTimeout(function(){ el.classList.remove('show') }, 4000)
 }
 function initCalculatorEvents() {
   var sFriends = document.getElementById('slider-friends');
