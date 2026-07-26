@@ -1470,6 +1470,7 @@ function renderReferralPage(container) {
   container.innerHTML = `
     <div class="info-page-container referral-page fade-in">
       <div class="info-header">
+        <span class="coming-soon-badge">🔒 СКОРО / В РАЗРАБОТКЕ</span>
         <span class="info-badge animate-pulse">Партнерская программа ShiLOT</span>
         <h1 class="info-title-glowing">Зарабатывайте вместе с друзьями</h1>
         <p class="info-subtitle">Приглашайте фрилансеров и заказчиков. Получайте пожизненный процент от их сделок на платформе!</p>
@@ -1512,7 +1513,7 @@ function renderReferralPage(container) {
 
           <div class="ref-link-box">
             <input type="text" id="ref-link-input" readonly value="${esc(refLink)}">
-            <button id="btn-copy-ref" class="btn-neon" onclick="event.stopPropagation();">
+            <button id="btn-copy-ref" class="btn-neon" disabled title="Запуск после завершения Бета-теста" onclick="event.stopPropagation();">
               <span class="btn-text">Копировать</span>
             </button>
           </div>
@@ -1540,6 +1541,9 @@ function renderReferralPage(container) {
         </div>
       </div>
 
+      <div class="referral-beta-notice">
+        Партнёрская программа запустится сразу после завершения открытого Бета-теста. Приглашайте друзей сейчас, реферальные связи уже фиксируются! Вы сможете выводить реферальные бонусы сразу после окончания Бета-теста.
+      </div>
       <div class="referral-card glass-card table-card" id="ref-table-card">
         <h3>История начислений</h3>
         <p class="card-desc">Реальное время поступления партнерских выплат</p>
@@ -1822,7 +1826,7 @@ export function viewAboutPage() {
         <details>
           <summary>Как обеспечивается безопасность сделок?</summary>
           <div class="faq-body">
-            Все средства резервируются на балансе платформы и переводятся исполнителю только после подтверждения заказчиком успешного выполнения работы. В случае спора подключается арбитраж.
+            На этапе Бета-теста заказчики и исполнители взаимодействуют напрямую без посредников. В будущем будет подключена автоматическая система Escrow (Безопасная сделка).
           </div>
         </details>
         <details>
@@ -1834,7 +1838,7 @@ export function viewAboutPage() {
         <details>
           <summary>Какая комиссия на платформе?</summary>
           <div class="faq-body">
-            Базовая комиссия платформы составляет ${Math.round(PLATFORM_COMMISSION * 100)}% от суммы сделки. Часть этих средств идёт на реферальные выплаты и развитие сервиса.
+            ⚡ 0% — Платформа полностью бесплатная! На этапе Бета-тестирования мы не берем никаких комиссий ни с заказчиков, ни с исполнителей. Фрилансер получает 100% от суммы сделки.
           </div>
         </details>
         <details>
