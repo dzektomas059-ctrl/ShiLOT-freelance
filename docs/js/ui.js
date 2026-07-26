@@ -2980,22 +2980,240 @@ document.addEventListener('DOMContentLoaded', function() {
 })
 
 export function viewBlogPage() {
-  return '<div class="container" style="min-height:60vh;display:flex;align-items:center;justify-content:center;padding:60px 16px">' +
-    '<div style="text-align:center;max-width:520px;background:rgba(15,15,20,.7);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:48px 36px">' +
-    '<div style="font-size:56px;margin-bottom:16px">📝</div>' +
-    '<h1 style="font-size:28px;font-weight:800;margin:0 0 12px;background:linear-gradient(135deg,#fff 0%,#00E676 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Блог ShiLOT скоро появится</h1>' +
-    '<p style="font-size:15px;line-height:1.7;color:var(--t-muted,#888);margin:0 0 28px">Мы готовим серию статей о фрилансе, управлении проектами и истории успеха наших пользователей. Следите за обновлениями!</p>' +
-    '<a href="/" data-link style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:60px;font-size:14px;font-weight:600;border:none;background:rgba(0,230,118,.12);color:#00E676;cursor:pointer;transition:all .3s ease;text-decoration:none">← На главную</a></div></div>'
+  var CATS = [
+    { id:'all', label:'🔥 Все статьи' },
+    { id:'updates', label:'⚡ Обновления платформы' },
+    { id:'guides-f', label:'📘 Гайды фрилансерам' },
+    { id:'guides-c', label:'📋 Заказчикам' }
+  ]
+  var FEATURED = {
+    title:'Запуск Открытого Бета-теста ShiLOT: 0% комиссия для всех пользователей',
+    tags:['🔥 Главное','3 мин чтения','2026 год'],
+    desc:'Рассказываем, почему мы отказались от комиссий на старте, как работает Таверна проектов и что ждет платформу в ближайшем будущем.',
+    date:'26 июля 2026',
+    gradient:'linear-gradient(135deg,#00E676,#00B0FF)'
+  }
+  var ARTICLES = [
+    { cat:'guides-f', title:'Как получать первые заказы без опыта и отзывов', date:'24 июля 2026', read:'4 мин', gradient:'linear-gradient(135deg,#a78bfa,#6366f1)',
+      body:'<p>Начинающим фрилансерам всегда сложно сделать первый шаг. Кажется, что без портфолио и отзывов никто не доверит заказ. На самом деле, стратегия "нулевого старта" проще, чем вы думаете.</p><p><b>1. Заполните профиль под ключ.</b> Укажите навыки, добавьте хотя бы 2-3 примера работ (даже учебных), напишите подробное описание. Используйте ключевые слова, по которым вас будут искать.</p><p><b>2. Откликайтесь первыми.</b> В Таверне ShiLOT задания сортируются по дате. Чем раньше вы откликнетесь, тем выше шанс, что заказчик прочитает ваше предложение. Пишите индивидуально — не копируйте шаблоны.</p><p><b>3. Предложите минимальный объём.</b> Возьмите небольшую часть работы бесплатно или за символическую плату — создайте прототип, напишите структуру, сделайте набросок. Это покажет ваш уровень и завоюет доверие.</p><p><b>4. Соберите первые отзывы.</b> После каждого выполненного заказа просите заказчика оставить отзыв. Даже 2-3 положительных отзыва кардинально меняют восприятие вашего профиля.</p><p><b>5. Используйте программу Амбассадоров.</b> Активные пользователи получают бонусы и продвижение профиля. Подробнее — на странице Карьера.</p><p>Помните: каждый топ-фрилансер когда-то начинал с нуля. ShiLOT даёт вам равные возможности — пользуйтесь!</p>' },
+    { cat:'all', title:'Защита данных и безопасное общение в чате ShiLOT', date:'20 июля 2026', read:'3 мин', gradient:'linear-gradient(135deg,#34d399,#059669)',
+      body:'<p>Безопасность данных — наш главный приоритет. Мы построили платформу на стеке Supabase с RLS-политиками, которые гарантируют, что каждый пользователь видит только свои данные.</p><p><b>Шифрование передачи.</b> Все соединения защищены протоколом TLS 1.3. Realtime-чат использует WebSocket с end-to-end шифрованием.</p><p><b>RLS-политики.</b> Даже администратор платформы не имеет прямого доступа к содержимому приватных сообщений — только к метаданным (кто, когда, кому).</p><p><b>Safe Deal.</b> Средства резервируются на платформе и перечисляются исполнителю только после подтверждения заказчиком. Никаких предоплат напрямую.</p><p><b>Советы пользователям:</b> Не переходите в сторонние мессенджеры — это лишает вас защиты платформы. Не передавайте пароли и коды подтверждения. В случае подозрительной активности — немедленно пишите в поддержку.</p>' },
+    { cat:'all', title:'Программа Амбассадоров: Зарабатывайте на контенте', date:'15 июля 2026', read:'5 мин', gradient:'linear-gradient(135deg,#fbbf24,#f59e0b)',
+      body:'<p>Программа Амбассадоров ShiLOT — это возможность для активных пользователей монетизировать свой контент и влиять на развитие платформы.</p><p><b>Кто может стать Амбассадором?</b> Любой пользователь с активным профилем и желанием помогать сообществу. Мы ищем авторов контента, модераторов, организаторов мероприятий и просто активных участников.</p><p><b>Что нужно делать?</b> Публиковать полезный контент о фрилансе в соцсетях, помогать новичкам в чатах, участвовать в тестировании новых функций, давать обратную связь команде ShiLOT.</p><p><b>Что вы получаете?</b> Ранний доступ к новым функциям, расширенные привилегии на платформе, бонусы и промокоды, доступ к закрытому чату Амбассадоров с командой ShiLOT, мерч и сувениры.</p><p>Подать заявку можно на странице <a href="/careers" data-link>Карьера</a>. Мы рассматриваем все заявки в течение 7 дней.</p>' }
+  ]
+
+  return '<div id="blog-app">' +
+    '<style>' +
+    '#blog-app{--blog-card:rgba(15,15,20,.7);--blog-border:rgba(255,255,255,.06);min-height:100vh;padding-bottom:60px}' +
+    '.blog-container{max-width:1100px;margin:0 auto;padding:0 16px}' +
+    '.blog-hero{text-align:center;padding:64px 16px 40px;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(0,230,118,.10) 0%,transparent 70%)}' +
+    '.blog-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,230,118,.12);color:#00E676;border:1px solid rgba(0,230,118,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.blog-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,#fff 0%,#00E676 50%,#00B0FF 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.blog-hero p{font-size:16px;line-height:1.6;color:var(--t-muted,#888);max-width:560px;margin:0 auto}' +
+    '.blog-chips{display:flex;gap:8px;margin:28px 0 32px;flex-wrap:wrap;justify-content:center}' +
+    '.blog-chip{padding:8px 18px;border-radius:60px;font-size:13px;font-weight:600;border:1px solid var(--blog-border);background:rgba(15,15,20,.4);color:var(--t-muted,#888);cursor:pointer;transition:all .25s ease;outline:none}' +
+    '.blog-chip:hover{border-color:rgba(0,230,118,.2);color:var(--t-text,#e0e0e0)}' +
+    '.blog-chip.active{background:rgba(0,230,118,.12);border-color:rgba(0,230,118,.25);color:#00E676}' +
+    '.blog-featured{display:block;border-radius:20px;overflow:hidden;margin-bottom:32px;text-decoration:none;transition:all .4s ease}' +
+    '.blog-featured:hover{transform:translateY(-4px);box-shadow:0 20px 48px rgba(0,230,118,.15)}' +
+    '.blog-featured-inner{display:grid;grid-template-columns:1fr 1fr;min-height:280px}' +
+    '.blog-featured-visual{background:' + FEATURED.gradient + ';display:flex;align-items:center;justify-content:center;padding:32px;position:relative;overflow:hidden}' +
+    '.blog-featured-visual::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 70%,rgba(255,255,255,.1),transparent 60%)}' +
+    '.blog-featured-visual span{font-size:72px;position:relative;z-index:1}' +
+    '.blog-featured-body{background:var(--blog-card);backdrop-filter:blur(20px);border:1px solid var(--blog-border);border-left:none;padding:32px 28px;display:flex;flex-direction:column;justify-content:center}' +
+    '.blog-featured .blog-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}' +
+    '.blog-featured .blog-tags span{padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;background:rgba(0,230,118,.08);color:#00E676}' +
+    '.blog-featured h2{font-size:20px;font-weight:700;margin:0 0 10px;color:var(--t-text,#e0e0e0);line-height:1.3}' +
+    '.blog-featured p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0 0 14px}' +
+    '.blog-featured .blog-date{font-size:12px;color:var(--t-muted,#555)}' +
+    '.blog-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:48px}' +
+    '.blog-card{background:var(--blog-card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--blog-border);border-radius:18px;overflow:hidden;transition:all .4s cubic-bezier(.22,1,.36,1);cursor:pointer}' +
+    '.blog-card:hover{transform:translateY(-6px);border-color:rgba(0,230,118,.3);box-shadow:0 16px 40px rgba(0,0,0,.18)}' +
+    '.blog-card-visual{height:140px;display:flex;align-items:center;justify-content:center;font-size:44px;position:relative;overflow:hidden}' +
+    '.blog-card-body{padding:20px 18px}' +
+    '.blog-card .blog-cat-tag{display:inline-block;padding:2px 10px;border-radius:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px}' +
+    '.blog-card h3{font-size:14px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0);line-height:1.3}' +
+    '.blog-card .blog-meta{font-size:11px;color:var(--t-muted,#555);margin-bottom:12px}' +
+    '.blog-card .blog-read-btn{padding:8px 16px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid var(--blog-border);background:rgba(255,255,255,.03);color:var(--t-muted,#888);cursor:pointer;transition:all .25s ease}' +
+    '.blog-card:hover .blog-read-btn{border-color:rgba(0,230,118,.2);color:#00E676}' +
+    '#blogModal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}' +
+    '#blogModal.open{display:flex}' +
+    '#blogModal .blog-modal-inner{background:rgba(15,15,20,.95);backdrop-filter:blur(24px);border:1px solid var(--blog-border);border-radius:24px;max-width:640px;width:100%;max-height:80vh;overflow-y:auto;padding:36px 32px;position:relative}' +
+    '#blogModal .blog-modal-close{position:absolute;top:16px;right:18px;width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.05);color:var(--t-muted,#888);font-size:18px;cursor:pointer;transition:all .25s ease;display:flex;align-items:center;justify-content:center}' +
+    '#blogModal .blog-modal-close:hover{background:rgba(255,255,255,.1);color:#fff}' +
+    '#blogModal .blog-modal-cat{display:inline-block;padding:2px 10px;border-radius:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:12px}' +
+    '#blogModal h2{font-size:22px;font-weight:800;margin:0 0 12px;color:var(--t-text,#e0e0e0);line-height:1.25}' +
+    '#blogModal .blog-modal-meta{font-size:12px;color:var(--t-muted,#555);margin-bottom:20px}' +
+    '#blogModal .blog-modal-body{font-size:14px;line-height:1.8;color:var(--t-muted,#888)}' +
+    '#blogModal .blog-modal-body p{margin:0 0 14px}' +
+    '#blogModal .blog-modal-body b{color:var(--t-text,#e0e0e0)}' +
+    '.blog-empty{text-align:center;padding:48px 16px;color:var(--t-muted,#666);font-size:15px;grid-column:1/-1}' +
+    '@media(max-width:860px){.blog-featured-inner{grid-template-columns:1fr}.blog-featured-visual{min-height:160px}.blog-grid{grid-template-columns:repeat(2,1fr)}}' +
+    '@media(max-width:500px){.blog-hero{padding:40px 16px 24px}.blog-grid{grid-template-columns:1fr}.blog-featured-body{padding:24px 18px}.blog-featured h2{font-size:17px}#blogModal .blog-modal-inner{padding:24px 18px}}' +
+    '</style>' +
+    '<div class="blog-hero"><div class="blog-badge">📰 НОВОСТИ И ГАЙДЫ</div><h1>Блог ShiLOT: Экосистема, обновления и фриланс 📰</h1><p>Свежие новости платформы, практические гайды для фрилансеров и заказчиков, истории успеха и анонсы.</p></div>' +
+    '<div class="blog-container">' +
+    '<div class="blog-chips" id="blogChips">' + CATS.map(function(c){return '<button class="blog-chip' + (c.id==='all'?' active':'') + '" data-blog-cat="' + c.id + '" onclick="window.__BLOG_FILTER(this)">' + c.label + '</button>'}).join('') + '</div>' +
+    '<a class="blog-featured blog-featured-all" href="javascript:void(0)" onclick="window.__BLOG_OPEN(' + "'" + FEATURED.title.replace(/'/g,"\\'") + "','" + FEATURED.tags[0] + "','" + FEATURED.date + "','" + FEATURED.desc.replace(/'/g,"\\'") + "'" + ')">' +
+    '<div class="blog-featured-inner"><div class="blog-featured-visual"><span>🚀</span></div><div class="blog-featured-body"><div class="blog-tags">' + FEATURED.tags.map(function(t){return '<span>' + t + '</span>'}).join('') + '</div><h2>' + FEATURED.title + '</h2><p>' + FEATURED.desc + '</p><span class="blog-date">' + FEATURED.date + '</span></div></div></a>' +
+    '<div class="blog-grid" id="blogGrid"></div></div>' +
+    '<div id="blogModal"><div class="blog-modal-inner"><button class="blog-modal-close" onclick="document.getElementById('+"'blogModal'"+').classList.remove('+"'open'"+')">✕</button><div class="blog-modal-cat" id="blogModalCat"></div><h2 id="blogModalTitle"></h2><div class="blog-modal-meta" id="blogModalMeta"></div><div class="blog-modal-body" id="blogModalBody"></div></div></div></div>'
 }
 
-export function viewMobilePage() {
-  return '<div class="container" style="min-height:60vh;display:flex;align-items:center;justify-content:center;padding:60px 16px">' +
-    '<div style="text-align:center;max-width:520px;background:rgba(15,15,20,.7);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:48px 36px">' +
-    '<div style="font-size:56px;margin-bottom:16px">📱</div>' +
-    '<h1 style="font-size:28px;font-weight:800;margin:0 0 12px;background:linear-gradient(135deg,#fff 0%,#818cf8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Мобильное приложение в разработке</h1>' +
-    '<p style="font-size:15px;line-height:1.7;color:var(--t-muted,#888);margin:0 0 28px">Мы создаём нативное мобильное приложение ShiLOT для iOS и Android. Будьте на связи с заказчиками где угодно. Скоро в App Store и Google Play!</p>' +
-    '<a href="/" data-link style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:60px;font-size:14px;font-weight:600;border:none;background:rgba(129,140,248,.12);color:#818cf8;cursor:pointer;transition:all .3s ease;text-decoration:none">← На главную</a></div></div>'
+window.__BLOG_CATS = { 'guides-f':'📘 Гайды','guides-c':'📋 Советы','updates':'⚡ Обновления','all':'🔥 Все' }
+window.__BLOG_DATA = [
+  { cat:'guides-f', title:'Как получать первые заказы без опыта и отзывов', date:'24 июля 2026', read:'4 мин', gradient:'linear-gradient(135deg,#a78bfa,#6366f1)', icon:'🚀',
+    body:'<p>Начинающим фрилансерам всегда сложно сделать первый шаг. Кажется, что без портфолио и отзывов никто не доверит заказ. На самом деле, стратегия "нулевого старта" проще, чем вы думаете.</p><p><b>1. Заполните профиль под ключ.</b> Укажите навыки, добавьте хотя бы 2-3 примера работ (даже учебных), напишите подробное описание. Используйте ключевые слова, по которым вас будут искать.</p><p><b>2. Откликайтесь первыми.</b> В Таверне ShiLOT задания сортируются по дате. Чем раньше вы откликнетесь, тем выше шанс, что заказчик прочитает ваше предложение. Пишите индивидуально — не копируйте шаблоны.</p><p><b>3. Предложите минимальный объём.</b> Возьмите небольшую часть работы бесплатно или за символическую плату — создайте прототип, напишите структуру, сделайте набросок. Это покажет ваш уровень и завоюет доверие.</p><p><b>4. Соберите первые отзывы.</b> После каждого выполненного заказа просите заказчика оставить отзыв. Даже 2-3 положительных отзыва кардинально меняют восприятие вашего профиля.</p><p><b>5. Используйте программу Амбассадоров.</b> Активные пользователи получают бонусы и продвижение профиля. Подробнее — на странице Карьера.</p><p>Помните: каждый топ-фрилансер когда-то начинал с нуля. ShiLOT даёт вам равные возможности — пользуйтесь!</p>' },
+  { cat:'all', title:'Защита данных и безопасное общение в чате ShiLOT', date:'20 июля 2026', read:'3 мин', gradient:'linear-gradient(135deg,#34d399,#059669)', icon:'🛡️',
+    body:'<p>Безопасность данных — наш главный приоритет. Мы построили платформу на стеке Supabase с RLS-политиками, которые гарантируют, что каждый пользователь видит только свои данные.</p><p><b>Шифрование передачи.</b> Все соединения защищены протоколом TLS 1.3. Realtime-чат использует WebSocket с end-to-end шифрованием.</p><p><b>RLS-политики.</b> Даже администратор платформы не имеет прямого доступа к содержимому приватных сообщений — только к метаданным (кто, когда, кому).</p><p><b>Safe Deal.</b> Средства резервируются на платформе и перечисляются исполнителю только после подтверждения заказчиком. Никаких предоплат напрямую.</p><p><b>Советы пользователям:</b> Не переходите в сторонние мессенджеры — это лишает вас защиты платформы. Не передавайте пароли и коды подтверждения. В случае подозрительной активности — немедленно пишите в поддержку.</p>' },
+  { cat:'all', title:'Программа Амбассадоров: Зарабатывайте на контенте', date:'15 июля 2026', read:'5 мин', gradient:'linear-gradient(135deg,#fbbf24,#f59e0b)', icon:'🌟',
+    body:'<p>Программа Амбассадоров ShiLOT — это возможность для активных пользователей монетизировать свой контент и влиять на развитие платформы.</p><p><b>Кто может стать Амбассадором?</b> Любой пользователь с активным профилем и желанием помогать сообществу. Мы ищем авторов контента, модераторов, организаторов мероприятий и просто активных участников.</p><p><b>Что нужно делать?</b> Публиковать полезный контент о фрилансе в соцсетях, помогать новичкам в чатах, участвовать в тестировании новых функций, давать обратную связь команде ShiLOT.</p><p><b>Что вы получаете?</b> Ранний доступ к новым функциям, расширенные привилегии на платформе, бонусы и промокоды, доступ к закрытому чату Амбассадоров с командой ShiLOT, мерч и сувениры.</p><p>Подать заявку можно на странице <a href="/careers" data-link>Карьера</a>. Мы рассматриваем все заявки в течение 7 дней.</p>' }
+]
+
+window.__BLOG_FILTER = function(btn) {
+  document.querySelectorAll('.blog-chip').forEach(function(b){b.classList.remove('active')})
+  btn.classList.add('active')
+  var cat = btn.getAttribute('data-blog-cat')
+  var grid = document.getElementById('blogGrid')
+  if (!grid) return
+  var items = cat === 'all' ? window.__BLOG_DATA : window.__BLOG_DATA.filter(function(a){ return a.cat === cat || a.cat === 'all' })
+  if (!items.length) { grid.innerHTML = '<div class="blog-empty">😕 Статей в этой категории пока нет</div>'; return }
+  grid.innerHTML = items.map(function(a,i){
+    var cl = window.__BLOG_CATS[a.cat] || 'Статья'
+    return '<div class="blog-card" onclick="window.__BLOG_OPEN(' + "'" + a.title.replace(/'/g,"\\'") + "','" + cl + "','" + a.date + ' · ' + a.read + "','" + a.body.replace(/'/g,"\\'").replace(/\n/g,'') + "'" + ')">' +
+      '<div class="blog-card-visual" style="background:' + a.gradient + '"><span>' + a.icon + '</span></div>' +
+      '<div class="blog-card-body"><span class="blog-cat-tag" style="background:' + a.gradient.replace('linear-gradient','').replace('deg','') + '1;color:' + a.gradient.split(',')[1].trim() + '">' + cl + '</span>' +
+      '<h3>' + a.title + '</h3><div class="blog-meta">' + a.date + ' · ' + a.read + '</div>' +
+      '<button class="blog-read-btn">📖 Читать статью</button></div></div>'
+  }).join('')
 }
+
+window.__BLOG_OPEN = function(title, cat, meta, body) {
+  document.getElementById('blogModalCat').textContent = cat
+  document.getElementById('blogModalTitle').textContent = title
+  document.getElementById('blogModalMeta').textContent = meta
+  document.getElementById('blogModalBody').innerHTML = body
+  document.getElementById('blogModal').classList.add('open')
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (document.getElementById('blogGrid') && !document.getElementById('blogGrid').innerHTML) window.__BLOG_FILTER(document.querySelector('.blog-chip.active') || document.querySelector('.blog-chip'))
+})
+document.addEventListener('click', function(e) {
+  var m = document.getElementById('blogModal')
+  if (m && m.classList.contains('open') && e.target === m) m.classList.remove('open')
+})
+
+export function viewMobilePage() {
+  return '<div id="mobile-app">' +
+    '<style>' +
+    '#mobile-app{--mb-card:rgba(15,15,20,.7);--mb-border:rgba(255,255,255,.06);--mb-neon:#818cf8;--mb-accent:#00E676;min-height:100vh;padding-bottom:60px}' +
+    '.mb-container{max-width:960px;margin:0 auto;padding:0 16px}' +
+    '.mb-hero{text-align:center;padding:64px 16px 40px;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(129,140,248,.10) 0%,transparent 70%)}' +
+    '.mb-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(129,140,248,.12);color:var(--mb-neon);border:1px solid rgba(129,140,248,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.mb-pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--mb-neon);display:inline-block;animation:mbPulse 1.5s ease-in-out infinite}' +
+    '@keyframes mbPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(129,140,248,.4)}50%{opacity:.6;box-shadow:0 0 0 6px rgba(129,140,248,0)}}' +
+    '.mb-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,#fff 0%,var(--mb-neon) 50%,var(--mb-accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.mb-hero p{font-size:16px;line-height:1.7;color:var(--t-muted,#888);max-width:560px;margin:0 auto 32px}' +
+    '.mb-install-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 34px;border-radius:60px;font-size:15px;font-weight:700;border:none;background:linear-gradient(135deg,var(--mb-neon),var(--mb-accent));color:#0a0a0f;cursor:pointer;transition:all .3s ease;text-decoration:none;box-shadow:0 4px 28px rgba(129,140,248,.3)}' +
+    '.mb-install-btn:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(129,140,248,.45)}' +
+    '.mb-install-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}' +
+    '.mb-mockup{display:flex;justify-content:center;margin:40px 0 16px;position:relative}' +
+    '.mb-mockup-frame{width:220px;height:440px;border-radius:40px;border:3px solid rgba(255,255,255,.08);background:rgba(15,15,20,.9);backdrop-filter:blur(20px);position:relative;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.04)}' +
+    '.mb-mockup-frame::before{content:"";position:absolute;top:0;left:0;right:0;height:28px;background:rgba(0,0,0,.3)}' +
+    '.mb-mockup-frame::after{content:"•";position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:8px;color:rgba(255,255,255,.2);letter-spacing:4px}' +
+    '.mb-mockup-screen{position:absolute;inset:28px 8px 48px;border-radius:20px;background:linear-gradient(180deg,rgba(0,230,118,.04),rgba(129,140,248,.04));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}' +
+    '.mb-mockup-screen .mb-logo-text{font-size:22px;font-weight:800;background:linear-gradient(135deg,#fff 0%,var(--mb-neon) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px}' +
+    '.mb-mockup-screen .mb-logo-sub{font-size:10px;color:var(--t-muted,#555)}' +
+    '.mb-mockup-screen .mb-notif{background:rgba(129,140,248,.08);border-radius:10px;padding:8px 12px;margin-top:12px;width:100%;font-size:10px;color:var(--t-muted,#888);border-left:2px solid var(--mb-neon)}' +
+    '.mb-section-title{font-size:20px;font-weight:700;margin:48px 0 4px;text-align:center;letter-spacing:-.3px}' +
+    '.mb-section-sub{text-align:center;color:var(--t-muted,#888);font-size:14px;margin:0 0 28px}' +
+    '.mb-tabs{display:flex;gap:8px;margin-bottom:24px;justify-content:center}' +
+    '.mb-tab{padding:10px 24px;border-radius:60px;font-size:13px;font-weight:600;border:1px solid var(--mb-border);background:rgba(15,15,20,.4);color:var(--t-muted,#888);cursor:pointer;transition:all .25s ease;outline:none;display:flex;align-items:center;gap:8px}' +
+    '.mb-tab:hover{border-color:rgba(129,140,248,.2);color:var(--t-text,#e0e0e0)}' +
+    '.mb-tab.active{background:rgba(129,140,248,.12);border-color:rgba(129,140,248,.25);color:var(--mb-neon)}' +
+    '.mb-steps{display:flex;flex-direction:column;gap:12px;margin-bottom:40px}' +
+    '.mb-step{display:flex;align-items:center;gap:16px;background:var(--mb-card);backdrop-filter:blur(16px);border:1px solid var(--mb-border);border-radius:16px;padding:18px 20px;transition:all .3s ease}' +
+    '.mb-step:hover{border-color:rgba(129,140,248,.15);transform:translateX(4px)}' +
+    '.mb-step-num{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:rgba(129,140,248,.1);color:var(--mb-neon);font-size:15px;font-weight:800;flex-shrink:0}' +
+    '.mb-step-body{flex:1}' +
+    '.mb-step-body .mb-step-title{font-size:14px;font-weight:600;color:var(--t-text,#e0e0e0);margin-bottom:2px}' +
+    '.mb-step-body .mb-step-desc{font-size:12px;color:var(--t-muted,#888);line-height:1.4}' +
+    '.mb-step-icon{font-size:28px;flex-shrink:0}' +
+    '.mb-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 48px}' +
+    '.mb-card{background:var(--mb-card);backdrop-filter:blur(20px);border:1px solid var(--mb-border);border-radius:20px;padding:28px 22px;text-align:center;transition:all .4s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}' +
+    '.mb-card:hover{transform:translateY(-6px);border-color:rgba(129,140,248,.35);box-shadow:inset 0 1px 0 0 rgba(255,255,255,.15),0 20px 40px rgba(129,140,248,.15)}' +
+    '.mb-card::before{content:"";position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at center,rgba(129,140,248,.03),transparent 70%);opacity:0;transition:opacity .6s ease;pointer-events:none}' +
+    '.mb-card:hover::before{opacity:1}' +
+    '.mb-card-icon{font-size:36px;margin-bottom:14px;display:block}' +
+    '.mb-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0)}' +
+    '.mb-card p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0}' +
+    '.mb-cta{text-align:center;padding:32px 16px 48px}' +
+    '.mb-cta h2{font-size:24px;font-weight:800;margin:0 0 8px}' +
+    '.mb-cta p{color:var(--t-muted,#888);margin:0 0 24px;font-size:14px}' +
+    '.mb-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(15,15,20,.95);backdrop-filter:blur(20px);border:1px solid rgba(129,140,248,.2);border-radius:16px;padding:16px 24px;font-size:13px;color:var(--t-text,#e0e0e0);box-shadow:0 8px 32px rgba(0,0,0,.2);z-index:9999;opacity:0;transition:opacity .3s ease;pointer-events:none}' +
+    '.mb-toast.show{opacity:1}' +
+    '@media(max-width:860px){.mb-grid{grid-template-columns:repeat(2,1fr)}.mb-mockup-frame{width:180px;height:360px}}' +
+    '@media(max-width:500px){.mb-hero{padding:40px 16px 24px}.mb-grid{grid-template-columns:1fr}.mb-card{padding:20px 16px}.mb-mockup-frame{width:160px;height:320px}.mb-mockup-frame{border-radius:28px}.mb-step{padding:14px 16px}}' +
+    '</style>' +
+    '<div class="mb-hero"><div class="mb-badge"><span class="mb-pulse-dot"></span> PWA APPLICATION</div><h1>ShiLOT всегда под рукой на твоем телефоне 📱</h1><p>Установите официальное PWA-приложение без App Store и Google Play за 10 секунд. Работает на iOS, Android, Windows и macOS.</p><div class="mb-mockup"><div class="mb-mockup-frame"><div class="mb-mockup-screen"><div class="mb-logo-text">ShiLOT</div><div class="mb-logo-sub">Фриланс 0%</div><div class="mb-notif">💬 Новый отклик на заказ</div></div></div></div>' +
+    '<button class="mb-install-btn" id="mbInstallBtn" onclick="window.__MB_INSTALL()">📲 Установить приложение</button><div style="margin-top:10px;font-size:12px;color:var(--t-muted,#555)">или откройте меню браузера → «Добавить на главный экран»</div></div>' +
+    '<div class="mb-container"><h2 class="mb-section-title">Как установить на ваш телефон</h2><p class="mb-section-sub">Выберите вашу платформу — пошаговая инструкция с подсказками</p>' +
+    '<div class="mb-tabs" id="mbTabs"><button class="mb-tab active" data-mb-os="ios" onclick="window.__MB_SETOS(this)">🍎 iOS (Safari)</button><button class="mb-tab" data-mb-os="android" onclick="window.__MB_SETOS(this)">🤖 Android (Chrome)</button></div>' +
+    '<div id="mbStepsIos" class="mb-steps"><div class="mb-step"><span class="mb-step-num">1</span><span class="mb-step-icon">🌐</span><div class="mb-step-body"><div class="mb-step-title">Откройте shilot.xyz в Safari</div><div class="mb-step-desc">Перейдите на сайт ShiLOT через браузер Safari на вашем iPhone или iPad</div></div></div><div class="mb-step"><span class="mb-step-num">2</span><span class="mb-step-icon">📤</span><div class="mb-step-body"><div class="mb-step-title">Нажмите кнопку «Поделиться»</div><div class="mb-step-desc">В нижней панели Safari нажмите иконку квадрата со стрелкой вверх (Share)</div></div></div><div class="mb-step"><span class="mb-step-num">3</span><span class="mb-step-icon">➕</span><div class="mb-step-body"><div class="mb-step-title">Выберите «На экран Домой»</div><div class="mb-step-desc">Прокрутите меню и нажмите «Add to Home Screen» (Добавить на главный экран)</div></div></div></div>' +
+    '<div id="mbStepsAndroid" class="mb-steps" style="display:none"><div class="mb-step"><span class="mb-step-num">1</span><span class="mb-step-icon">🌐</span><div class="mb-step-body"><div class="mb-step-title">Откройте shilot.xyz в Chrome</div><div class="mb-step-desc">Перейдите на сайт ShiLOT через браузер Chrome на вашем Android-устройстве</div></div></div><div class="mb-step"><span class="mb-step-num">2</span><span class="mb-step-icon">⋮</span><div class="mb-step-body"><div class="mb-step-title">Нажмите меню (три точки)</div><div class="mb-step-desc">В правом верхнем углу Chrome нажмите на иконку вертикального меню</div></div></div><div class="mb-step"><span class="mb-step-num">3</span><span class="mb-step-icon">📲</span><div class="mb-step-body"><div class="mb-step-title">Выберите «Установить приложение»</div><div class="mb-step-desc">В меню нажмите «Install app» или «Добавить на главный экран»</div></div></div></div>' +
+    '<h2 class="mb-section-title">Преимущества PWA-версии</h2><p class="mb-section-sub">Почему тысячи пользователей выбирают веб-приложение</p>' +
+    '<div class="mb-grid"><div class="mb-card"><span class="mb-card-icon">⚡</span><h3>Мгновенный доступ</h3><p>Запуск в 1 клик с иконки на рабочем столе. Не нужно искать приложение в магазине — оно всегда под рукой.</p></div>' +
+    '<div class="mb-card"><span class="mb-card-icon">🔔</span><h3>Push-уведомления</h3><p>Получайте уведомления о новых заказах, сообщениях в чате и статусах сделок даже при закрытом браузере.</p></div>' +
+    '<div class="mb-card"><span class="mb-card-icon">💾</span><h3>0 МБ памяти</h3><p>PWA не занимает место в памяти устройства. Весь код кэшируется Service Worker и работает офлайн.</p></div>' +
+    '<div class="mb-card"><span class="mb-card-icon">🔒</span><h3>Полная безопасность</h3><p>Шифрование TLS 1.3, RLS-политики Supabase и отсутствие сторонних трекеров — ваши данные под защитой.</p></div></div>' +
+    '<div class="mb-cta"><h2>Установите ShiLOT на свой телефон 📱</h2><p>Вся платформа в одном приложении — заказы, чаты, уведомления</p><button class="mb-install-btn" onclick="window.__MB_INSTALL()">📲 Установить прямо сейчас</button></div></div>' +
+    '<div id="mbToast" class="mb-toast"></div></div>'
+}
+
+window.__MB_INSTALL = (function() {
+  var deferredPrompt = null
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault()
+    deferredPrompt = e
+    var btn = document.getElementById('mbInstallBtn')
+    if (btn) { btn.disabled = false; btn.textContent = '📲 Установить приложение' }
+  })
+  return function() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt()
+      deferredPrompt.userChoice.then(function(result) {
+        if (result.outcome === 'accepted') {
+          var t = document.getElementById('mbToast')
+          if (t) { t.textContent = '✅ ShiLOT установлен! Найдите иконку на рабочем столе.'; t.classList.add('show'); setTimeout(function(){t.classList.remove('show')},4000) }
+        }
+        deferredPrompt = null
+      })
+    } else {
+      var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream
+      if (isIOS) {
+        window.__MB_SETOS(document.querySelector('[data-mb-os="ios"]'))
+        document.getElementById('mbToast').textContent = '📱 На iPhone: нажмите Share → Add to Home Screen. Следуйте инструкции выше.'
+      } else {
+        document.getElementById('mbToast').textContent = '🌐 Откройте меню браузера → «Установить приложение» или «Добавить на главный экран»'
+      }
+      var t = document.getElementById('mbToast'); t.classList.add('show'); setTimeout(function(){t.classList.remove('show')},5000)
+    }
+  }
+})()
+
+window.__MB_SETOS = function(btn) {
+  document.querySelectorAll('.mb-tab').forEach(function(b){b.classList.remove('active')})
+  btn.classList.add('active')
+  var os = btn.getAttribute('data-mb-os')
+  document.getElementById('mbStepsIos').style.display = os === 'ios' ? 'flex' : 'none'
+  document.getElementById('mbStepsAndroid').style.display = os === 'android' ? 'flex' : 'none'
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  var btn = document.getElementById('mbInstallBtn')
+  if (btn && !window.__MB_DEFERRED) btn.textContent = '📲 Установить приложение'
+})
 
 export function viewSupportPage() {
   return '<div class="container" style="min-height:60vh;display:flex;align-items:center;justify-content:center;padding:60px 16px">' +
