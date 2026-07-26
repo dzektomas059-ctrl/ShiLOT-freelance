@@ -2,7 +2,7 @@ import { sb } from './config.min.js'
 import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce, formatCountdown } from './utils.min.js'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, compressAndConvertImage } from './api.min.js'
 import { ChatController } from './chat-controller.min.js'
-import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, view404, renderChatMessages, openChatWith } from './ui.min.js'
+import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, viewTermsPage, viewPrivacyPage, viewHowItWorksPage, viewFaqPage, view404, renderChatMessages, openChatWith } from './ui.min.js'
 import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.min.js'
 
 function captureReferralCode() {
@@ -213,6 +213,10 @@ var ROUTE_META = {
   about:     { title: 'О проекте — ShiLOT', desc: 'Узнайте больше о фриланс-маркетплейсе ShiLOT.' },
   careers:   { title: 'Карьера — ShiLOT', desc: 'Вакансии и карьера в команде ShiLOT.' },
   cases:     { title: 'Кейсы — ShiLOT', desc: 'Примеры выполненных проектов на ShiLOT.' },
+  terms:          { title: 'Пользовательское соглашение — ShiLOT', desc: 'Правила использования платформы ShiLOT.' },
+  privacy:        { title: 'Политика конфиденциальности — ShiLOT', desc: 'Защита персональных данных на ShiLOT.' },
+  'how-it-works': { title: 'Как это работает — ShiLOT', desc: 'Узнайте, как работает фриланс-маркетплейс ShiLOT.' },
+  faq:            { title: 'Вопросы и ответы — ShiLOT', desc: 'Часто задаваемые вопросы о платформе ShiLOT.' },
   admin:     { title: 'Админ-панель — ShiLOT', desc: 'Панель управления платформой ShiLOT.' },
   '404':     { title: 'Страница не найдена — ShiLOT', desc: 'Запрашиваемая страница не существует. Вернитесь на главную ShiLOT.' },
 };
@@ -280,6 +284,10 @@ function render(){
       case 'about': html = viewAboutPage(); break
       case 'careers': html = viewCareersPage(); break
       case 'cases': html = viewCasesPage(); break
+      case 'terms': html = viewTermsPage(); break
+      case 'privacy': html = viewPrivacyPage(); break
+      case 'how-it-works': html = viewHowItWorksPage(); break
+      case 'faq': html = viewFaqPage(); break
       case '404': html = view404(); break
       default:
         if (INFO_PAGES[route]){ html = viewInfo(route); if (html === '') return }

@@ -2099,7 +2099,500 @@ export function viewCasesPage() {
   `;
 }
 
-function initCalculatorEvents() {
+var LEGAL_MENU_ITEMS = [
+  { id: 'terms', label: 'Пользовательское соглашение', href: '/terms', icon: '⚖️' },
+  { id: 'privacy', label: 'Политика конфиденциальности', href: '/privacy', icon: '🛡️' },
+]
+
+function legalSidebarHTML(current) {
+  return '<nav class="legal-sidebar" aria-label="Юридические страницы">' +
+    LEGAL_MENU_ITEMS.map(function(item) {
+      return '<a href="' + item.href + '" data-link class="legal-sidebar-item' +
+        (item.id === current ? ' active' : '') + '">' +
+        '<span class="legal-sidebar-icon">' + item.icon + '</span>' +
+        '<span class="legal-sidebar-label">' + item.label + '</span>' +
+        '</a>'
+    }).join('') +
+    '</nav>'
+}
+
+export function viewTermsPage() {
+  return `
+    <style>
+      .legal-wrapper {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        gap: 28px;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 28px 16px 60px;
+        align-items: start;
+      }
+      .legal-hero {
+        grid-column: 1 / -1;
+        background: linear-gradient(135deg, rgba(29,191,115,.08) 0%, rgba(0,230,118,.03) 50%, transparent 80%);
+        border-radius: 18px;
+        padding: 44px 48px;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(29,191,115,.1);
+      }
+      .legal-hero::before {
+        content: '';
+        position: absolute;
+        right: -60px;
+        top: -60px;
+        width: 240px;
+        height: 240px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(0,230,118,.1), transparent 70%);
+        pointer-events: none;
+      }
+      .legal-hero .legal-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(0,230,118,.12);
+        color: #00E676;
+        border: 1px solid rgba(0,230,118,.25);
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .5px;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+      .legal-hero h1 {
+        margin: 0 0 10px;
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: -.5px;
+        line-height: 1.2;
+      }
+      .legal-hero .legal-date {
+        font-size: 13px;
+        color: var(--t-muted, #888);
+        margin: 0;
+      }
+      .legal-sidebar {
+        position: sticky;
+        top: 80px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 16px;
+        background: rgba(18, 18, 22, 0.5);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,.06);
+      }
+      .legal-sidebar-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        color: var(--t-text, #e0e0e0);
+        font-size: 13px;
+        font-weight: 500;
+        transition: all .25s ease;
+        text-decoration: none;
+      }
+      .legal-sidebar-item:hover {
+        background: rgba(29,191,115,.08);
+        color: var(--green, #1DBF73);
+        text-decoration: none;
+      }
+      .legal-sidebar-item.active {
+        background: rgba(0,230,118,.12);
+        color: #00E676;
+        font-weight: 600;
+        box-shadow: 0 0 12px rgba(0,230,118,.08);
+      }
+      .legal-sidebar-icon {
+        font-size: 18px;
+        width: 28px;
+        text-align: center;
+        flex-shrink: 0;
+      }
+      .legal-sidebar-label {
+        line-height: 1.3;
+      }
+      .legal-content {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .legal-card {
+        background: rgba(18, 18, 22, 0.55);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255,255,255,.06);
+        border-radius: 16px;
+        padding: 28px 30px;
+        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+      }
+      .legal-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(29,191,115,.15);
+        box-shadow: 0 8px 28px rgba(0,0,0,.15);
+      }
+      .legal-card h2 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 14px;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--t-text, #e0e0e0);
+      }
+      .legal-card h2 .legal-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: rgba(29,191,115,.12);
+        color: var(--green, #1DBF73);
+        font-size: 13px;
+        font-weight: 800;
+        flex-shrink: 0;
+      }
+      .legal-card p {
+        margin: 0 0 10px;
+        font-size: 14px;
+        line-height: 1.7;
+        color: var(--t-muted, #888);
+      }
+      .legal-card p:last-child { margin-bottom: 0; }
+      .legal-card ul {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .legal-card ul li {
+        padding: 10px 14px;
+        background: rgba(255,255,255,.03);
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--t-muted, #888);
+        border-left: 3px solid rgba(29,191,115,.2);
+      }
+      .legal-card ul li b {
+        color: var(--t-text, #e0e0e0);
+      }
+      .legal-card .legal-highlight {
+        background: rgba(255,183,0,.08);
+        border: 1px solid rgba(255,183,0,.15);
+        border-radius: 10px;
+        padding: 14px 18px;
+        font-size: 13px;
+        line-height: 1.6;
+        color: #ffb700;
+        margin-top: 12px;
+      }
+      .legal-card .legal-highlight strong {
+        color: #ffd700;
+      }
+      .legal-footer-note {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 24px;
+        background: rgba(18, 18, 22, 0.35);
+        backdrop-filter: blur(8px);
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,.04);
+        font-size: 13px;
+        color: var(--t-muted, #666);
+      }
+      .legal-footer-note a {
+        color: var(--green, #1DBF73);
+        text-decoration: none;
+      }
+      .legal-footer-note a:hover {
+        text-decoration: underline;
+      }
+      @media (max-width: 860px) {
+        .legal-wrapper { grid-template-columns: 1fr; }
+        .legal-hero { padding: 28px 20px; }
+        .legal-hero h1 { font-size: 24px; }
+        .legal-sidebar { position: static; flex-direction: row; overflow-x: auto; padding: 12px; gap: 4px; }
+        .legal-sidebar-item { white-space: nowrap; font-size: 12px; padding: 8px 12px; }
+        .legal-card { padding: 20px 18px; }
+        .legal-card h2 { font-size: 16px; }
+      }
+      @media (max-width: 480px) {
+        .legal-hero { padding: 20px 14px; border-radius: 14px; }
+        .legal-hero h1 { font-size: 20px; }
+        .legal-card { padding: 16px 14px; }
+        .legal-card h2 { font-size: 15px; }
+      }
+    </style>
+    <div class="legal-wrapper">
+      <div class="legal-hero">
+        <div class="legal-badge">📜 БЕТА-ВЕРСИЯ ПЛАТФОРМЫ</div>
+        <h1>Пользовательское соглашение ShiLOT</h1>
+        <p class="legal-date">Последнее обновление: 26 июля 2026 г.</p>
+      </div>
+      ' + legalSidebarHTML('terms') + '
+      <div class="legal-content">
+        <div class="legal-card">
+          <h2><span class="legal-num">1</span> Статус платформы</h2>
+          <p>ShiLOT находится в режиме <strong>открытого бета-тестирования</strong>. Все услуги на платформе предоставляются «как есть» (as is). Администрация не гарантирует бесперебойную работу сервиса, но прилагает все усилия для стабильности и безопасности.</p>
+          <p>На период бета-тестирования <strong>комиссия платформы составляет 0%</strong> — все средства от заказов поступают исполнителю в полном объёме (за вычетом фиксированной комиссии платёжных систем, если применимо).</p>
+          <div class="legal-highlight">⚡ <strong>Важно:</strong> Администрация оставляет за собой право изменять размер комиссии после завершения бета-теста, уведомив пользователей не менее чем за 14 дней через публикацию на данной странице.</div>
+        </div>
+        <div class="legal-card">
+          <h2><span class="legal-num">2</span> Правила взаимодействия сторон</h2>
+          <p>Заказчик и Исполнитель обязуются:</p>
+          <ul>
+            <li><b>Добросовестность.</b> Предоставлять достоверную информацию о себе, своих навыках и требованиях к проекту.</li>
+            <li><b>Соблюдение сроков.</b> Исполнитель выполняет работу в оговорённый срок. Заказчик принимает и оплачивает работу в согласованные сроки.</li>
+            <li><b>Коммуникация.</b> Вести переписку исключительно в чате платформы — это служит доказательством при разрешении споров.</li>
+            <li><b>Safe Deal.</b> Для финансовых расчётов использовать безопасную сделку (эскроу). Средства резервируются на балансе и перечисляются исполнителю после подтверждения заказчиком.</li>
+          </ul>
+          <p>Запрещены: попытки обойти платформу для проведения сделок напрямую, использование нецензурной лексики, угрозы, шантаж и иные формы токсичного поведения.</p>
+        </div>
+        <div class="legal-card">
+          <h2><span class="legal-num">3</span> Правила публикации контента</h2>
+          <p>При публикации заданий, услуг, откликов и сообщений пользователь обязуется соблюдать следующие правила:</p>
+          <ul>
+            <li><b>Запрещён спам.</b> Не допускается многократная публикация одинаковых заданий или услуг, а также рассылка рекламных сообщений.</li>
+            <li><b>Запрещён нелегальный контент.</b> Нельзя публиковать материалы, нарушающие законодательство РФ или международное право: экстремизм, наркотики, оружие, порнография, призывы к насилию.</li>
+            <li><b>Запрещён мат и оскорбления.</b> Вся коммуникация на платформе должна быть вежливой и профессиональной.</li>
+            <li><b>Модерация.</b> Администрация оставляет за собой право удалять любой контент без объяснения причин, а также блокировать пользователей за нарушение правил.</li>
+          </ul>
+          <div class="legal-highlight">🛡 <strong>Фильтр:</strong> Все задания и услуги проходят предварительную модерацию перед публикацией. Контент, нарушающий правила, отклоняется автоматически.</div>
+        </div>
+        <div class="legal-card">
+          <h2><span class="legal-num">4</span> Отказ от ответственности</h2>
+          <p>ShiLOT является <strong>информационной площадкой</strong> и не участвует непосредственно в сделках между заказчиками и исполнителями. Платформа предоставляет инструменты для поиска, коммуникации и расчётов, но не несёт ответственности за:</p>
+          <ul>
+            <li><b>Качество работ.</b> Платформа не проверяет и не гарантирует качество выполнения услуг фрилансерами.</li>
+            <li><b>Соблюдение сроков.</b> Исполнители самостоятельно определяют сроки; платформа не отвечает за их нарушение.</li>
+            <li><b>Убытки.</b> Платформа не несёт ответственности за прямые или косвенные убытки, возникшие в результате использования сервиса.</li>
+            <li><b>Действия третьих лиц.</b> Платформа не отвечает за действия других пользователей, включая мошенничество.</li>
+          </ul>
+          <p>Все споры разрешаются через <strong>арбитраж платформы</strong>: пользователь может открыть спор в карточке заказа. Администрация рассматривает доказательства (переписку, файлы, историю) и выносит решение о распределении зарезервированных средств. Решение администрации является окончательным.</p>
+        </div>
+        <div class="legal-card">
+          <h2><span class="legal-num">5</span> Заключительные положения</h2>
+          <p>Настоящее соглашение вступает в силу с момента регистрации пользователя на платформе ShiLOT и действует бессрочно. Администрация имеет право вносить изменения в соглашение в одностороннем порядке с обязательной публикацией актуальной версии на этой странице.</p>
+          <p>Если какое-либо положение соглашения будет признано недействительным, это не затрагивает действительность остальных положений.</p>
+          <p>По всем вопросам, связанным с соглашением, обращайтесь: <a href="mailto:support@shilot.dev">support@shilot.dev</a></p>
+        </div>
+      </div>
+      <div class="legal-footer-note">
+        Используя ShiLOT, вы подтверждаете, что ознакомились и согласны с условиями Пользовательского соглашения.
+      </div>
+    </div>
+  `
+}
+
+export function viewPrivacyPage() {
+  var me = (typeof App !== 'undefined' && App.me) ? App.me() : null
+  return `
+    <style>
+      .privacy-shield {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: rgba(29,191,115,.1);
+        font-size: 26px;
+        margin-bottom: 12px;
+      }
+      .privacy-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+      .privacy-card {
+        background: rgba(18, 18, 22, 0.55);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255,255,255,.06);
+        border-radius: 16px;
+        padding: 24px 22px;
+        text-align: center;
+        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+      }
+      .privacy-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(29,191,115,.15);
+        box-shadow: 0 8px 28px rgba(0,0,0,.15);
+      }
+      .privacy-card .pcard-icon {
+        font-size: 36px;
+        margin-bottom: 12px;
+      }
+      .privacy-card h3 {
+        margin: 0 0 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--t-text, #e0e0e0);
+      }
+      .privacy-card p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--t-muted, #888);
+      }
+      .privacy-guarantee {
+        background: linear-gradient(135deg, rgba(29,191,115,.08) 0%, rgba(0,230,118,.03) 100%);
+        border: 1px solid rgba(29,191,115,.12);
+        border-radius: 14px;
+        padding: 24px 28px;
+        text-align: center;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--t-text, #e0e0e0);
+        line-height: 1.5;
+      }
+      .privacy-guarantee .shield-icon {
+        font-size: 32px;
+        display: block;
+        margin-bottom: 8px;
+      }
+      .privacy-guarantee .guarantee-sub {
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--t-muted, #888);
+        margin-top: 8px;
+        line-height: 1.5;
+      }
+      .privacy-actions {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .privacy-actions .btn-legal {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 22px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid rgba(255,255,255,.08);
+        background: rgba(18, 18, 22, 0.6);
+        backdrop-filter: blur(8px);
+        color: var(--t-text, #e0e0e0);
+        cursor: pointer;
+        transition: all .25s ease;
+        text-decoration: none;
+      }
+      .privacy-actions .btn-legal:hover {
+        border-color: rgba(29,191,115,.3);
+        background: rgba(29,191,115,.08);
+        color: var(--green, #1DBF73);
+        text-decoration: none;
+      }
+      .privacy-actions .btn-legal.primary {
+        background: var(--green, #1DBF73);
+        border-color: var(--green, #1DBF73);
+        color: #fff;
+      }
+      .privacy-actions .btn-legal.primary:hover {
+        background: var(--green-d, #159b5b);
+        border-color: var(--green-d, #159b5b);
+      }
+      .legal-section-title {
+        font-size: 20px;
+        font-weight: 700;
+        margin: 16px 0 18px;
+        color: var(--t-text, #e0e0e0);
+        grid-column: 1 / -1;
+      }
+      .legal-section-title:first-of-type {
+        margin-top: 0;
+      }
+      @media (max-width: 860px) {
+        .privacy-grid { grid-template-columns: 1fr; }
+        .privacy-guarantee { padding: 18px 16px; font-size: 14px; }
+        .privacy-actions { flex-direction: column; }
+        .privacy-actions .btn-legal { width: 100%; justify-content: center; }
+      }
+      @media (max-width: 480px) {
+        .privacy-card { padding: 18px 14px; }
+        .privacy-card .pcard-icon { font-size: 28px; }
+      }
+    </style>
+    <div class="legal-wrapper">
+      <div class="legal-hero">
+        <div class="privacy-shield">🛡️</div>
+        <h1>Защита персональных данных</h1>
+        <p class="legal-date">Мы серьёзно относимся к вашей приватности и обрабатываем данные в соответствии с 152-ФЗ «О персональных данных».</p>
+      </div>
+      ' + legalSidebarHTML('privacy') + '
+      <div class="legal-content">
+        <div class="privacy-grid">
+          <div class="legal-section-title">Что мы собираем и зачем</div>
+          <div class="privacy-card">
+            <div class="pcard-icon">📧</div>
+            <h3>Email и Аккаунт</h3>
+            <p>Ваш email и имя используются для авторизации через Supabase Auth / Google OAuth. Мы никогда не раскрываем ваш email другим пользователям.</p>
+          </div>
+          <div class="privacy-card">
+            <div class="pcard-icon">💬</div>
+            <h3>Сообщения и Файлы</h3>
+            <p>Тексты сообщений, изображения, файлы и голосовые сообщения хранятся в Supabase Realtime и необходимы для работы чата, заказов и разрешения споров.</p>
+          </div>
+          <div class="privacy-card">
+            <div class="pcard-icon">🍪</div>
+            <h3>Кэш и Метрика</h3>
+            <p>Мы используем Service Worker для кэширования статики (ускорение загрузки) и Яндекс.Метрику для сбора анонимной статистики посещений. Файлы cookie не используются для трекинга.</p>
+          </div>
+        </div>
+
+        <div class="privacy-guarantee">
+          <span class="shield-icon">🤝</span>
+          Мы никогда не продаем ваши данные третьим лицам
+          <div class="guarantee-sub">За исключением случаев, прямо предусмотренных законодательством РФ, или при необходимости для функционирования инфраструктуры (хостинг Supabase, CDN jsDelivr). Все данные передаются исключительно по зашифрованным каналам (HTTPS / TLS 1.3).</div>
+        </div>
+
+        <div class="legal-card">
+          <h2><span class="legal-num">🔐</span> Ваши права</h2>
+          <p>В соответствии с законодательством вы имеете право:</p>
+          <ul>
+            <li><b>Доступ к данным.</b> Запросить полную информацию о том, какие данные мы храним.</li>
+            <li><b>Исправление данных.</b> Изменить или дополнить свои персональные данные в настройках профиля.</li>
+            <li><b>Удаление данных.</b> Запросить полное удаление вашего аккаунта и всех связанных данных.</li>
+            <li><b>Экспорт данных.</b> Получить копию всех ваших данных в машиночитаемом формате.</li>
+            <li><b>Отзыв согласия.</b> В любой момент отозвать согласие на обработку данных, что повлечёт удаление аккаунта.</li>
+          </ul>
+          <div style="margin-top:16px" class="privacy-actions">
+            <a href="mailto:support@shilot.dev?subject=%D0%97%D0%B0%D0%BF%D1%80%D0%BE%D1%81%20%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F%20%D0%B0%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82%D0%B0&body=%D0%AF%2C%20%5B%D0%92%D0%B0%D1%88%D0%B5%20%D0%B8%D0%BC%D1%8F%5D%2C%20%D0%B7%D0%B0%D0%BF%D1%80%D0%B0%D1%88%D0%B8%D0%B2%D0%B0%D1%8E%20%D0%BF%D0%BE%D0%BB%D0%BD%D0%BE%D0%B5%20%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%BC%D0%BE%D0%B5%D0%B3%D0%BE%20%D0%B0%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82%D0%B0%20%D0%B8%20%D0%B2%D1%81%D0%B5%D1%85%20%D1%81%D0%B2%D1%8F%D0%B7%D0%B0%D0%BD%D0%BD%D1%8B%D1%85%20%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85." class="btn-legal primary">🗑️ Запросить удаление аккаунта</a>
+            <a href="mailto:support@shilot.dev?subject=%D0%97%D0%B0%D0%BF%D1%80%D0%BE%D1%81%20%D1%8D%D0%BA%D1%81%D0%BF%D0%BE%D1%80%D1%82%D0%B0%20%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85&body=%D0%AF%2C%20%5B%D0%92%D0%B0%D1%88%D0%B5%20%D0%B8%D0%BC%D1%8F%5D%2C%20%D0%B7%D0%B0%D0%BF%D1%80%D0%B0%D1%88%D0%B8%D0%B2%D0%B0%D1%8E%20%D0%BF%D0%BE%D0%BB%D0%BD%D1%8B%D0%B9%20%D1%8D%D0%BA%D1%81%D0%BF%D0%BE%D1%80%D1%82%20%D0%BC%D0%BE%D0%B8%D1%85%20%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D1%85%20%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85." class="btn-legal">📥 Запросить экспорт данных</a>
+          </div>
+        </div>
+
+        <div class="legal-card">
+          <h2><span class="legal-num">🕒</span> Хранение и защита</h2>
+          <p>Все персональные данные хранятся на серверах Supabase (AWS Frankfurt, Германия) и защищены следующими мерами:</p>
+          <ul>
+            <li><b>Шифрование.</b> Все данные передаются по протоколу HTTPS/TLS 1.3. Пароли хешируются алгоритмом bcrypt встроенными средствами Supabase Auth.</li>
+            <li><b>Минимальный доступ.</b> RLS-политики Supabase гарантируют, что пользователь видит только свои данные. Даже администратор не имеет прямого доступа к содержимому приватных сообщений.</li>
+            <li><b>Резервное копирование.</b> База данных ежедневно резервируется. Срок хранения резервных копий — 30 дней, после чего они автоматически удаляются.</li>
+            <li><b>Срок хранения.</b> Мы храним ваши данные до момента удаления аккаунта. После запроса на удаление все данные безвозвратно удаляются в течение 7 рабочих дней.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="legal-footer-note">
+        По вопросам обработки персональных данных: <a href="mailto:support@shilot.dev">support@shilot.dev</a>
+      </div>
+    </div>
+  `
+}
   var sFriends = document.getElementById('slider-friends');
   var sVolume = document.getElementById('slider-volume');
   var pToggle = document.getElementById('premium-toggle');
@@ -2174,11 +2667,185 @@ function initAccordionEvents() {
         document.querySelectorAll('.accordion-item').forEach(function(el) {
           el.classList.remove('active');
         });
-        if (!isActive) item.classList.add('active');
+        if (!isActive)       item.classList.add('active');
       });
     }
   });
 }
+
+export function viewHowItWorksPage() {
+  return '<div id="hiw-app">' +
+    '<style>' +
+    '#hiw-app{--hiw-bg:radial-gradient(ellipse at 50% 0%,rgba(0,230,118,.12) 0%,transparent 70%);--hiw-card-bg:rgba(15,15,20,.75);--hiw-border:rgba(255,255,255,.06);--hiw-neon:hsla(148,100%,45%,1);--hiw-neon-soft:rgba(0,230,118,.12);min-height:100vh;padding-bottom:60px}' +
+    '.hiw-container{max-width:1100px;margin:0 auto;padding:0 16px}' +
+    '.hiw-hero{text-align:center;padding:64px 16px 40px;position:relative;background:var(--hiw-bg)}' +
+    '.hiw-badge{display:inline-flex;align-items:center;gap:6px;background:var(--hiw-neon-soft);color:var(--hiw-neon);border:1px solid rgba(0,230,118,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.hiw-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 14px;background:linear-gradient(135deg,#fff 0%,var(--hiw-neon) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.hiw-hero p{font-size:16px;line-height:1.6;color:var(--t-muted,#888);max-width:580px;margin:0 auto 32px}' +
+    '.hiw-toggle-group{display:inline-flex;background:rgba(18,18,22,.6);backdrop-filter:blur(12px);border-radius:60px;padding:3px;border:1px solid var(--hiw-border);margin-bottom:48px}' +
+    '.hiw-toggle-btn{padding:10px 28px;border-radius:60px;font-size:14px;font-weight:600;border:none;background:transparent;color:var(--t-muted,#888);cursor:pointer;transition:all .3s ease;outline:none}' +
+    '.hiw-toggle-btn.active{background:var(--hiw-neon);color:#0a0a0f;box-shadow:0 0 20px rgba(0,230,118,.25)}' +
+    '.hiw-toggle-btn:hover:not(.active){color:var(--t-text,#e0e0e0)}' +
+    '.hiw-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:48px}' +
+    '.hiw-step{background:var(--hiw-card-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--hiw-border);border-radius:20px;padding:28px 22px;text-align:center;transition:all .4s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}' +
+    '.hiw-step:hover{transform:translateY(-6px);border-color:rgba(0,230,118,.4);box-shadow:inset 0 1px 0 0 rgba(255,255,255,.2),0 20px 40px rgba(0,230,118,.2)}' +
+    '.hiw-step::before{content:"";position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at center,rgba(0,230,118,.03),transparent 70%);opacity:0;transition:opacity .6s ease;pointer-events:none}' +
+    '.hiw-step:hover::before{opacity:1}' +
+    '.hiw-step-num{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--hiw-neon-soft);color:var(--hiw-neon);font-size:18px;font-weight:800;margin-bottom:16px;transition:all .3s ease;position:relative}' +
+    '.hiw-step:hover .hiw-step-num{background:rgba(0,230,118,.18);box-shadow:0 0 24px rgba(0,230,118,.15)}' +
+    '.hiw-step-num::after{content:"";position:absolute;inset:-3px;border-radius:16px;border:1px solid rgba(0,230,118,.12);opacity:0;transition:opacity .3s ease}' +
+    '.hiw-step:hover .hiw-step-num::after{opacity:1}' +
+    '.hiw-step-icon{font-size:32px;margin-bottom:12px;display:block}' +
+    '.hiw-step h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0);line-height:1.3}' +
+    '.hiw-step p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0}' +
+    '.hiw-compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}' +
+    '.hiw-compare-card{background:var(--hiw-card-bg);backdrop-filter:blur(20px);border:1px solid var(--hiw-border);border-radius:20px;padding:28px 24px;transition:all .4s ease}' +
+    '.hiw-compare-card:hover{border-color:rgba(0,230,118,.3);box-shadow:0 12px 32px rgba(0,230,118,.08);transform:translateY(-3px)}' +
+    '.hiw-compare-card.hiw-customer{background:linear-gradient(135deg,rgba(0,230,118,.06),rgba(18,18,22,.8))}' +
+    '.hiw-compare-card h3{font-size:17px;font-weight:700;margin:0 0 6px;color:var(--t-text,#e0e0e0)}' +
+    '.hiw-compare-card .hiw-role-badge{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:3px 10px;border-radius:6px;margin-bottom:10px}' +
+    '.hiw-customer .hiw-role-badge{background:rgba(0,230,118,.12);color:var(--hiw-neon)}' +
+    '.hiw-freelancer .hiw-role-badge{background:rgba(99,102,241,.12);color:#818cf8}' +
+    '.hiw-compare-card.hiw-freelancer{background:linear-gradient(135deg,rgba(99,102,241,.06),rgba(18,18,22,.8))}' +
+    '.hiw-compare-card ul{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:8px}' +
+    '.hiw-compare-card ul li{padding:10px 14px;background:rgba(255,255,255,.03);border-radius:10px;font-size:13px;line-height:1.5;color:var(--t-muted,#888);display:flex;align-items:center;gap:8px}' +
+    '.hiw-compare-card ul li::before{content:"✨";font-size:14px}' +
+    '.hiw-compare-card ul li b{color:var(--t-text,#e0e0e0)}' +
+    '.hiw-cta{text-align:center;padding:48px 16px}' +
+    '.hiw-cta h2{font-size:28px;font-weight:800;margin:0 0 10px;background:linear-gradient(135deg,#fff 0%,var(--hiw-neon) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.hiw-cta p{color:var(--t-muted,#888);margin:0 0 24px;font-size:15px}' +
+    '.hiw-cta .hiw-cta-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border-radius:60px;font-size:15px;font-weight:700;border:none;background:var(--hiw-neon);color:#0a0a0f;cursor:pointer;transition:all .3s ease;text-decoration:none;box-shadow:0 4px 24px rgba(0,230,118,.3)}' +
+    '.hiw-cta .hiw-cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,230,118,.4)}' +
+    '@media(max-width:900px){.hiw-steps{grid-template-columns:repeat(2,1fr)}.hiw-compare{grid-template-columns:1fr}}' +
+    '@media(max-width:500px){.hiw-steps{grid-template-columns:1fr}.hiw-hero{padding:40px 16px 24px}.hiw-step{padding:20px 16px}.hiw-compare-card{padding:20px 16px}}' +
+    '</style>' +
+    '<div class="hiw-hero"><div class="hiw-badge">🚀 ПОШАГОВОЕ РУКОВОДСТВО</div><h1>Простой путь от идеи до готового результата ⚡</h1><p>ShiLOT — фриланс-маркетплейс с нулевой комиссией. Выберите свою роль ниже и узнайте, как начать зарабатывать или находить исполнителей.</p><div class="hiw-toggle-group"><button class="hiw-toggle-btn active" data-hiw-role="customer" onclick="document.getElementById('+"'hiw-app'"+').setAttribute('+"'data-hiw-role'"+','+"'customer'"+');this.parentElement.querySelectorAll('+"'.hiw-toggle-btn'"+').forEach(function(b){b.classList.remove('+"'active'"+')});this.classList.add('+"'active'"+');document.getElementById('+"'hiw-steps-grid'"+').innerHTML=window.__HIW_CUSTOMER">👤 Я Заказчик</button><button class="hiw-toggle-btn" data-hiw-role="freelancer" onclick="document.getElementById('+"'hiw-app'"+').setAttribute('+"'data-hiw-role'"+','+"'freelancer'"+');this.parentElement.querySelectorAll('+"'.hiw-toggle-btn'"+').forEach(function(b){b.classList.remove('+"'active'"+')});this.classList.add('+"'active'"+');document.getElementById('+"'hiw-steps-grid'"+').innerHTML=window.__HIW_FREELANCER">💼 Я Фрилансер</button></div></div>' +
+    '<div class="hiw-container"><div id="hiw-steps-grid" class="hiw-steps"></div>' +
+    '<div class="hiw-compare"><div class="hiw-compare-card hiw-customer"><div class="hiw-role-badge">👤 ЗАКАЗЧИК</div><h3>Для тех, кто ищет исполнителей</h3><ul><li><b>Разместите заказ</b> — бесплатно, за 30 секунд</li><li><b>Выберите исполнителя</b> по портфолио в Таверне</li><li><b>Работайте в чате</b> с Realtime-безопасностью</li><li><b>Оплата после приёмки</b> — Safe Deal с эскроу</li></ul></div><div class="hiw-compare-card hiw-freelancer"><div class="hiw-role-badge">💼 ФРИЛАНСЕР</div><h3>Для тех, кто хочет зарабатывать</h3><ul><li><b>Создайте профиль</b> и витрину услуг</li><li><b>Откликайтесь бесплатно</b> в ленте Таверны</li><li><b>Выполняйте заказ</b> в удобном рабочем пространстве</li><li><b>Получайте 100% оплаты</b> без комиссий платформы</li></ul></div></div>' +
+    '<div class="hiw-cta"><h2>Готовы начать? 🚀</h2><p>Присоединяйтесь к сообществу ShiLOT прямо сейчас</p><a href="/register" data-link class="hiw-cta-btn">Начать бесплатно →</a></div></div></div>'
+}
+
+window.__HIW_CUSTOMER = [
+  '<div class="hiw-step"><span class="hiw-step-icon">📝</span><div class="hiw-step-num">1</div><h3>Публикация заказа за 30 секунд</h3><p>Разместите задание бесплатно — подробное описание, бюджет, сроки. Мгновенная модерация и попадание в ленту Таверны.</p></div>',
+  '<div class="hiw-step"><span class="hiw-step-icon">👥</span><div class="hiw-step-num">2</div><h3>Выбор исполнителя по портфолио</h3><p>Просматривайте отклики, изучайте портфолио и рейтинг фрилансеров. Свяжитесь с подходящим кандидатом через чат.</p></div>',
+  '<div class="hiw-step"><span class="hiw-step-icon">🤝</span><div class="hiw-step-num">3</div><h3>Безопасная работа через чат</h3><p>Realtime-чат, обмен файлами, голосовые сообщения. Встроенный Safe Deal резервирует средства на время работы.</p></div>',
+  '<div class="hiw-step"><span class="hiw-step-icon">✅</span><div class="hiw-step-num">4</div><h3>Приём работы без комиссий</h3><p>Проверьте результат, подтвердите выполнение. Исполнитель получает 100% оплаты — ShiLOT не берёт комиссию на этапе бета-теста.</p></div>'
+].join('')
+
+window.__HIW_FREELANCER = [
+  '<div class="hiw-step"><span class="hiw-step-icon">🎨</span><div class="hiw-step-num">1</div><h3>Создание профиля и витрины услуг</h3><p>Заполните портфолио, укажите навыки, создайте витрину услуг с примерами работ. Получайте заявки от заказчиков напрямую.</p></div>',
+  '<div class="hiw-step"><span class="hiw-step-icon">🎯</span><div class="hiw-step-num">2</div><h3>Бесплатные отклики в Таверне</h3><p>Просматривайте задания в ленте Таверны и откликайтесь бесплатно. Никаких планов и коннектов — только ваш талант.</p></div>',
+  '<div class="hiw-step"><span class="hiw-step-num">3</span><h3>Выполнение заказа</h3><p>Работайте в структурированном рабочем пространстве с чек-листами, файлами и чатом. Заказчик видит прогресс в реальном времени.</p></div>',
+  '<div class="hiw-step"><span class="hiw-step-num">4</span><h3>Получение 100% оплаты на счёт</h3><p>После подтверждения заказчиком средства мгновенно поступают на баланс. Вывод без задержек на любую карту РФ.</p></div>'
+].join('')
+
+document.addEventListener('DOMContentLoaded', function() {
+  var el = document.getElementById('hiw-steps-grid')
+  if (el && !el.innerHTML) el.innerHTML = window.__HIW_CUSTOMER
+})
+
+export function viewFaqPage() {
+  return '<div id="faq-app">' +
+    '<style>' +
+    '#faq-app{min-height:100vh;padding-bottom:60px}' +
+    '.faq-hero{text-align:center;padding:64px 16px 40px;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(99,102,241,.10) 0%,transparent 70%)}' +
+    '.faq-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(99,102,241,.12);color:#818cf8;border:1px solid rgba(99,102,241,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.faq-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 14px;background:linear-gradient(135deg,#fff 0%,#818cf8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.faq-hero p{font-size:16px;line-height:1.6;color:var(--t-muted,#888);max-width:560px;margin:0 auto}' +
+    '.faq-container{max-width:820px;margin:0 auto;padding:0 16px}' +
+    '.faq-search-wrap{position:relative;margin-bottom:24px}' +
+    '.faq-search-wrap .faq-search-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:18px;opacity:.5;pointer-events:none}' +
+    '.faq-search{width:100%;padding:16px 18px 16px 50px;border-radius:60px;border:1px solid rgba(255,255,255,.06);background:rgba(15,15,20,.6);backdrop-filter:blur(12px);color:var(--t-text,#e0e0e0);font-size:14px;outline:none;transition:all .3s ease;box-sizing:border-box}' +
+    '.faq-search::placeholder{color:var(--t-muted,#555)}' +
+    '.faq-search:focus{border-color:rgba(129,140,248,.3);box-shadow:0 0 0 3px rgba(129,140,248,.08)}' +
+    '.faq-chip-group{display:flex;gap:8px;margin-bottom:32px;flex-wrap:wrap}' +
+    '.faq-chip{padding:8px 18px;border-radius:60px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.06);background:rgba(15,15,20,.4);color:var(--t-muted,#888);cursor:pointer;transition:all .25s ease;outline:none;white-space:nowrap}' +
+    '.faq-chip:hover{border-color:rgba(129,140,248,.2);color:var(--t-text,#e0e0e0)}' +
+    '.faq-chip.active{background:rgba(129,140,248,.12);border-color:rgba(129,140,248,.25);color:#818cf8}' +
+    '.faq-list{display:flex;flex-direction:column;gap:12px}' +
+    '.faq-accordion{background:rgba(15,15,20,.65);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.06);border-radius:16px;overflow:hidden;transition:all .3s ease}' +
+    '.faq-accordion:hover{border-color:rgba(129,140,248,.15);box-shadow:0 4px 16px rgba(0,0,0,.12)}' +
+    '.faq-accordion.open{border-color:rgba(129,140,248,.2)}' +
+    '.faq-accordion .faq-q{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:none;border:none;color:var(--t-text,#e0e0e0);font-size:14px;font-weight:600;cursor:pointer;text-align:left;transition:all .3s ease;outline:none;line-height:1.4}' +
+    '.faq-accordion:hover .faq-q{color:#fff}' +
+    '.faq-accordion .faq-arrow{flex-shrink:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.04);font-size:14px;transition:all .3s ease;color:var(--t-muted,#666)}' +
+    '.faq-accordion.open .faq-arrow{transform:rotate(180deg);background:rgba(129,140,248,.12);color:#818cf8}' +
+    '.faq-accordion .faq-body{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.22,1,.36,1),opacity .3s ease,padding .3s ease;opacity:0;padding:0 22px}' +
+    '.faq-accordion.open .faq-body{max-height:400px;opacity:1;padding:0 22px 20px}' +
+    '.faq-accordion .faq-body-inner{font-size:13px;line-height:1.7;color:var(--t-muted,#888)}' +
+    '.faq-accordion .faq-body-inner a{color:var(--hiw-neon,#1DBF73);text-decoration:none}' +
+    '.faq-accordion .faq-body-inner a:hover{text-decoration:underline}' +
+    '.faq-accordion .faq-tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:2px 8px;border-radius:4px;margin-left:12px;opacity:.7}' +
+    '.faq-tag-safety{background:rgba(0,230,118,.1);color:#00E676}' +
+    '.faq-tag-payment{background:rgba(251,191,36,.1);color:#fbbf24}' +
+    '.faq-tag-orders{background:rgba(99,102,241,.1);color:#818cf8}' +
+    '.faq-tag-account{background:rgba(236,72,153,.1);color:#ec4899}' +
+    '.faq-empty{text-align:center;padding:48px 16px;color:var(--t-muted,#666);font-size:15px}' +
+    '.faq-empty .faq-empty-icon{font-size:48px;margin-bottom:12px;display:block}' +
+    '@media(max-width:500px){.faq-hero{padding:40px 16px 24px}.faq-accordion .faq-q{padding:14px 16px;font-size:13px}.faq-chip{padding:6px 14px;font-size:12px}.faq-search{padding:14px 14px 14px 44px;font-size:13px}}' +
+    '</style>' +
+    '<div class="faq-hero"><div class="faq-badge">❓ HEY, LOOK HERE!</div><h1>Вопросы и ответы</h1><p>Всё, что вы хотели знать о фриланс-маркетплейсе ShiLOT. Найдите ответ с помощью поиска или выберите категорию.</p></div>' +
+    '<div class="faq-container"><div class="faq-search-wrap"><span class="faq-search-icon">🔍</span><input class="faq-search" id="faqSearch" type="text" placeholder="Ищите ответ (например, комиссия, профиль, чат)..." oninput="window.__FAQ_FILTER&&window.__FAQ_FILTER()"></div>' +
+    '<div class="faq-chip-group" id="faqChips"><button class="faq-chip active" data-faq-cat="all" onclick="window.__FAQ_SETCAT(this)">🔥 Все вопросы</button><button class="faq-chip" data-faq-cat="safety" onclick="window.__FAQ_SETCAT(this)">🛡️ Безопасность</button><button class="faq-chip" data-faq-cat="payment" onclick="window.__FAQ_SETCAT(this)">💳 Оплата</button><button class="faq-chip" data-faq-cat="orders" onclick="window.__FAQ_SETCAT(this)">📦 Заказы</button><button class="faq-chip" data-faq-cat="account" onclick="window.__FAQ_SETCAT(this)">👤 Аккаунт</button></div>' +
+    '<div class="faq-list" id="faqList"></div></div></div>'
+}
+
+window.__FAQ_DATA = [
+  {q:"Почему на ShiLOT 0% комиссии?",a:"Мы находимся в режиме <b>Открытого Бета-теста</b> и развиваем экосистему. В этот период платформа не взимает комиссию с заказов — исполнитель получает 100% оплаты. Это наша инвестиция в сообщество: мы хотим, чтобы как можно больше фрилансеров и заказчиков попробовали ShiLOT и помогли нам сделать его лучше. После выхода из беты комиссия составит 5–10% (точные условия будут объявлены заранее за 14 дней).",cat:"payment"},
+  {q:"Как безопасно оплатить заказ?",a:"ShiLOT использует механизм <b>Safe Deal</b>: вы пополняете баланс, средства резервируются на платформе (эскроу) и перечисляются исполнителю только после вашего подтверждения, что работа выполнена. Никаких предоплат напрямую фрилансеру — ваши деньги защищены. В случае спора администрация рассматривает доказательства и выносит решение.",cat:"safety"},
+  {q:"Как связаться с исполнителем или заказчиком?",a:"На платформе есть встроенный <b>Realtime-чат</b>, доступный из карточки заказа или профиля пользователя. Чат поддерживает текстовые сообщения, обмен файлами, изображениями и голосовыми сообщениями. Вся переписка хранится на сервере и может быть использована как доказательство при разрешении споров. Настоятельно рекомендуем <b>не переходить</b> в сторонние мессенджеры — это лишает вас защиты платформы.",cat:"orders"},
+  {q:"Что делать, если возник спор по заказу?",a:"Если вы не можете прийти к соглашению с исполнителем/заказчиком, откройте <b>диспут</b> в карточке заказа. Администрация ShiLOT изучит переписку, приложенные файлы и историю действий, после чего вынесет решение о распределении зарезервированных средств. Обычно ответ занимает до 24 часов. Для срочных вопросов пишите на <a href='+"'mailto:support@shilot.dev'"+'>support@shilot.dev</a>.",cat:"orders"},
+  {q:"Как пополнить баланс и вывести деньги?",a:"На данный момент <b>пополнение и вывод средств находятся в разработке</b>. В бета-версии все заказы обрабатываются через резервирование внутреннего баланса. Когда станут доступны интеграции с платёжными системами (СБП, карты РФ), мы объявим об этом отдельно. Следите за обновлениями!",cat:"payment"},
+  {q:"Как стать Амбассадором или Модератором?",a:"ShiLOT активно ищет активных участников сообщества! Перейдите на страницу <a href='+"'/careers'"+' data-link>Карьера</a> и заполните анкету. Мы рассматриваем кандидатов с опытом в модерации, SMM, разработке или активной помощью новичкам. Амбассадоры получают ранний доступ к новым функциям, бонусы и расширенные привилегии.",cat:"account"},
+  {q:"Как удалить аккаунт?",a:"Вы можете в любой момент запросить удаление аккаунта, написав на <a href='+"'mailto:support@shilot.dev?subject=Запрос%20удаления%20аккаунта'"+'>support@shilot.dev</a>. Все ваши данные будут безвозвратно удалены в течение 7 рабочих дней. Обратите внимание: после удаления восстановить аккаунт невозможно. Если вы просто хотите отдохнуть, можно деактивировать профиль в настройках.",cat:"account"},
+  {q:"Как работает модерация контента?",a:"Все задания, услуги, отклики и сообщения проходят автоматическую модерацию. Нарушения правил (спам, нецензурная лексика, нелегальный контент) блокируются алгоритмами. При повторных нарушениях аккаунт может быть заблокирован без возможности восстановления. Вы всегда можете обжаловать блокировку в поддержке.",cat:"safety"}
+]
+
+window.__FAQ_FILTER = function() {
+  var input = document.getElementById('faqSearch')
+  var query = input ? input.value.trim().toLowerCase() : ''
+  var cat = (document.querySelector('.faq-chip.active') || {}).getAttribute && document.querySelector('.faq-chip.active').getAttribute('data-faq-cat') || 'all'
+  var list = document.getElementById('faqList')
+  if (!list) return
+  var items = window.__FAQ_DATA.filter(function(item) {
+    if (cat !== 'all' && item.cat !== cat) return false
+    if (query && item.q.toLowerCase().indexOf(query) === -1 && item.a.toLowerCase().indexOf(query) === -1) return false
+    return true
+  })
+  if (!items.length) {
+    list.innerHTML = '<div class="faq-empty"><span class="faq-empty-icon">🔍</span>Ничего не найдено. Попробуйте изменить запрос или категорию.</div>'
+    return
+  }
+  list.innerHTML = items.map(function(item, i) {
+    var tagClass = 'faq-tag-' + item.cat
+    var tagLabel = {safety:'Безопасность',payment:'Оплата',orders:'Заказы',account:'Аккаунт'}[item.cat] || item.cat
+    return '<div class="faq-accordion" data-faq-idx="' + i + '">' +
+      '<button class="faq-q" onclick="window.__FAQ_TOGGLE(this)">' +
+      '<span>' + item.q + '<span class="faq-tag ' + tagClass + '">' + tagLabel + '</span></span>' +
+      '<span class="faq-arrow">▼</span></button>' +
+      '<div class="faq-body"><div class="faq-body-inner">' + item.a + '</div></div></div>'
+  }).join('')
+}
+
+window.__FAQ_SETCAT = function(btn) {
+  document.querySelectorAll('.faq-chip').forEach(function(b) { b.classList.remove('active') })
+  btn.classList.add('active')
+  window.__FAQ_FILTER()
+}
+
+window.__FAQ_TOGGLE = function(btn) {
+  var accordion = btn.closest('.faq-accordion')
+  if (!accordion) return
+  var isOpen = accordion.classList.contains('open')
+  document.querySelectorAll('.faq-accordion.open').forEach(function(el) { el.classList.remove('open') })
+  if (!isOpen) accordion.classList.add('open')
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (document.getElementById('faqList') && !document.getElementById('faqList').innerHTML) {
+    window.__FAQ_FILTER()
+  }
+})
 
 export function viewMyTasks(){
   const me = App.me();
