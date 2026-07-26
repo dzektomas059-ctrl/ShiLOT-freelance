@@ -3306,3 +3306,33 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 [data-theme="light"] .coming-soon-badge{background:rgba(245,158,11,.1);color:#b45309;border-color:rgba(245,158,11,.3)}
 [data-theme="light"] .foot-disclaimer{color:#6b7280;border-top-color:rgba(0,0,0,.06)}
 
+/* ============= CAREERS / AMBASSADOR HUB ============= */
+.careers-page .careers-hero{text-align:center;padding:60px 20px 40px;position:relative;overflow:hidden}
+.careers-page .careers-hero h1{background:linear-gradient(135deg,#fff 0%,#00E676 50%,#00B0FF 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-size:2.8rem;font-weight:900;margin:0 0 16px;line-height:1.2}
+.careers-page .careers-hero p{font-size:1.05rem;color:var(--t-muted,#9ca3af);max-width:640px;margin:0 auto;line-height:1.6}
+.careers-section-title{text-align:center;font-size:1.45rem;font-weight:800;margin:0 0 24px;color:var(--t-text,#fff)}
+.careers-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-bottom:40px}
+.career-card{background:rgba(18,18,22,.5)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.08)!important;border-radius:20px!important;padding:28px!important;position:relative;overflow:hidden;transition:all .4s cubic-bezier(.175,.885,.32,1.275)}
+.career-card::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(0,230,118,.07) 0%,transparent 60%);opacity:0;transition:opacity .4s ease;pointer-events:none}
+.career-card:hover::before{opacity:1}
+.career-card:hover{transform:translateY(-8px) scale(1.02);border-color:rgba(0,230,118,.5)!important;box-shadow:0 15px 35px rgba(0,230,118,.15),0 0 15px rgba(0,176,255,.1)}
+.career-badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:800;letter-spacing:1px;background:rgba(0,230,118,.1);color:#00E676;border:1px solid rgba(0,230,118,.3);margin-bottom:12px}
+.career-card h3{margin:0 0 10px;font-size:1.15rem;font-weight:700;color:var(--t-text,#fff)}
+.career-card p{margin:0 0 18px;font-size:.88rem;line-height:1.65;color:var(--t-muted,#9ca3af)}
+.career-card .btn-career{display:inline-flex;align-items:center;gap:6px;padding:10px 22px;border-radius:12px;font-size:.85rem;font-weight:700;background:linear-gradient(135deg,#00E676,#00B0FF);color:#000;border:none;cursor:pointer;transition:all .25s ease;text-decoration:none}
+.career-card .btn-career:hover{box-shadow:0 6px 24px rgba(0,230,118,.4);transform:scale(1.04)}
+.career-card .btn-career:active{transform:scale(.97)}
+.careers-cta{text-align:center;padding:40px 28px;background:rgba(18,18,22,.3);border:1px solid rgba(255,255,255,.06);border-radius:20px;margin-bottom:30px}
+.careers-cta h3{margin:0 0 8px;font-size:1.3rem;font-weight:700;color:var(--t-text,#fff)}
+.careers-cta p{margin:0 0 18px;font-size:.92rem;color:var(--t-muted,#9ca3af)}
+.careers-cta .btn-career-big{display:inline-flex;align-items:center;gap:8px;padding:14px 34px;border-radius:14px;font-size:1rem;font-weight:800;background:linear-gradient(135deg,#00E676,#00B0FF);color:#000;border:none;cursor:pointer;transition:all .25s ease;text-decoration:none}
+.careers-cta .btn-career-big:hover{box-shadow:0 8px 30px rgba(0,230,118,.45);transform:scale(1.03)}
+[data-theme="light"] .career-card{background:rgba(255,255,255,.7)!important;border-color:rgba(0,0,0,.08)!important}
+[data-theme="light"] .career-card h3{color:#1f2937}
+[data-theme="light"] .careers-page .careers-hero h1{background:linear-gradient(135deg,#111827 0%,#00E676 50%,#00B0FF 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+[data-theme="light"] .careers-section-title{color:#1f2937}
+[data-theme="light"] .careers-cta{background:rgba(255,255,255,.5);border-color:rgba(0,0,0,.06)}
+[data-theme="light"] .careers-cta h3{color:#1f2937}
+@media(max-width:800px){.careers-page .careers-hero h1{font-size:2rem}.careers-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.careers-page .careers-hero h1{font-size:1.6rem}.careers-page .careers-hero{padding:40px 16px 30px}.career-card{padding:22px!important}.careers-cta{padding:30px 18px}}
+

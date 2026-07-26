@@ -587,32 +587,37 @@ export const App = {
     }
   },
   async ensureProfile(){
-    const uid = this.state.session
-    if (!uid) return null
-    const existing = this.state.users.find(u => u && u?.id === uid)
-    const { data, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle()
-    if (!error && data) {
-      const p = fromProfile(data)
-      if (existing) Object.assign(existing, p)
-      else this.state.users.push(p)
-      return p
+    try {
+      const uid = this.state.session
+      if (!uid) return null
+      const existing = this.state.users.find(u => u && u?.id === uid)
+      const { data, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle()
+      if (!error && data) {
+        const p = fromProfile(data)
+        if (existing) Object.assign(existing, p)
+        else this.state.users.push(p)
+        return p
+      }
+      if (existing) return existing
+      const authResp = await sb.auth.getUser()
+      const user = authResp.data?.user
+      if (!user) return null
+      const meta = user.user_metadata || {}
+      const email = user.email || ''
+      const name = meta.name || meta.full_name || email.split('@')[0] || 'User'
+      const { data: d2, error: e2 } = await sb.from('profiles').upsert({
+        id: uid, email, name, role: 'client'
+      }).select().single()
+      if (!e2 && d2) {
+        const p = fromProfile(d2)
+        this.state.users.push(p)
+        return p
+      }
+      return null
+    } catch(e) {
+      console.warn('ensureProfile error:', e)
+      return null
     }
-    if (existing) return existing
-    const authResp = await sb.auth.getUser()
-    const user = authResp.data?.user
-    if (!user) return null
-    const meta = user.user_metadata || {}
-    const email = user.email || ''
-    const name = meta.name || meta.full_name || email.split('@')[0] || 'User'
-    const { data: d2, error: e2 } = await sb.from('profiles').upsert({
-      id: uid, email, name, role: 'client'
-    }).select().single()
-    if (!e2 && d2) {
-      const p = fromProfile(d2)
-      this.state.users.push(p)
-      return p
-    }
-    return null
   },
   async fetchAll(){
     this._gen++
