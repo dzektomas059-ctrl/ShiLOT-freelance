@@ -1002,6 +1002,7 @@ export const App = {
     const me = this.me(); const t = this.task(taskId)
     if (!me || !t) return null
     if (t.clientId === me.id) return { err: 'Вы не можете откликнуться на своё задание' }
+    if (!rateLimit('respond:'+me.id, 3, 10000)) return { err: 'Слишком много откликов. Подождите 10 секунд.' }
     if (this.state.responses.some(r => r.taskId === taskId && r.freelancerId === me.id)) {
       return { dup:true }
     }
@@ -1049,6 +1050,7 @@ export const App = {
     if (!s) return { err: 'Услуга не найдена' }
     if (s.freelancerId === me.id) return { self:true }
     if (!s.price || s.price < 1) return { err: 'Некорректная цена услуги' }
+    if (!rateLimit('order:'+me.id, 3, 10000)) return { err: 'Слишком много заказов. Подождите 10 секунд.' }
     const existing = this.state.orders.find(o => o.serviceId === serviceId && o.clientId === me.id && (o.status === 'created' || o.status === 'paid_escrow' || o.status === 'in_progress'))
     if (existing) return { dup:true }
     const { data: ord, error } = await sb.from('orders').insert([{
@@ -1400,6 +1402,7 @@ export const App = {
   async addReview({ orderId, rating, text, targetRole }){
     const me = this.me(); const o = this.order(orderId)
     if (!o || !me) return { err: 'Не авторизован' }
+    if (!rateLimit('review:'+me.id, 5, 30000)) return { err: 'Слишком много отзывов. Подождите 30 секунд.' }
     targetRole = targetRole || 'freelancer'
     if (!['freelancer','client'].includes(targetRole)) return { err: 'Недопустимая роль отзыва' }
     if (targetRole === 'freelancer' && o.clientId !== me.id) return { err: 'Только заказчик может оценить фрилансера' }
@@ -1599,6 +1602,7 @@ export const App = {
   async uploadCover(file){ return this.uploadFile('covers', 'cover_url', file) },
   async addPortfolio({ title, description, image_url, image_urls, project_url }){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    if (!rateLimit('portfolio:'+me.id, 3, 30000)) throw new Error('Слишком много работ в портфолио. Подождите 30 секунд.')
     const imgs = Array.isArray(image_urls) ? image_urls.filter(Boolean)
       : (image_url ? [image_url] : [])
     const cover = imgs[0] || image_url || ''
@@ -1812,6 +1816,7 @@ export const App = {
   },
   async fileComplaint(targetType, targetId, reason){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    if (!rateLimit('complaint:'+me.id, 3, 60000)) throw new Error('Слишком много жалоб. Подождите 60 секунд.')
     const { data, error } = await sb.from('complaints').insert([{
       complainant_id: me.id, target_type: targetType, target_id: targetId, reason,
     }]).select().single()
@@ -2122,6 +2127,7 @@ export const App = {
   async createProposal(payload){
     const { projectId, freelancerId, title, description, price, deadline, file, onUploadProgress } = payload
     if (!projectId || !freelancerId) return { ok:false, error:'Не выбран проект или пользователь' }
+    if (!rateLimit('proposal:'+freelancerId, 3, 15000)) return { ok:false, error:'Слишком много откликов. Подождите 15 секунд.' }
     if (!title || !description) return { ok:false, error:'Заполните все поля' }
     if (this.state.proposals.find(p => p.projectId === projectId && p.freelancerId === freelancerId && (p.status === 'pending' || p.status === 'accepted'))){
       return { ok:false, error: 'Вы уже откликнулись на это задание' }
@@ -2187,6 +2193,7 @@ export const App = {
   tavernProject(id){ return (this._tavernProjects||[]).find(p => p.id === id) },
   async createTavernProject(data){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    if (!rateLimit('tavern:'+me.id, 3, 30000)) throw new Error('Слишком много проектов. Подождите 30 секунд.')
     const { data: project, error } = await sb.from('tavern_projects').insert([{
       title: data.title.trim(), description: data.description.trim(),
       budget: Number(data.budget)||0, category: data.category,
@@ -2220,6 +2227,7 @@ export const App = {
   async respondTavern(projectId, coverLetter, price){
     const me = this.me(); if (!me) return { error:'Авторизуйтесь' }
     if (me.role !== 'freelancer') return { error:'Только фрилансеры могут откликаться' }
+    if (!rateLimit('respondTavern:'+me.id, 5, 15000)) return { error:'Слишком много откликов. Подождите 15 секунд.' }
     const project = this.tavernProject(projectId)
     if (!project || project.clientId === me.id) return { error:'Нельзя откликнуться на свой проект' }
     if (project.status !== 'open') return { error:'Проект закрыт' }

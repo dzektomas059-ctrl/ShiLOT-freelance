@@ -269,13 +269,13 @@ function render(){
       case 'offer':    html = viewOffer(param); break
       case 'recovery': html = '<div class="container"><div class="card" style="text-align:center;padding:40px">Обработка ссылки восстановления…</div></div>'; break
       case 'register': html = viewHome(); break
-      case 'admin':    html = App.me() ? viewAdmin() : loginPrompt(); break
-      case 'admin-jobs': html = App.me() ? viewAdminJobs() : loginPrompt(); break
-      case 'admin-services': html = App.me() ? viewAdminServices() : loginPrompt(); break
-      case 'admin-users': html = App.me() ? viewAdminUsers() : loginPrompt(); break
-      case 'admin-complaints': html = App.me() ? viewAdminComplaints() : loginPrompt(); break
-      case 'admin-disputes': html = App.me() ? viewAdminDisputes() : loginPrompt(); break
-      case 'admin-withdrawals': html = App.me() ? viewAdminWithdrawals() : loginPrompt(); break
+      case 'admin':    html = (App.me() && App.isAdmin()) ? viewAdmin() : view404(); break
+      case 'admin-jobs': html = (App.me() && App.isAdmin()) ? viewAdminJobs() : view404(); break
+      case 'admin-services': html = (App.me() && App.isAdmin()) ? viewAdminServices() : view404(); break
+      case 'admin-users': html = (App.me() && App.isAdmin()) ? viewAdminUsers() : view404(); break
+      case 'admin-complaints': html = (App.me() && App.isAdmin()) ? viewAdminComplaints() : view404(); break
+      case 'admin-disputes': html = (App.me() && App.isAdmin()) ? viewAdminDisputes() : view404(); break
+      case 'admin-withdrawals': html = (App.me() && App.isAdmin()) ? viewAdminWithdrawals() : view404(); break
       case 'referral': viewInfoPage(route); return
       case 'about': html = viewAboutPage(); break
       case 'careers': html = viewCareersPage(); break
