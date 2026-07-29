@@ -116,23 +116,10 @@ img{max-width:100%;display:block}
   --shadow-md:0 4px 16px rgba(16,24,40,.08);
 }
 .topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
-.topbar-inner{width:100%;max-width:1200px;margin:0 auto;height:60px;display:flex;align-items:center;gap:20px;padding:0 16px}
 .logo{display:flex;align-items:center;gap:8px;color:#1f2937;font-weight:800;font-size:22px;letter-spacing:.3px}
 .logo:hover{text-decoration:none}
 .logo .mark{width:30px;height:30px;border-radius:8px;background:var(--green);display:inline-flex;align-items:center;justify-content:center;color:#fff}
 .logo .name b{color:var(--green)}
-.search{position:relative !important;display:flex !important;align-items:center !important;width:280px !important;min-width:180px !important;height:38px !important;flex-shrink:1 !important}
-.search input#globalSearch{width:100% !important;height:100% !important;box-sizing:border-box !important;padding:0 44px 0 14px !important;border:1px solid transparent !important;border-radius:6px !important;font-size:14px !important;outline:none !important;transition:border-color .2s,background-color .2s !important}
-html[data-theme="light"] .search input#globalSearch{background:var(--t-surface-2,#f5f5f5) !important;border-color:var(--line,#e0e0e0) !important;color:#1f2937 !important}
-html[data-theme="dark"] .search input#globalSearch{background:var(--t-search,#1a1a1a) !important;border-color:var(--t-line,#333) !important;color:var(--t-text,#fff) !important}
-.search input#globalSearch:focus{border-color:var(--green) !important}
-.search .btn{position:absolute !important;top:3px !important;right:3px !important;width:32px !important;height:32px !important;border:none !important;border-radius:4px !important;background:var(--green) !important;display:flex !important;align-items:center !important;justify-content:center !important;cursor:pointer !important;padding:0 !important}
-.search .btn svg{width:16px;height:16px;fill:#fff}
-.nav{display:flex;align-items:center;gap:22px}
-.nav a{color:#222;font-weight:500;padding:6px 0;border-bottom:2px solid transparent;transition:.2s}
-.nav a:hover{color:var(--green);text-decoration:none}
-.nav a.active{color:var(--green);border-bottom-color:var(--green)}
-.top-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
 .icon-btn{width:34px;height:34px;border-radius:50%;background:#f1f3f5;border:none;display:flex;align-items:center;justify-content:center;color:var(--gray);position:relative}
 .icon-btn:hover{background:#e6e9ee}
 .icon-btn svg{width:16px;height:16px;fill:currentColor}
@@ -271,8 +258,8 @@ restoreSPAPath()
   } catch(_){}
 })();
 </script>
-  <script type="module" crossorigin src="/assets/index-DxSX60KD.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-F52QMRQv.css">
+  <script type="module" crossorigin src="/assets/index-CN4uzTZx.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-D1GT3Kql.css">
 </head>
 <body>
 
@@ -301,9 +288,6 @@ restoreSPAPath()
       <a href="/freelancers" data-link data-route="freelancers">Фрилансерам</a>
       <a href="/me?tab=orders" data-link data-route="me">Личный кабинет</a>
     </nav>
-    <label for="burgerToggle" class="burger-btn" aria-label="Открыть меню">
-      <span></span><span></span><span></span>
-    </label>
     <div class="header-right">
     <div class="theme-menu">
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Сменить тему" aria-haspopup="menu" aria-expanded="false" title="Сменить тему">
@@ -328,6 +312,9 @@ restoreSPAPath()
       </div>
     </div>
     <div class="top-actions" id="topActions"><!-- rendered --></div>
+    <label for="burgerToggle" class="burger-btn" aria-label="Открыть меню">
+      <span></span><span></span><span></span>
+    </label>
     </div>
   </div>
   <div class="burger-overlay">

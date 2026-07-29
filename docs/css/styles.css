@@ -1560,8 +1560,8 @@ html[data-theme="dark"] .search input#globalSearch::placeholder{color:var(--t-mu
 [data-theme="dark"] .burger-close{background:var(--t-surface-2,#1a1a1a);color:var(--t-bar-text,#ccc)}
 [data-theme="dark"] .burger-close:hover{background:var(--t-surface-hover,#2a2a2a)}
 [data-theme="dark"] .burger-backdrop{background:rgba(0,0,0,.65)}
-/* Burger hidden on full desktop (>1100px), visible on narrow */
-@media (min-width:1101px){
+/* Burger hidden on full desktop (>1280px), visible on narrow */
+@media (min-width:1281px){
   .burger-overlay{display:none !important}
   .burger-btn{display:none !important}
   .burger-check{display:none !important}
@@ -3642,60 +3642,28 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
   .topbar-inner{height:44px}
 }
 
-/* ===================================================================
-   HEADER FIXES — after DOM inspection in DevTools
-   =================================================================== */
-
-/* Prevent horizontal page overflow */
+/* ---------- HEADER FIXES (FINAL) ---------- */
 html,body{overflow-x:hidden;width:100%}
 
-/* ---------- .header-right — force one horizontal line ---------- */
-.header-right{
-  display:flex !important;align-items:center !important;
-  flex-direction:row !important;gap:10px !important;flex-shrink:0 !important;height:100% !important;
-}
-.theme-menu{
-  display:inline-flex !important;align-items:center !important;
-  justify-content:center !important;height:36px !important;
-  width:auto !important;margin:0 !important;
-  position:relative;flex-shrink:0 !important;
-}
-#topActions,.top-actions{
-  display:flex !important;align-items:center !important;
-  gap:8px !important;width:auto !important;height:100% !important;
-}
-/* fix icon/button alignment */
-.header-right .icon-btn,
-.header-right .theme-toggle,
-.header-right button,
-.header-right .user-trigger{
-  display:inline-flex;align-items:center;justify-content:center;
-  vertical-align:middle;position:static;margin:0;
-}
-.header-right .theme-menu{display:inline-flex;align-items:center}
+.topbar-inner{width:100%;max-width:1440px!important;margin:0 auto;height:60px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:12px!important;padding:0 16px;box-sizing:border-box}
+.header-brand{display:flex!important;align-items:center!important;gap:8px!important;flex-shrink:0!important;white-space:nowrap!important}
+.beta-badge{white-space:nowrap!important}
+.search{flex:0 1 240px!important;min-width:120px!important;width:auto!important;height:38px!important;position:relative!important;display:flex!important;align-items:center!important}
+.nav{display:flex!important;align-items:center!important;gap:14px!important;white-space:nowrap!important;flex-shrink:1!important;min-width:0!important}
+.header-right{display:flex!important;align-items:center!important;flex-direction:row!important;gap:10px!important;flex-shrink:0!important;height:100%!important}
+.theme-menu{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:36px!important;width:auto!important;margin:0!important;position:relative!important;flex-shrink:0!important}
+#topActions,.top-actions{display:flex!important;align-items:center!important;gap:8px!important;width:auto!important;height:100%!important}
+.burger-btn{display:none!important}
 
-/* ---------- beta-badge: no wrap ---------- */
-.beta-badge{white-space:nowrap}
-
-/* ---------- burger hidden on wide desktop (>1280px), shown on narrow ---------- */
-.burger-btn{display:none}
-
-/* ---------- <=1300px: hide beta-badge, tighten nav ---------- */
-@media(max-width:1300px){
-  .beta-badge{display:none !important}
-  .nav{gap:8px !important;font-size:13px}
+/* ---------- <=1280px: hide nav+beta-badge, show burger ---------- */
+@media(max-width:1280px){
+  .topbar-inner .nav,.beta-badge{display:none!important}
+  .burger-btn{display:flex!important}
+  .search{flex:0 1 180px!important}
 }
-/* ---------- <=1100px: hide nav, show burger ---------- */
-@media(max-width:1100px){
-  .topbar-inner .nav{display:none !important}
-  .burger-btn{display:flex !important}
-  .search{flex:0 1 180px;min-width:100px}
-  .header-right{gap:8px}
-  .topbar-inner{gap:12px;padding:0 12px}
-}
-/* ---------- <=768px: hide search, keep only balance+avatar ---------- */
+/* ---------- <=768px: hide search ---------- */
 @media(max-width:768px){
-  .search{display:none !important}
+  .search{display:none!important}
 }
 /* ---------- <=900px: existing mobile breakpoint handles rest ---------- */
 
