@@ -3641,3 +3641,49 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
   .topbar-inner{height:44px}
 }
 
+/* ===================================================================
+   HEADER OVERFLOW FIXES — intermediate breakpoints, right-side block
+   =================================================================== */
+
+/* Prevent horizontal page overflow */
+html,body{overflow-x:hidden;width:100%}
+
+/* 1200–1100px: tighten header before it breaks */
+@media(max-width:1150px){
+  .topbar-inner{gap:12px;padding:0 12px}
+  .search{width:200px!important;min-width:140px!important}
+  .beta-badge{display:none}
+  .nav{gap:10px}
+  .nav a{font-size:13px}
+  .top-actions{gap:8px}
+}
+/* 1050–900px: shrink further, hide secondary nav links */
+@media(max-width:1050px){
+  .topbar-inner{gap:8px;padding:0 10px}
+  .search{width:160px!important;min-width:100px!important}
+  .nav a:nth-child(n+3){display:none}
+  .top-actions{gap:6px}
+  .user-trigger{gap:4px;padding:2px 6px 2px 2px}
+  .user-trigger .fw-500{display:none}
+  .theme-toggle{width:30px;height:30px}
+}
+/* 900px and below: existing mobile breakpoint already handles full restructuring.
+   Ensure top-actions block never overflows right edge. */
+@media(max-width:900px){
+  .top-actions{flex-shrink:0;margin-left:auto}
+  .user-trigger{flex-shrink:0;overflow:hidden}
+  .balance-widget{flex-shrink:0}
+}
+/* Extra-tight: hide remaining secondary items */
+@media(max-width:420px){
+  .balance-widget .cur{display:none}
+  .balance-widget .amount{font-variant-numeric:tabular-nums}
+  .theme-menu{display:none}
+}
+/* Ensure top-actions and its children never push past 100vw */
+.topbar-inner{flex-wrap:nowrap;overflow:hidden}
+.top-actions{flex-shrink:0}
+.search{flex-shrink:1;min-width:80px}
+.nav{flex-shrink:0}
+.logo{flex-shrink:0}
+
