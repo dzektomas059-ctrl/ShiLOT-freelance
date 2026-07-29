@@ -27,7 +27,7 @@ img{max-width:100%;display:block}
 }
 /* ---------- header ---------- */
 .topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
-.topbar-inner{width:100%;max-width:1200px;margin:0 auto;height:64px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:16px;padding:0 16px;box-sizing:border-box}
+.topbar-inner{width:100%;max-width:1440px;margin:0 auto;height:60px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:12px;padding:0 16px;box-sizing:border-box}
 .header-brand{display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap}
 .logo{display:flex;align-items:center;gap:8px;color:#1f2937;font-weight:800;font-size:22px;letter-spacing:.3px}
 .logo:hover{text-decoration:none}
@@ -38,7 +38,7 @@ img{max-width:100%;display:block}
 .logo .name b{color:var(--green)}
 /* ---------- search: shrinkable, not fixed ---------- */
 .search{
-  flex:0 1 280px;min-width:140px;height:38px;
+  flex:0 1 220px;min-width:130px;height:38px;
   position:relative;display:flex;align-items:center;
 }
 .search input#globalSearch{
@@ -64,7 +64,7 @@ html[data-theme="dark"] .search input#globalSearch{
   cursor:pointer;padding:0;
 }
 .search .btn svg{width:16px;height:16px;fill:#fff}
-.nav{display:flex;align-items:center;gap:16px;flex-shrink:1;min-width:0}
+.nav{display:flex;align-items:center;gap:12px;white-space:nowrap;flex-shrink:1;min-width:0}
 .nav a,.topbar-inner .nav a{white-space:nowrap}
 .nav a{color:#222;font-weight:500;padding:6px 0;border-bottom:2px solid transparent;transition:.2s}
 .nav a:hover{color:var(--green);text-decoration:none}
@@ -1560,8 +1560,8 @@ html[data-theme="dark"] .search input#globalSearch::placeholder{color:var(--t-mu
 [data-theme="dark"] .burger-close{background:var(--t-surface-2,#1a1a1a);color:var(--t-bar-text,#ccc)}
 [data-theme="dark"] .burger-close:hover{background:var(--t-surface-hover,#2a2a2a)}
 [data-theme="dark"] .burger-backdrop{background:rgba(0,0,0,.65)}
-/* Burger hidden on full desktop (>1300px), visible on narrow */
-@media (min-width:1301px){
+/* Burger hidden on full desktop (>1280px), visible on narrow */
+@media (min-width:1281px){
   .burger-overlay{display:none !important}
   .burger-btn{display:none !important}
   .burger-check{display:none !important}
@@ -3643,34 +3643,45 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 }
 
 /* ===================================================================
-   HEADER RESPONSIVE — clean 1300px breakpoint, no wrapping
+   HEADER FIXES — after DOM inspection in DevTools
    =================================================================== */
 
 /* Prevent horizontal page overflow */
 html,body{overflow-x:hidden;width:100%}
 
-/* ---------- right zone ---------- */
-.header-right{display:flex;align-items:center;gap:12px;flex-shrink:0}
-/* fix icon/button alignment — no float/absolute, always centered */
+/* ---------- .header-right — force one horizontal line ---------- */
+.header-right{
+  display:flex !important;align-items:center !important;
+  flex-direction:row !important;gap:12px !important;flex-shrink:0 !important;
+}
+.theme-menu,.top-actions{
+  display:flex !important;align-items:center !important;
+  width:auto !important;margin:0 !important;
+}
+/* fix icon/button alignment */
 .header-right .icon-btn,
 .header-right .theme-toggle,
 .header-right button,
-.header-right .user-trigger{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;position:static;margin:0}
+.header-right .user-trigger{
+  display:inline-flex;align-items:center;justify-content:center;
+  vertical-align:middle;position:static;margin:0;
+}
 .header-right .theme-menu{display:inline-flex;align-items:center}
+
 /* ---------- beta-badge: no wrap ---------- */
 .beta-badge{white-space:nowrap}
-/* ---------- burger hidden on wide desktop (>1300px), shown on narrow ---------- */
+
+/* ---------- burger hidden on wide desktop (>1280px), shown on narrow ---------- */
 .burger-btn{display:none}
 
-/* ---------- <=1300px: hide secondary, show burger ---------- */
-@media(max-width:1300px){
+/* ---------- <=1280px: hide nav, show burger ---------- */
+@media(max-width:1280px){
+  .topbar-inner .nav{display:none !important}
   .beta-badge{display:none !important}
-  .nav{display:none !important}
   .burger-btn{display:flex !important}
   .search{flex:0 1 180px;min-width:100px}
   .header-right{gap:8px}
   .topbar-inner{gap:12px;padding:0 12px}
 }
 /* ---------- <=900px: existing mobile breakpoint handles rest ---------- */
-/* (already at line ~1600) */
 
