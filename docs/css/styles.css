@@ -3336,3 +3336,308 @@ html[data-theme="light"] .accordion-inner p{color:#4b5563}
 @media(max-width:800px){.careers-page .careers-hero h1{font-size:2rem}.careers-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.careers-page .careers-hero h1{font-size:1.6rem}.careers-page .careers-hero{padding:40px 16px 30px}.career-card{padding:22px!important}.careers-cta{padding:30px 18px}}
 
+/* ===================================================================
+   MOBILE RESPONSIVE OVERRIDES — New pages + progressive enhancement
+   =================================================================== */
+
+/* ---------- landing page hero ---------- */
+@media(max-width:992px){
+  .landing-hero{min-height:auto;padding:60px 0 40px}
+  .landing-hero-content{max-width:100%;text-align:center}
+  .landing-hero h1{font-size:clamp(28px,7vw,40px)}
+  .landing-hero p{font-size:clamp(14px,2.5vw,16px);max-width:100%}
+  .landing-hero .cta-group{justify-content:center;flex-direction:column;align-items:stretch}
+  .landing-hero .cta-group .btn-primary,.landing-hero .cta-group .btn-outline{width:100%;justify-content:center}
+}
+@media(max-width:576px){
+  .landing-hero{padding:40px 0 24px}
+  .landing-hero h1{font-size:clamp(24px,8vw,32px);letter-spacing:-.01em}
+  .landing-hero p{font-size:clamp(13px,3vw,15px);margin-bottom:24px}
+}
+
+/* ---------- hero particles (disable on mobile / low perf) ---------- */
+@media(max-width:768px){
+  .landing-hero .particle{width:3px;height:3px;opacity:.15}
+  .landing-hero .particle:nth-child(n+15){display:none}
+}
+@media(max-width:480px){
+  .landing-hero .particle{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .landing-hero .particle{animation:none!important;opacity:.1!important}
+  .reveal{opacity:1!important;transform:none!important}
+  .stagger-list > .list-card,.stagger-list > .fl-card,.stagger-list > .svc-card,.stagger-list > .tavern-card,.stagger-list > article{animation:none!important}
+}
+
+/* ---------- landing sections / cards ---------- */
+@media(max-width:1200px){
+  .categories-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));padding:0 16px;gap:16px}
+  .benefits-grid{padding:0 16px}
+}
+@media(max-width:768px){
+  .categories-grid{grid-template-columns:repeat(2,1fr);gap:12px;padding:0 14px}
+  .category-card{padding:24px 16px}
+  .category-icon-wrapper{width:48px;height:48px;border-radius:10px;margin-bottom:12px}
+  .category-svg{width:22px;height:22px}
+  .category-name{font-size:1rem}
+  .category-count{font-size:.75rem}
+  .benefits-grid{grid-template-columns:1fr;gap:16px;padding:0 14px}
+  .benefit-card{padding:28px 22px}
+  .benefit-icon-box{width:52px;height:52px;border-radius:14px;margin-bottom:18px}
+  .benefit-title{font-size:1.15rem}
+  .benefit-desc{font-size:.88rem}
+  .hiw-grid{grid-template-columns:1fr;gap:16px}
+  .hiw-card{padding:24px 18px}
+  .tavern-demo{padding:28px 18px;border-radius:16px}
+  .tavern-demo-inner{grid-template-columns:1fr;gap:24px}
+  .final-cta{padding:48px 0}
+  .final-cta .btn-primary{width:100%;justify-content:center;padding:14px 24px;font-size:15px}
+  .section-subtitle{margin-bottom:28px;font-size:.9rem}
+}
+@media(max-width:576px){
+  .categories-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .category-card{padding:18px 12px;border-radius:12px}
+  .category-icon-wrapper{width:42px;height:42px;margin-bottom:10px}
+  .category-name{font-size:.9rem}
+  .benefit-card{padding:22px 16px;border-radius:16px}
+}
+@media(max-width:375px){
+  .categories-grid{gap:8px}
+  .category-card{padding:14px 10px}
+}
+
+/* ---------- landing hero responsive spacing (all breakpoints) ---------- */
+@media(max-width:1400px){
+  .landing-hero-content{max-width:680px}
+}
+@media(max-width:1200px){
+  .landing-hero-content{max-width:620px}
+}
+@media(max-width:992px){
+  .landing-hero-content{max-width:100%;padding:0 16px}
+}
+
+/* ---------- legal layout reuse ---------- */
+@media(max-width:768px){
+  .legal-wrapper{grid-template-columns:1fr;gap:20px;padding:0 14px 40px}
+  .legal-hero{padding:28px 18px;border-radius:14px}
+  .legal-hero h1{font-size:clamp(20px,6vw,26px)}
+  .legal-card{padding:20px 18px;border-radius:14px}
+  .legal-card h2{font-size:16px}
+  .legal-card p{font-size:13px}
+  .legal-card ul li{padding:8px 12px;font-size:12px}
+  .legal-sidebar{position:static;flex-direction:row;overflow-x:auto;padding:10px;gap:4px}
+  .legal-sidebar-item{white-space:nowrap;font-size:12px;padding:8px 12px}
+  .legal-footer-note{font-size:12px;padding:16px}
+}
+@media(max-width:480px){
+  .legal-hero{padding:20px 14px}
+  .legal-hero h1{font-size:clamp(18px,5vw,22px)}
+  .legal-card{padding:16px 14px}
+  .legal-card h2{font-size:15px}
+}
+
+/* ---------- privacy page responsive ---------- */
+@media(max-width:768px){
+  .pp-wrapper{grid-template-columns:1fr;gap:20px;padding:0 14px 40px}
+  .pp-hero{padding:28px 14px!important}
+  .pp-hero h1{font-size:clamp(20px,6vw,28px)!important}
+  .pp-card{padding:20px 18px}
+  .pp-card h2{font-size:16px}
+  .pp-card p{font-size:13px}
+  .pp-card ul li{padding:8px 12px;font-size:12px}
+  .pp-grid{grid-template-columns:1fr;gap:14px}
+  .pp-grid-card{padding:20px 16px}
+  .pp-guarantee{padding:20px 18px;font-size:14px}
+  .pp-actions{flex-direction:column}
+  .pp-btn{width:100%;justify-content:center}
+  .pp-footer-note{padding:16px;font-size:12px}
+}
+@media(max-width:480px){
+  .pp-card{padding:16px 14px}
+  .pp-grid-card{padding:16px 14px}
+  .pp-guarantee{padding:16px 14px;font-size:13px}
+}
+
+/* ---------- blog page responsive ---------- */
+@media(max-width:992px){
+  .blog-featured-inner{grid-template-columns:1fr}
+  .blog-featured-visual{min-height:160px}
+  .blog-grid{grid-template-columns:repeat(2,1fr);gap:14px}
+}
+@media(max-width:576px){
+  .blog-hero{padding:32px 14px 24px}
+  .blog-hero h1{font-size:clamp(22px,7vw,30px)}
+  .blog-grid{grid-template-columns:1fr;gap:12px}
+  .blog-featured-body{padding:20px 16px}
+  .blog-featured h2{font-size:16px}
+  .blog-featured p{font-size:12px}
+  .blog-card-body{padding:16px 14px}
+  .blog-card h3{font-size:13px}
+  #blogModal .blog-modal-inner{padding:24px 16px;margin:10px}
+  #blogModal h2{font-size:18px}
+  .blog-chips{gap:6px;margin:20px 0 24px}
+  .blog-chip{font-size:12px;padding:6px 14px}
+}
+
+/* ---------- PWA page responsive ---------- */
+@media(max-width:768px){
+  .mb-hero{padding:40px 14px 24px}
+  .mb-hero h1{font-size:clamp(24px,7vw,32px)}
+  .mb-grid{grid-template-columns:repeat(2,1fr);gap:14px}
+  .mb-card{padding:22px 16px}
+  .mb-card h3{font-size:14px}
+  .mb-card p{font-size:12px}
+  .mb-mockup-frame{width:180px;height:360px}
+  .mb-step{padding:14px 16px}
+  .mb-step-title{font-size:13px}
+  .mb-step-desc{font-size:11px}
+}
+@media(max-width:576px){
+  .mb-grid{grid-template-columns:1fr;gap:12px}
+  .mb-card{padding:18px 14px}
+  .mb-mockup-frame{width:160px;height:320px;border-radius:28px}
+  .mb-section-title{font-size:18px;margin-top:32px!important}
+  .mb-tabs{gap:6px}
+  .mb-tab{font-size:12px;padding:8px 16px}
+}
+
+/* ---------- faq page responsive ---------- */
+@media(max-width:576px){
+  .faq-hero{padding:32px 14px 24px}
+  .faq-hero h1{font-size:clamp(22px,7vw,30px)}
+  .faq-accordion .faq-q{padding:14px 14px;font-size:13px}
+  .faq-chip{padding:6px 14px;font-size:12px}
+  .faq-search{padding:12px 12px 12px 40px;font-size:13px}
+  .faq-search-wrap{margin-bottom:16px}
+}
+
+/* ---------- how it works page responsive ---------- */
+@media(max-width:768px){
+  .hiw-steps{grid-template-columns:repeat(2,1fr);gap:12px}
+  .hiw-compare{grid-template-columns:1fr;gap:12px}
+  .hiw-hero{padding:40px 14px 24px}
+  .hiw-hero h1{font-size:clamp(24px,7vw,34px)}
+}
+@media(max-width:480px){
+  .hiw-steps{grid-template-columns:1fr;gap:10px}
+  .hiw-step{padding:20px 16px}
+  .hiw-compare-card{padding:20px 16px}
+  .hiw-cta{padding:32px 14px}
+  .hiw-cta h2{font-size:clamp(20px,6vw,24px)}
+}
+
+/* ---------- for-clients / for-freelancers page responsive ---------- */
+@media(max-width:768px){
+  .fc-hero,.ff-hero{padding:40px 14px 24px}
+  .fc-hero h1,.ff-hero h1{font-size:clamp(24px,7vw,34px)}
+  .fc-compare,.ff-compare{grid-template-columns:1fr;gap:12px}
+  .fc-grid,.ff-grid{grid-template-columns:repeat(2,1fr);gap:14px}
+  .fc-card,.ff-card{padding:22px 16px}
+  .fc-compare-card,.ff-compare-card{padding:22px 18px}
+  .fc-cta-section,.ff-cta-section{padding:32px 14px}
+  .fc-cta-section h2,.ff-cta-section h2{font-size:clamp(20px,6vw,24px)}
+}
+@media(max-width:576px){
+  .fc-grid,.ff-grid{grid-template-columns:1fr;gap:12px}
+  .fc-card,.ff-card{padding:18px 14px}
+  .fc-calc,.ff-calc{padding:20px 16px}
+  .fc-calc-row,.ff-calc-row{flex-direction:column;align-items:stretch;gap:12px}
+  .fc-calc-val,.ff-calc-val{text-align:left;min-width:auto}
+  .fc-calc-results,.ff-calc-results{grid-template-columns:1fr;gap:12px}
+}
+@media(max-width:420px){
+  .fc-card,.ff-card{padding:16px 12px}
+}
+
+/* ---------- referral page ---------- */
+@media(max-width:576px){
+  .referral-grid{grid-template-columns:1fr;gap:14px}
+  .referral-card{padding:22px 16px}
+  .referral-card h3{font-size:16px}
+  .referral-stats{flex-direction:column;gap:12px}
+  .calc-card{padding:20px 16px}
+  .calc-row{flex-direction:column;gap:10px}
+}
+
+/* ---------- about page ---------- */
+@media(max-width:768px){
+  .about-hero{padding:40px 16px 24px}
+  .about-hero h1{font-size:clamp(24px,7vw,34px)}
+  .about-value-grid,.about-team-grid{grid-template-columns:1fr;gap:16px}
+  .about-value-card,.about-team-card{padding:24px 18px}
+  .about-faq{padding:0 14px}
+  .about-faq details{padding:16px}
+  .about-faq summary{font-size:14px}
+  .about-cta{padding:32px 16px}
+}
+@media(max-width:480px){
+  .about-value-card,.about-team-card{padding:18px 14px}
+}
+
+/* ---------- cases page ---------- */
+@media(max-width:768px){
+  .cases-hero{padding:28px 14px}
+  .cases-hero h1{font-size:clamp(20px,6vw,26px)}
+  .cases-grid{grid-template-columns:1fr;gap:14px}
+  .case-card{padding:20px 16px}
+  .case-card h3{font-size:14px}
+}
+@media(max-width:480px){
+  .case-card{padding:16px 14px}
+}
+
+/* ---------- typography clamp system ---------- */
+@media(max-width:1400px){
+  h1{font-size:clamp(28px,4vw,42px)}
+  h2{font-size:clamp(22px,3vw,32px)}
+  h3{font-size:clamp(18px,2.5vw,24px)}
+}
+@media(max-width:992px){
+  h1{font-size:clamp(24px,5vw,36px)}
+  h2{font-size:clamp(20px,4vw,28px)}
+  h3{font-size:clamp(16px,3vw,22px)}
+}
+@media(max-width:576px){
+  h1{font-size:clamp(22px,7vw,28px)}
+  h2{font-size:clamp(18px,5vw,24px)}
+  h3{font-size:clamp(15px,4vw,20px)}
+  body,p,.input,.select,.textarea{font-size:clamp(13px,3vw,15px)}
+}
+
+/* ---------- safe area / notch ---------- */
+@supports(padding:max(0px)){
+  .topbar-inner{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .foot,.foot-bottom{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:576px){
+  .topbar-inner{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+}
+
+/* ---------- touch-friendly ---------- */
+@media(hover:none) and (pointer:coarse){
+  .btn-primary,.btn-outline,.btn-ghost,.btn-danger,.btn-google,.chip,.icon-btn,.category-card,.benefit-card,.nav a{padding-top:12px;padding-bottom:12px}
+  .nav a{padding:10px 0}
+  .search input#globalSearch{font-size:16px!important}
+  .input,.select,.textarea{font-size:16px}
+  .category-card{padding:20px 16px}
+  .benefit-card{padding:32px 24px}
+  .icon-btn{width:40px;height:40px}
+}
+@media(hover:none) and (pointer:coarse) and (max-width:576px){
+  .category-card{padding:16px 12px}
+  .benefit-card{padding:24px 18px}
+  .icon-btn{width:36px;height:36px}
+}
+
+/* ---------- landscape phone ---------- */
+@media(max-height:480px) and (orientation:landscape){
+  .landing-hero{min-height:auto;padding:32px 0 20px}
+  .landing-hero h1{font-size:clamp(20px,4vh,28px)}
+  .landing-hero p{font-size:clamp(12px,2vh,14px);margin-bottom:16px}
+  .landing-hero .cta-group{flex-direction:row}
+  .landing-hero .cta-group .btn-primary,.landing-hero .cta-group .btn-outline{width:auto}
+  .topbar-inner{height:44px}
+}
+
