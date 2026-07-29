@@ -3652,11 +3652,19 @@ html,body{overflow-x:hidden;width:100%}
 /* ---------- .header-right — force one horizontal line ---------- */
 .header-right{
   display:flex !important;align-items:center !important;
-  flex-direction:row !important;gap:12px !important;flex-shrink:0 !important;
+  flex-direction:row !important;gap:12px !important;flex-shrink:0 !important;height:100% !important;
 }
 .theme-menu,.top-actions{
   display:flex !important;align-items:center !important;
   width:auto !important;margin:0 !important;
+}
+.theme-menu{
+  display:inline-flex !important;align-items:center !important;
+  justify-content:center !important;height:36px !important;margin:0 !important;
+}
+#topActions,.top-actions{
+  display:flex !important;align-items:center !important;
+  gap:8px !important;height:100% !important;
 }
 /* fix icon/button alignment */
 .header-right .icon-btn,
