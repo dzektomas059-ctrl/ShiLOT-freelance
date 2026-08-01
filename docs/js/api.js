@@ -2191,6 +2191,18 @@ export const App = {
     this._tavernProjects = (data||[]).map(fromTavernProject)
   },
   tavernProject(id){ return (this._tavernProjects||[]).find(p => p.id === id) },
+  async fetchTavernProject(id){
+    try {
+      const { data, error } = await sb.from('tavern_projects')
+        .select('id,title,description,budget,category,client_id,status,proposal_count,created_at,closed_at')
+        .eq('id', id).maybeSingle()
+      if (error || !data) return null
+      const p = fromTavernProject(data)
+      if (!this._tavernProjects) this._tavernProjects = []
+      upsertById(this._tavernProjects, p)
+      return p
+    } catch(_){ return null }
+  },
   async createTavernProject(data){
     const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
     if (!rateLimit('tavern:'+me.id, 3, 30000)) throw new Error('Слишком много проектов. Подождите 30 секунд.')

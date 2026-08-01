@@ -351,141 +351,258 @@ function tavernProjectCard(p, me){
       </div>
     </div>`;
 }
+function tavernProjectViews(projectId){
+  try {
+    var key = 'shilot_views_' + projectId;
+    var seenKey = key + '_seen';
+    var n = Number(localStorage.getItem(key) || 0);
+    if (!localStorage.getItem(seenKey)){ n += 1; localStorage.setItem(key, String(n)); localStorage.setItem(seenKey, '1'); }
+    return n;
+  } catch(_){ return 1; }
+}
+function renderTavernProjectSkeleton(){
+  return `
+    <div class="td-shell">
+      <div class="td-topbar">
+        <div class="td-skel td-skel-back"></div>
+        <div class="td-skel td-skel-share"></div>
+      </div>
+      <div class="td-grid">
+        <div class="td-main">
+          <div class="td-card">
+            <div class="td-skel td-skel-cat"></div>
+            <div class="td-skel td-skel-title"></div>
+            <div class="td-skel td-skel-title td-skel-title-sm"></div>
+            <div class="td-skel td-skel-timeline"></div>
+            <div class="td-skel td-skel-line"></div>
+            <div class="td-skel td-skel-line"></div>
+            <div class="td-skel td-skel-line td-skel-line-sm"></div>
+          </div>
+        </div>
+        <div class="td-side">
+          <div class="td-card">
+            <div class="td-skel td-skel-budget"></div>
+            <div class="td-skel td-skel-line"></div>
+            <div class="td-skel td-skel-line td-skel-line-sm"></div>
+            <div class="td-skel td-skel-btn"></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+function renderTavernProjectError(){
+  return `
+    <div class="td-shell">
+      <div class="td-card td-error-card">
+        <div class="td-error-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        </div>
+        <h2>Заказ не найден или был удален</h2>
+        <p class="td-error-text">Возможно, проект уже закрыт и больше не доступен, либо ссылка указана неверно.</p>
+        <a class="td-btn td-btn-primary td-error-cta" href="/tavern" data-link>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          Вернуться в Таверну
+        </a>
+      </div>
+    </div>`;
+}
+async function loadTavernProjectDetailAsync(projectId){
+  var missing = window._tdMissingProjects = window._tdMissingProjects || {};
+  try {
+    var p = await App.fetchTavernProject(projectId);
+    if (!p){ missing[projectId] = true; render(); return; }
+    await App.loadTavernProposals(projectId);
+    render();
+  } catch(_){
+    missing[projectId] = true;
+    render();
+  }
+}
 function renderTavernProjectDetail(projectId, sidebar, me){
   const p = App.tavernProject(projectId);
-  if (!p) return `<div class="container"><div class="empty-state">Проект не найден</div></div>`;
+  if (!p){
+    if (window._tdMissingProjects && window._tdMissingProjects[projectId]) return renderTavernProjectError();
+    return renderTavernProjectSkeleton();
+  }
   const author = App.user(p.clientId);
   const authorName = author ? esc(author.name) : '—';
   const authorAvi = author && author.avatar
-    ? `<img class="contra-detail-client-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(authorName)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="contra-detail-client-avi-init" style="display:none">${initials(author.name)}</div>`
-    : `<div class="contra-detail-client-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
-  const aboutAvi = author && author.avatar
-    ? `<img class="about-client-avi" src="${esc(author.avatar)}" alt="${esc(authorName)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="about-client-avi-init" style="display:none">${initials(author.name)}</div>`
-    : `<div class="about-client-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
+    ? `<img class="td-client-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(authorName)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="td-client-avi-init" style="display:none">${initials(author.name)}</div>`
+    : `<div class="td-client-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const proposals = App.tavernProposalsForProject(projectId);
-  const myProposal = me && proposals.find(pr => pr.freelancerId === me.id);
-  const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !myProposal;
-  const isOwner = me && me.id === p.clientId;
-  const customerOrders = author ? ((author.orders_total||0) + Math.floor(Math.random() * 15)) : 0;
+  const myProposal = me ? proposals.find(pr => pr.freelancerId === me.id) : null;
+  const isOwner = !!me && me.id === p.clientId;
+  const isOpen = p.status === 'open';
+  const customerOrders = author ? (author.orders_total || 0) : 0;
   const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
-  const authorRating = author ? author.rating || 4.9 : 4.9;
+  const authorRating = author ? Math.max(0, Number(author.rating) || 0) : 0;
   const authorDate = author && author.createdAt ? fmtDate(author.createdAt) : '—';
-  var fullStars = Math.floor(authorRating);
-  var starStr = '';
-  for (var si = 0; si < 5; si++) starStr += si < fullStars ? '★' : '☆';
+  const reviewsCount = author ? (author.reviews_count || 0) : 0;
+  const pubDate = p.createdAt ? fmtDate(p.createdAt) : '';
+  const views = tavernProjectViews(projectId);
+  const budgetStr = fmtMoney(p.budget);
+
+  const headBadges = `
+    <div class="td-head">
+      <span class="td-badge td-badge-cat">${esc(catName(p.category))}</span>
+      ${pubDate ? `<span class="td-badge td-badge-time"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${esc(pubDate)}</span>` : ''}
+      ${isOpen
+        ? '<span class="td-badge td-badge-open"><span class="td-badge-dot"></span>Приём откликов</span>'
+        : '<span class="td-badge td-badge-closed">Проект закрыт</span>'}
+    </div>`;
+
+  const timelineActive = isOpen ? 0 : 3;
+  const tlLabels = ['Сбор заявок', 'Выбор исполнителя', 'Проект в работе', 'Завершён'];
+  let timelineHtml = '<div class="td-timeline">';
+  for (let ti = 0; ti < tlLabels.length; ti++){
+    const st = ti === timelineActive ? 'active' : (ti < timelineActive ? 'done' : 'todo');
+    timelineHtml += `<div class="td-tl-step ${st}">
+      <div class="td-tl-dot">${ti < timelineActive ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</div>
+      ${ti < tlLabels.length - 1 ? '<div class="td-tl-line"></div>' : ''}
+      <span class="td-tl-label">${tlLabels[ti]}</span>
+    </div>`;
+  }
+  timelineHtml += '</div>';
+
+  const zeroBanner = `
+    <div class="td-zero">
+      <div class="td-zero-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div class="td-zero-body">
+        <strong>Прямая связь · 0% комиссии</strong>
+        <p>Обсуждайте детали и обменивайтесь контактами прямо в чате ShiLOT без посредников.</p>
+      </div>
+    </div>`;
+
+  const ratingHtml = authorRating > 0
+    ? `<span class="td-stars">${stars(Math.round(authorRating))}</span><span class="td-client-score">${authorRating.toFixed(1)}</span>`
+    : '<span class="td-client-score">Новый профиль</span>';
+  const clientCard = `
+    <div class="td-card td-client-card">
+      <div class="td-client-head">
+        <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
+        <div class="td-client-info">
+          <a class="td-client-name" href="/profile/${p.clientId}" data-link>${authorName}</a>
+          <div class="td-client-rating">
+            ${ratingHtml}
+            ${reviewsCount ? `<span class="td-client-reviews">· ${reviewsCount} ${reviewsWord(reviewsCount)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="td-client-stats">
+        <div class="td-client-stat"><span class="td-stat-num">${customerOrders}</span><span class="td-stat-label">проектов</span></div>
+        <div class="td-client-stat"><span class="td-stat-num">${hireRate}%</span><span class="td-stat-label">нанимает</span></div>
+        <div class="td-client-stat"><span class="td-stat-num">${esc(authorDate)}</span><span class="td-stat-label">на ShiLOT</span></div>
+      </div>
+      <a class="td-btn td-btn-outline td-client-link" href="/profile/${p.clientId}" data-link>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Профиль заказчика
+      </a>
+    </div>`;
+
   const proposalsSection = isOwner ? `
-    <div class="contra-detail-proposals">
-      <h3>Отклики (${proposals.length})</h3>
+    <div class="td-card td-proposals">
+      <div class="td-proposals-head">
+        <h2>Отклики</h2>
+        <span class="td-proposals-count">${proposals.length}</span>
+      </div>
       ${proposals.length ? proposals.map(pr => {
         const fr = App.user(pr.freelancerId);
         const frName = fr ? esc(fr.name) : '—';
         const frAvi = fr && fr.avatar
-          ? `<img class="contra-proposal-avi" src="${esc(fr.avatar)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="contra-detail-client-avi-init" style="display:none">${initials(fr.name)}</div>`
-          : `<div class="contra-detail-client-avi-init">${fr && fr.name ? initials(fr.name) : '?'}</div>`;
-        return `<div class="contra-proposal-item">
+          ? `<img class="td-proposal-avi" src="${esc(fr.avatar)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="td-client-avi-init td-proposal-avi" style="display:none">${initials(fr.name)}</div>`
+          : `<div class="td-client-avi-init td-proposal-avi">${fr && fr.name ? initials(fr.name) : '?'}</div>`;
+        const stLabel = pr.status === 'accepted' ? 'Принят' : (pr.status === 'rejected' ? 'Отклонён' : 'На рассмотрении');
+        return `<div class="td-proposal-item">
           <a href="/profile/${pr.freelancerId}" data-link>${frAvi}</a>
-          <div class="contra-proposal-body">
-            <a class="contra-proposal-name" href="/profile/${pr.freelancerId}" data-link>${frName}</a>
-            <div class="contra-proposal-price">${fmtMoney(pr.price)}</div>
-            ${pr.coverLetter ? `<div class="contra-proposal-cover">${esc(pr.coverLetter)}</div>` : ''}
+          <div class="td-proposal-body">
+            <div class="td-proposal-top">
+              <a class="td-proposal-name" href="/profile/${pr.freelancerId}" data-link>${frName}</a>
+              <span class="td-proposal-status td-proposal-status-${pr.status || 'pending'}">${stLabel}</span>
+            </div>
+            <div class="td-proposal-price">${fmtMoney(pr.price)}</div>
+            ${pr.coverLetter ? `<div class="td-proposal-cover">${esc(pr.coverLetter)}</div>` : ''}
           </div>
         </div>`;
-      }).join('') : '<div class="empty-state" style="padding:16px">Пока нет откликов</div>'}
+      }).join('') : '<div class="td-proposals-empty">Пока нет откликов. Поделитесь ссылкой на проект, чтобы получать больше предложений.</div>'}
     </div>` : '';
-  var timelineActive = p.status === 'open' ? 0 : 3;
-  var timelineSteps = [
-    { label: 'Сбор заявок', status: timelineActive >= 0 ? (timelineActive === 0 ? 'active' : 'completed') : '' },
-    { label: 'Выбор исполнителя', status: timelineActive >= 1 ? (timelineActive === 1 ? 'active' : 'completed') : '' },
-    { label: 'Проект в работе', status: timelineActive >= 2 ? (timelineActive === 2 ? 'active' : 'completed') : '' },
-    { label: 'Завершён', status: timelineActive >= 3 ? (timelineActive === 3 ? 'active' : 'completed') : '' }
-  ];
-  var timelineHtml = '<div class="project-timeline">';
-  for (var ti = 0; ti < timelineSteps.length; ti++){
-    var st = timelineSteps[ti];
-    timelineHtml += '<div class="timeline-step' + (st.status ? ' ' + st.status : '') + '">' +
-      '<div class="timeline-dot"></div>' +
-      (ti < timelineSteps.length - 1 ? '<div class="timeline-line"></div>' : '') +
-      '<span class="timeline-label">' + st.label + '</span></div>';
+
+  let applyArea = '';
+  if (isOwner){
+    applyArea = isOpen
+      ? `<button class="td-btn td-btn-danger td-apply" data-close-project="${p.id}" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Закрыть проект
+        </button>
+        <p class="td-apply-note">После закрытия отклики больше не принимаются.</p>`
+      : '<div class="td-applied"><div class="td-applied-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div><strong>Проект закрыт</strong><span>Отклики больше не принимаются</span></div></div>';
+  } else if (!me){
+    applyArea = '<button class="td-btn td-btn-primary td-apply" type="button" onclick="requireAuth()">Войдите, чтобы откликнуться</button>';
+  } else if (myProposal){
+    applyArea = `<div class="td-applied"><div class="td-applied-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div><strong>Вы откликнулись</strong><span>Ваша цена: ${fmtMoney(myProposal.price)}</span></div></div>`;
+  } else if (me.role === 'freelancer'){
+    applyArea = isOpen
+      ? `<button class="td-btn td-btn-primary td-apply" data-respond="${p.id}" type="button">Откликнуться на заказ</button>`
+      : '<div class="td-applied td-applied-muted"><div class="td-applied-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div><strong>Приём откликов завершён</strong><span>Проект уже закрыт</span></div></div>';
+  } else {
+    applyArea = '<div class="td-role-note">Этот заказ доступен для откликов фрилансерам.</div>';
   }
-  timelineHtml += '</div>';
+  const chatBtn = isOwner ? '' : `<button class="td-btn td-btn-ghost td-chat" type="button" onclick="openChatWith('${p.clientId}')">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    Написать заказчику
+  </button>`;
+
+  const sideCard = `
+    <div class="td-card td-side-card">
+      <div class="td-budget">
+        <div class="td-budget-label">Бюджет</div>
+        <div class="td-budget-value">${budgetStr}</div>
+      </div>
+      <div class="td-params">
+        <div class="td-param"><span class="td-param-label">Срок</span><span class="td-param-value">Обсуждается</span></div>
+        <div class="td-param"><span class="td-param-label">Откликов</span><span class="td-param-value">${p.proposalCount || 0}</span></div>
+        <div class="td-param"><span class="td-param-label">Просмотров</span><span class="td-param-value">${views}</span></div>
+        <div class="td-param td-param-comm"><span class="td-param-label">Комиссия сервиса</span><span class="td-param-value td-param-zero">0%</span></div>
+      </div>
+      <div class="td-cta-stack">
+        ${applyArea}
+        ${chatBtn}
+      </div>
+      <div class="td-tags">
+        <span class="td-tag">${esc(catName(p.category))}</span>
+        ${isOpen ? '<span class="td-tag td-tag-open">Открыт</span>' : '<span class="td-tag td-tag-closed">Закрыт</span>'}
+      </div>
+    </div>`;
+
   return `
-    <div class="contra-detail-container">
-    <div class="contra-detail">
-      <div class="contra-detail-main">
-        <div class="contra-detail-header">
-          <a class="back-link" href="/tavern" data-link>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
-            Назад к проектам
-          </a>
-          <button class="contra-btn contra-btn-outline share-btn" id="shareProjectBtn" style="font-size:12px;padding:6px 14px">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-            Поделиться
-          </button>
-        </div>
-        <h1 class="contra-detail-title">${esc(p.title)}</h1>
-        <div class="contra-detail-client">
-          <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
-          <div class="contra-detail-client-info">
-            <a class="contra-detail-client-name" href="/profile/${p.clientId}" data-link>${authorName}</a>
-            <span class="contra-detail-client-meta">${customerOrders} проектов · наём ${hireRate}%</span>
-          </div>
-        </div>
-        ${timelineHtml}
-        <div class="contra-detail-desc">${esc(p.description)}</div>
-        <div class="about-client-card">
-          <div class="about-client-head">
-            <a href="/profile/${p.clientId}" data-link>${aboutAvi}</a>
-            <div>
-              <a class="about-client-name" href="/profile/${p.clientId}" data-link>${authorName}</a>
-              <div class="about-client-rating">
-                <span class="stars">${starStr}</span>
-                <span>${authorRating.toFixed(1)} из 5</span>
-              </div>
-            </div>
-          </div>
-          <div class="about-client-stats">
-            <div class="about-client-stat">Всего проектов: <strong>${customerOrders}</strong></div>
-            <div class="about-client-stat">Процент найма: <strong>${hireRate}%</strong></div>
-            <div class="about-client-stat">На сайте с: <strong>${authorDate}</strong></div>
-            <div class="about-client-stat">Отзывов: <strong>${author ? author.reviews_count || 0 : 0}</strong></div>
-          </div>
-          <a class="about-client-link" href="/profile/${p.clientId}" data-link>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            Посмотреть профиль заказчика
-          </a>
-        </div>
-        ${proposalsSection}
+    <div class="td-shell">
+      <div class="td-topbar">
+        <a class="td-back" href="/tavern" data-link>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          Назад в Таверну
+        </a>
+        <button class="td-btn td-btn-outline td-share" id="shareProjectBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          Поделиться
+        </button>
       </div>
-      <div class="contra-detail-sidebar">
-        <div class="contra-detail-card">
-          <h3>Детали заказа</h3>
-          <div class="contra-detail-info-row">
-            <span class="contra-detail-info-label">Бюджет</span>
-            <span class="contra-detail-info-value contra-detail-budget-value">${fmtMoney(p.budget)}</span>
+      <div class="td-grid">
+        <div class="td-main">
+          <div class="td-card td-project-card">
+            ${headBadges}
+            <h1 class="td-title">${esc(p.title)}</h1>
+            ${timelineHtml}
+            <div class="td-desc">${esc(p.description)}</div>
+            ${zeroBanner}
           </div>
-          <div class="contra-detail-info-row">
-            <span class="contra-detail-info-label">Срок</span>
-            <span class="contra-detail-info-value">Обсуждается</span>
-          </div>
-          <div class="contra-detail-info-row">
-            <span class="contra-detail-info-label">Откликов</span>
-            <span class="contra-detail-info-value">${p.proposalCount || 0}</span>
-          </div>
-          <div class="contra-detail-info-row">
-            <span class="contra-detail-info-label">Статус</span>
-            <span class="contra-detail-info-value" style="color:${p.status === 'open' ? 'var(--green)' : 'var(--gray)'}">${p.status === 'open' ? 'Открыт' : 'Закрыт'}</span>
-          </div>
+          ${clientCard}
+          ${proposalsSection}
         </div>
-        ${canRespond ? `<button class="contra-btn contra-btn-primary contra-detail-apply" data-respond="${p.id}">Откликнуться на проект</button>` : ''}
-        ${myProposal ? `<div class="contra-detail-my-proposal">✓ Вы откликнулись · ${fmtMoney(myProposal.price)}</div>` : ''}
-        ${!me ? `<button class="contra-btn contra-btn-primary contra-detail-apply" onclick="requireAuth()">Войдите, чтобы откликнуться</button>` : ''}
-        <div class="contra-detail-tags">
-          <span class="contra-tag">${esc(catName(p.category))}</span>
-          ${p.status === 'closed' ? '<span class="contra-tag contra-tag-gray">Закрыт</span>' : ''}
+        <div class="td-side">
+          ${sideCard}
         </div>
-        ${isOwner && p.status === 'open' ? `<button class="contra-btn contra-btn-outline contra-detail-close" data-close-project="${p.id}">Закрыть проект</button>` : ''}
       </div>
-    </div>
     </div>`;
 }
 function renderTavernProposalsList(projectId, proposals){
@@ -5063,7 +5180,10 @@ export function bindAfterRender(route, param, params){
   }
   if (route === 'tavern'){
     startTavernTimers();
-    if (params.view === 'project' && params.project) App.loadTavernProposals(params.project);
+    if (params.view === 'project' && params.project){
+      App.loadTavernProposals(params.project);
+      if (!App.tavernProject(params.project)) loadTavernProjectDetailAsync(params.project);
+    }
     $('#tavernFilterForm')?.addEventListener('submit', function(e){
       e.preventDefault();
       var fd = new FormData(e.target);
@@ -5127,6 +5247,7 @@ export function bindAfterRender(route, param, params){
         navigator.clipboard.writeText(url).then(function(){
           shareBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Скопировано';
           shareBtn.classList.add('btn-share-success');
+          toast('Ссылка на проект скопирована','success');
           setTimeout(function(){
             shareBtn.innerHTML = orig;
             shareBtn.classList.remove('btn-share-success');
