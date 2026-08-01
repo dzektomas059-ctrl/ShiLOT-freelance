@@ -1,6 +1,6 @@
-import { sb, SUPABASE_URL, PAYGATE_WALLET, PLATFORM_COMMISSION } from './config.min.js'
-import { RealtimeManager } from './realtime.min.js'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, safeUrl, rateLimit, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts } from './utils.min.js'
+﻿import { sb, SUPABASE_URL, PAYGATE_WALLET, PLATFORM_COMMISSION } from './config.min.js?v=32'
+import { RealtimeManager } from './realtime.min.js?v=32'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, safeUrl, rateLimit, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts } from './utils.min.js?v=32'
 
 /* cross-module helpers accessed via window to avoid circular imports */
 
@@ -167,17 +167,17 @@ export function upsertById(arr, item){
 export const removeById = (arr, id) => Array.isArray(arr) ? arr.filter(x => x && x?.id !== id) : []
 
 export async function ensureBucket(name){
-  // Бакеты (avatars/covers/portfolio/portfolio_videos) создаются один раз через
-  // docs/sql/setup_supabase.sql. У anon/authenticated ключа нет прав на создание
-  // бакетов (createBucket всегда возвращает 400) — раньше код всё равно пытался
-  // его вызвать при каждой загрузке файла, что и давало лишнюю 400-ошибку в консоли.
-  // Теперь только мягкая проверка, без попытки создать бакет.
+  // Р‘Р°РєРµС‚С‹ (avatars/covers/portfolio/portfolio_videos) СЃРѕР·РґР°СЋС‚СЃСЏ РѕРґРёРЅ СЂР°Р· С‡РµСЂРµР·
+  // docs/sql/setup_supabase.sql. РЈ anon/authenticated РєР»СЋС‡Р° РЅРµС‚ РїСЂР°РІ РЅР° СЃРѕР·РґР°РЅРёРµ
+  // Р±Р°РєРµС‚РѕРІ (createBucket РІСЃРµРіРґР° РІРѕР·РІСЂР°С‰Р°РµС‚ 400) вЂ” СЂР°РЅСЊС€Рµ РєРѕРґ РІСЃС‘ СЂР°РІРЅРѕ РїС‹С‚Р°Р»СЃСЏ
+  // РµРіРѕ РІС‹Р·РІР°С‚СЊ РїСЂРё РєР°Р¶РґРѕР№ Р·Р°РіСЂСѓР·РєРµ С„Р°Р№Р»Р°, С‡С‚Рѕ Рё РґР°РІР°Р»Рѕ Р»РёС€РЅСЋСЋ 400-РѕС€РёР±РєСѓ РІ РєРѕРЅСЃРѕР»Рё.
+  // РўРµРїРµСЂСЊ С‚РѕР»СЊРєРѕ РјСЏРіРєР°СЏ РїСЂРѕРІРµСЂРєР°, Р±РµР· РїРѕРїС‹С‚РєРё СЃРѕР·РґР°С‚СЊ Р±Р°РєРµС‚.
   try {
     const { data: buckets } = await sb.storage.listBuckets()
     if (buckets && !buckets.some(b => b.id === name)){
-      console.warn(`Бакет "${name}" не найден в Supabase Storage. Выполните docs/sql/setup_supabase.sql, чтобы его создать.`)
+      console.warn(`Р‘Р°РєРµС‚ "${name}" РЅРµ РЅР°Р№РґРµРЅ РІ Supabase Storage. Р’С‹РїРѕР»РЅРёС‚Рµ docs/sql/setup_supabase.sql, С‡С‚РѕР±С‹ РµРіРѕ СЃРѕР·РґР°С‚СЊ.`)
     }
-  } catch(_){ /* listBuckets может быть недоступен для текущей роли — не критично */ }
+  } catch(_){ /* listBuckets РјРѕР¶РµС‚ Р±С‹С‚СЊ РЅРµРґРѕСЃС‚СѓРїРµРЅ РґР»СЏ С‚РµРєСѓС‰РµР№ СЂРѕР»Рё вЂ” РЅРµ РєСЂРёС‚РёС‡РЅРѕ */ }
 }
 export function compressAndConvertImage(file, maxWidth, maxHeight, quality){
   maxWidth = maxWidth || 1000; maxHeight = maxHeight || 1000; quality = quality || 0.7
@@ -207,7 +207,7 @@ export function compressAndConvertImage(file, maxWidth, maxHeight, quality){
 }
 export function showCustomNotification(title, body, type){
   type = type || 'info'
-  const icons = { success:'✅', error:'❌', info:'ℹ️' }
+  const icons = { success:'вњ…', error:'вќЊ', info:'в„№пёЏ' }
   const existing = document.querySelector('.custom-notif-overlay')
   if (existing) existing.remove()
   const overlay = document.createElement('div')
@@ -223,15 +223,15 @@ export function validateForm(rules, formData){
   for (const field of Object.keys(rules)){
     const val = (formData[field]||'').toString().trim()
     const rule = rules[field]
-    if (rule.required && !val){ errors[field] = rule.label + ' обязательно'; continue }
+    if (rule.required && !val){ errors[field] = rule.label + ' РѕР±СЏР·Р°С‚РµР»СЊРЅРѕ'; continue }
     if (rule.fieldType === 'email' && val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){
-      errors[field] = 'Некорректный email'; continue
+      errors[field] = 'РќРµРєРѕСЂСЂРµРєС‚РЅС‹Р№ email'; continue
     }
-    if (rule.minLen && val.length < rule.minLen){ errors[field] = 'Минимум ' + rule.minLen + ' символов'; continue }
+    if (rule.minLen && val.length < rule.minLen){ errors[field] = 'РњРёРЅРёРјСѓРј ' + rule.minLen + ' СЃРёРјРІРѕР»РѕРІ'; continue }
     if (rule.fieldType === 'number' || rule.fieldType === 'money'){
       const num = Number(val)
-      if (val && (isNaN(num) || num < (rule.minVal||0))){ errors[field] = 'Минимальное значение ' + (rule.minVal||0); continue }
-      if (val && rule.maxVal && num > rule.maxVal){ errors[field] = 'Максимум ' + rule.maxVal; continue }
+      if (val && (isNaN(num) || num < (rule.minVal||0))){ errors[field] = 'РњРёРЅРёРјР°Р»СЊРЅРѕРµ Р·РЅР°С‡РµРЅРёРµ ' + (rule.minVal||0); continue }
+      if (val && rule.maxVal && num > rule.maxVal){ errors[field] = 'РњР°РєСЃРёРјСѓРј ' + rule.maxVal; continue }
     }
   }
   return Object.keys(errors).length ? errors : null
@@ -258,17 +258,17 @@ export async function checkConnects(userId){
   const me = App.me()
   if (!me || me.id !== userId) {
     const { data: profile, error } = await sb.from('profiles').select('connects_remaining').eq('id', userId).single()
-    if (error || !profile) return { ok: false, err: 'Ошибка проверки коннектов' }
+    if (error || !profile) return { ok: false, err: 'РћС€РёР±РєР° РїСЂРѕРІРµСЂРєРё РєРѕРЅРЅРµРєС‚РѕРІ' }
     const connects = profile.connects_remaining ?? 50
     if (connects < 1){
-      showCustomNotification('Недостаточно коннектов', 'У вас закончились коннекты. Пополнение происходит ежемесячно.', 'error')
+      showCustomNotification('РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ РєРѕРЅРЅРµРєС‚РѕРІ', 'РЈ РІР°СЃ Р·Р°РєРѕРЅС‡РёР»РёСЃСЊ РєРѕРЅРЅРµРєС‚С‹. РџРѕРїРѕР»РЅРµРЅРёРµ РїСЂРѕРёСЃС…РѕРґРёС‚ РµР¶РµРјРµСЃСЏС‡РЅРѕ.', 'error')
       return { ok: false, err: 'no_connects' }
     }
     return { ok: true, connects }
   }
   const connects = me.connectsRemaining ?? 50
   if (connects < 1){
-    showCustomNotification('Недостаточно коннектов', 'У вас закончились коннекты. Пополнение происходит ежемесячно.', 'error')
+    showCustomNotification('РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ РєРѕРЅРЅРµРєС‚РѕРІ', 'РЈ РІР°СЃ Р·Р°РєРѕРЅС‡РёР»РёСЃСЊ РєРѕРЅРЅРµРєС‚С‹. РџРѕРїРѕР»РЅРµРЅРёРµ РїСЂРѕРёСЃС…РѕРґРёС‚ РµР¶РµРјРµСЃСЏС‡РЅРѕ.', 'error')
     return { ok: false, err: 'no_connects' }
   }
   return { ok: true, connects }
@@ -287,13 +287,13 @@ export async function spendConnect(userId, currentConnects){
 export function renderCountersUI(countsObj){
   document.querySelectorAll('.category-card').forEach(card=>{
     const cn=card.getAttribute('data-category'), el=card.querySelector('.category-count')
-    if(el&&cn&&countsObj[cn]!==undefined){ const t=countsObj[cn]; el.textContent=t+' '+getPluralForm(t,'предложение','предложения','предложений') }
+    if(el&&cn&&countsObj[cn]!==undefined){ const t=countsObj[cn]; el.textContent=t+' '+getPluralForm(t,'РїСЂРµРґР»РѕР¶РµРЅРёРµ','РїСЂРµРґР»РѕР¶РµРЅРёСЏ','РїСЂРµРґР»РѕР¶РµРЅРёР№') }
   })
 }
 export function applyFallbackCounters(){ renderCountersUI(fallbackCounts); }
 export function updateCategoryCounters(){
   try {
-    var counts={"Код и Скрипты":0,"Дизайн и Арт":0,"Тексты и Локализация":0,"Продвижение и Трафик":0,"Саунд и Видеомонтаж":0,"ИИ и Нейросети":0,"Буст и Услуги":0,"Гейминг и Dota 2":0}
+    var counts={"РљРѕРґ Рё РЎРєСЂРёРїС‚С‹":0,"Р”РёР·Р°Р№РЅ Рё РђСЂС‚":0,"РўРµРєСЃС‚С‹ Рё Р›РѕРєР°Р»РёР·Р°С†РёСЏ":0,"РџСЂРѕРґРІРёР¶РµРЅРёРµ Рё РўСЂР°С„РёРє":0,"РЎР°СѓРЅРґ Рё Р’РёРґРµРѕРјРѕРЅС‚Р°Р¶":0,"РР Рё РќРµР№СЂРѕСЃРµС‚Рё":0,"Р‘СѓСЃС‚ Рё РЈСЃР»СѓРіРё":0,"Р“РµР№РјРёРЅРі Рё Dota 2":0}
     var toName=function(cat){ var c=CATS.find(function(c){return c.id===cat;}); return c?c.name: (CATEGORY_MAPPER[cat]||cat); }
     App.state.tasks.forEach(function(t){ if(t.status!=='closed'&&t.status!=='completed'){ var n=toName(t.category); if(counts[n]!==undefined)counts[n]++; } })
     App.state.services.forEach(function(s){ var n=toName(s.category); if(counts[n]!==undefined)counts[n]++; })
@@ -324,7 +324,7 @@ export async function toggleVoiceRecord(){
       mediaRecorder.start()
       isRecording = true
       btn.classList.add('recording-active')
-    } catch(e){ toast('Микрофон недоступен','error') }
+    } catch(e){ toast('РњРёРєСЂРѕС„РѕРЅ РЅРµРґРѕСЃС‚СѓРїРµРЅ','error') }
   } else {
     mediaRecorder.stop()
     isRecording = false
@@ -335,16 +335,16 @@ export async function toggleVoiceRecord(){
 /* ----- daily quests ----- */
 const QUEST_POOLS = {
   freelancer: [
-    { id:'respondTavern', label:'Откликнуться на 1 проект в Таверне', target:1, reward:5, icon:'⚔️' },
-    { id:'sendChat', label:'Отправить 5 сообщений в чате', target:5, reward:3, icon:'💬' },
-    { id:'addPortfolio', label:'Добавить 1 работу в портфолио', target:1, reward:5, icon:'🖼️' },
-    { id:'changeStatus', label:'Изменить статус в профиле', target:1, reward:2, icon:'🔄' },
+    { id:'respondTavern', label:'РћС‚РєР»РёРєРЅСѓС‚СЊСЃСЏ РЅР° 1 РїСЂРѕРµРєС‚ РІ РўР°РІРµСЂРЅРµ', target:1, reward:5, icon:'вљ”пёЏ' },
+    { id:'sendChat', label:'РћС‚РїСЂР°РІРёС‚СЊ 5 СЃРѕРѕР±С‰РµРЅРёР№ РІ С‡Р°С‚Рµ', target:5, reward:3, icon:'рџ’¬' },
+    { id:'addPortfolio', label:'Р”РѕР±Р°РІРёС‚СЊ 1 СЂР°Р±РѕС‚Сѓ РІ РїРѕСЂС‚С„РѕР»РёРѕ', target:1, reward:5, icon:'рџ–јпёЏ' },
+    { id:'changeStatus', label:'РР·РјРµРЅРёС‚СЊ СЃС‚Р°С‚СѓСЃ РІ РїСЂРѕС„РёР»Рµ', target:1, reward:2, icon:'рџ”„' },
   ],
   client: [
-    { id:'createTask', label:'Создать 1 новое задание на бирже', target:1, reward:5, icon:'📋' },
-    { id:'viewProfiles', label:'Просмотреть 3 профиля фрилансеров', target:3, reward:2, icon:'👤' },
-    { id:'writeFirstMsg', label:'Написать первое сообщение исполнителю', target:1, reward:3, icon:'✉️' },
-    { id:'makeOrder', label:'Оформить 1 сделку/заказ', target:1, reward:10, icon:'🤝' },
+    { id:'createTask', label:'РЎРѕР·РґР°С‚СЊ 1 РЅРѕРІРѕРµ Р·Р°РґР°РЅРёРµ РЅР° Р±РёСЂР¶Рµ', target:1, reward:5, icon:'рџ“‹' },
+    { id:'viewProfiles', label:'РџСЂРѕСЃРјРѕС‚СЂРµС‚СЊ 3 РїСЂРѕС„РёР»СЏ С„СЂРёР»Р°РЅСЃРµСЂРѕРІ', target:3, reward:2, icon:'рџ‘¤' },
+    { id:'writeFirstMsg', label:'РќР°РїРёСЃР°С‚СЊ РїРµСЂРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ РёСЃРїРѕР»РЅРёС‚РµР»СЋ', target:1, reward:3, icon:'вњ‰пёЏ' },
+    { id:'makeOrder', label:'РћС„РѕСЂРјРёС‚СЊ 1 СЃРґРµР»РєСѓ/Р·Р°РєР°Р·', target:1, reward:10, icon:'рџ¤ќ' },
   ]
 }
 function getQuestKey(){ const u=App.me(); return 'quests_'+((u&&u.id)||'anon') }
@@ -380,7 +380,7 @@ export async function claimQuestReward(questId){
     const w=document.querySelector('#connectsCount, .connects-count'); if(w)w.textContent=nc
   }
   showQuestsModal()
-  showCustomNotification('Награда получена!','Вы получили +'+q.reward+' коннектов за «'+q.label+'»','success')
+  showCustomNotification('РќР°РіСЂР°РґР° РїРѕР»СѓС‡РµРЅР°!','Р’С‹ РїРѕР»СѓС‡РёР»Рё +'+q.reward+' РєРѕРЅРЅРµРєС‚РѕРІ Р·Р° В«'+q.label+'В»','success')
 }
 function timeToMidnight(){
   const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,0)-n
@@ -388,18 +388,18 @@ function timeToMidnight(){
 export function showQuestsModal(){
   showQuestsModal_impl()
 }
-/* quests modal rendered inline to avoid circular dep — called from window binding */
+/* quests modal rendered inline to avoid circular dep вЂ” called from window binding */
 export function showQuestsModal_impl(){
   const qs=getQuests(); const totalDone=qs.filter(q=>q.claimed).length
   const totalAll=qs.length; const me=App.me()
   const { openModal, closeModal } = await_ui()
-  openModal('<button class="close" data-close>&times;</button><div class="quests-modal"><h2>🎯 Ежедневные квесты</h2><p class="sub">'+(me?'Выполняй задания и зарабатывай коннекты':'Войди, чтобы получать квесты')+'</p><div class="quests-list">'+
+  openModal('<button class="close" data-close>&times;</button><div class="quests-modal"><h2>рџЋЇ Р•Р¶РµРґРЅРµРІРЅС‹Рµ РєРІРµСЃС‚С‹</h2><p class="sub">'+(me?'Р’С‹РїРѕР»РЅСЏР№ Р·Р°РґР°РЅРёСЏ Рё Р·Р°СЂР°Р±Р°С‚С‹РІР°Р№ РєРѕРЅРЅРµРєС‚С‹':'Р’РѕР№РґРё, С‡С‚РѕР±С‹ РїРѕР»СѓС‡Р°С‚СЊ РєРІРµСЃС‚С‹')+'</p><div class="quests-list">'+
     qs.map(q=>{
       const pct=Math.round((q.progress/q.target)*100)
-      const statusHtml=q.claimed?'<span class="q-badge q-done">✅ Выполнено</span>':(q.progress>=q.target?'<button class="btn-primary btn-sm q-claim-btn" onclick="window.claimQuestReward(\''+q.id+'\')">🎁 Забрать награду</button>':'<span class="q-badge q-progress">В процессе</span>')
-      return '<div class="quest-item"><div class="q-icon">'+q.icon+'</div><div class="q-body"><div class="q-label">'+q.label+'</div><div class="q-bar-wrap"><div class="q-bar"><div class="q-bar-fill" style="width:'+pct+'%"></div></div><span class="q-counter">'+q.progress+'/'+q.target+'</span></div><div class="q-reward">+'+(q.reward)+' коннект'+(q.reward>1?'ов':'')+'</div></div><div class="q-status">'+statusHtml+'</div></div>'
+      const statusHtml=q.claimed?'<span class="q-badge q-done">вњ… Р’С‹РїРѕР»РЅРµРЅРѕ</span>':(q.progress>=q.target?'<button class="btn-primary btn-sm q-claim-btn" onclick="window.claimQuestReward(\''+q.id+'\')">рџЋЃ Р—Р°Р±СЂР°С‚СЊ РЅР°РіСЂР°РґСѓ</button>':'<span class="q-badge q-progress">Р’ РїСЂРѕС†РµСЃСЃРµ</span>')
+      return '<div class="quest-item"><div class="q-icon">'+q.icon+'</div><div class="q-body"><div class="q-label">'+q.label+'</div><div class="q-bar-wrap"><div class="q-bar"><div class="q-bar-fill" style="width:'+pct+'%"></div></div><span class="q-counter">'+q.progress+'/'+q.target+'</span></div><div class="q-reward">+'+(q.reward)+' РєРѕРЅРЅРµРєС‚'+(q.reward>1?'РѕРІ':'')+'</div></div><div class="q-status">'+statusHtml+'</div></div>'
     }).join('')+
-    '</div><div class="quests-footer">Выполнено: '+totalDone+'/'+totalAll+' · До обновления: <span id="questsTimer">'+formatCountdown(timeToMidnight())+'</span></div></div>')
+    '</div><div class="quests-footer">Р’С‹РїРѕР»РЅРµРЅРѕ: '+totalDone+'/'+totalAll+' В· Р”Рѕ РѕР±РЅРѕРІР»РµРЅРёСЏ: <span id="questsTimer">'+formatCountdown(timeToMidnight())+'</span></div></div>')
   $('[data-close]').onclick = closeModal
   if(document.getElementById('questsTimer')){
     const iv=setInterval(()=>{
@@ -418,9 +418,9 @@ export async function changeUserStatus(status){
   const dot = document.querySelector('.status-indicator-dot')
   const label = document.querySelector('.status-text-label')
   if(dot){ dot.className='status-indicator-dot'
-    if(status==='free'){ dot.classList.add('status-free'); if(label) label.textContent='Свободен для заказов' }
-    else if(status==='busy'){ dot.classList.add('status-busy'); if(label) label.textContent='Занят работой' }
-    else if(status==='dota'){ dot.classList.add('status-dota'); if(label) label.textContent='В игре (Dota 2)' }
+    if(status==='free'){ dot.classList.add('status-free'); if(label) label.textContent='РЎРІРѕР±РѕРґРµРЅ РґР»СЏ Р·Р°РєР°Р·РѕРІ' }
+    else if(status==='busy'){ dot.classList.add('status-busy'); if(label) label.textContent='Р—Р°РЅСЏС‚ СЂР°Р±РѕС‚РѕР№' }
+    else if(status==='dota'){ dot.classList.add('status-dota'); if(label) label.textContent='Р’ РёРіСЂРµ (Dota 2)' }
   }
   localStorage.setItem('user_activity_status', status)
   const me = App.me()
@@ -430,14 +430,14 @@ export async function changeUserStatus(status){
   const { error } = await sb.from('profiles').update({ activity_status: status }).eq('id', me.id)
   if (error){
     console.error('changeUserStatus failed:', error.message, error)
-    toast('Не удалось сохранить статус: ' + error.message, 'error')
+    toast('РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕС…СЂР°РЅРёС‚СЊ СЃС‚Р°С‚СѓСЃ: ' + error.message, 'error')
     return
   }
   window.render()
 }
 
 /* =================================================================
-   App — main state machine
+   App вЂ” main state machine
    ================================================================= */
 export const App = {
   state: {
@@ -457,11 +457,11 @@ export const App = {
   async init(){
     const loader = document.getElementById('app-loader') || document.querySelector('.loader-overlay')
     try {
-      console.log('Запуск инициализации ShiLOT...')
+      console.log('Р—Р°РїСѓСЃРє РёРЅРёС†РёР°Р»РёР·Р°С†РёРё ShiLOT...')
       const hash = location.hash
       if (hash && (hash.includes('access_token=') || hash.includes('type=signup') || hash.includes('type=recovery') || hash.includes('error=access_denied'))){
         if (hash.includes('error=access_denied')){
-          toast('Вход через Google отменён', 'error')
+          toast('Р’С…РѕРґ С‡РµСЂРµР· Google РѕС‚РјРµРЅС‘РЅ', 'error')
           history.replaceState(null,'',location.pathname)
         }
         const params = new URLSearchParams(hash.replace(/^#/,''))
@@ -477,7 +477,7 @@ export const App = {
         const { data } = await sb.auth.getSession()
         session = data?.session
       } catch(e) {
-        console.error('Ошибка проверки сессии Supabase:', e)
+        console.error('РћС€РёР±РєР° РїСЂРѕРІРµСЂРєРё СЃРµСЃСЃРёРё Supabase:', e)
         session = null
       }
       this.state.session = session?.user?.id || null
@@ -580,7 +580,7 @@ export const App = {
     } finally {
       if (loader) {
         loader.style.display = 'none'
-        console.log('Экран загрузки скрыт.')
+        console.log('Р­РєСЂР°РЅ Р·Р°РіСЂСѓР·РєРё СЃРєСЂС‹С‚.')
       }
       this.state.isLoaded = true
       this.lazyFetchAll()
@@ -628,7 +628,7 @@ export const App = {
         if (res && res.error) {
           console.warn(`fetchAll: "${label}" query returned error:`, res.error.message || res.error)
           if (typeof toast === 'function' && (label === 'services' || label === 'profiles')) {
-            toast(`Не удалось загрузить ${label === 'services' ? 'услуги' : 'профили'}: ` + (res.error.message || 'ошибка сервера'), 'error')
+            toast(`РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РіСЂСѓР·РёС‚СЊ ${label === 'services' ? 'СѓСЃР»СѓРіРё' : 'РїСЂРѕС„РёР»Рё'}: ` + (res.error.message || 'РѕС€РёР±РєР° СЃРµСЂРІРµСЂР°'), 'error')
           }
           return { data: [], error: res.error }
         }
@@ -637,7 +637,7 @@ export const App = {
       catch(e) {
         console.warn(`fetchAll: "${label}" query failed:`, e)
         if (typeof toast === 'function' && (label === 'services' || label === 'profiles')) {
-          toast(`Ошибка при запросе ${label === 'services' ? 'услуг' : 'профилей'}: ` + (e?.message || String(e)), 'error')
+          toast(`РћС€РёР±РєР° РїСЂРё Р·Р°РїСЂРѕСЃРµ ${label === 'services' ? 'СѓСЃР»СѓРі' : 'РїСЂРѕС„РёР»РµР№'}: ` + (e?.message || String(e)), 'error')
         }
         return { data: [], error: e }
       }
@@ -705,7 +705,7 @@ export const App = {
     let q = sb.from(cfg.sb).select('*').range(from, to)
     if (cfg.order) q = q.order(cfg.order[0], { ascending: cfg.order[1] })
     const { data, error } = await q
-    if (error){ toast('Ошибка загрузки: ' + error.message, 'error'); return }
+    if (error){ toast('РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё: ' + error.message, 'error'); return }
     if (!data || data.length === 0){
       this.state.hasMore[table] = false
       return
@@ -750,17 +750,17 @@ export const App = {
     email = email.toLowerCase().trim()
     const loginPromise = sb.auth.signInWithPassword({ email, password })
     const timeout = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Превышено время ожидания. Попробуйте ещё раз.')), 12000)
+      setTimeout(() => reject(new Error('РџСЂРµРІС‹С€РµРЅРѕ РІСЂРµРјСЏ РѕР¶РёРґР°РЅРёСЏ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·.')), 12000)
     )
     let data, error
     try {
       ({ data, error } = await Promise.race([loginPromise, timeout]))
     } catch (e) {
-      return { ok:false, err: e?.message || 'Сетевая ошибка. Проверьте подключение.' }
+      return { ok:false, err: e?.message || 'РЎРµС‚РµРІР°СЏ РѕС€РёР±РєР°. РџСЂРѕРІРµСЂСЊС‚Рµ РїРѕРґРєР»СЋС‡РµРЅРёРµ.' }
     }
     if (error){
       const m = /Invalid login|invalid_grant|invalid|email/i.test(error.message)
-        ? 'Неверный email или пароль' : error.message
+        ? 'РќРµРІРµСЂРЅС‹Р№ email РёР»Рё РїР°СЂРѕР»СЊ' : error.message
       return { ok:false, err: m }
     }
     this.state.session = data.user.id
@@ -772,14 +772,14 @@ export const App = {
     return { ok:true, user }
   },
   async resetPassword(email){
-    if (!email) throw new Error('Введите email')
+    if (!email) throw new Error('Р’РІРµРґРёС‚Рµ email')
     const { error } = await sb.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin + window.location.pathname,
     })
     if (error) throw error
   },
   async updatePassword(newPassword){
-    if (!newPassword || newPassword.length < 6) throw new Error('Минимум 6 символов')
+    if (!newPassword || newPassword.length < 6) throw new Error('РњРёРЅРёРјСѓРј 6 СЃРёРјРІРѕР»РѕРІ')
     const { error } = await sb.auth.updateUser({ password: newPassword })
     if (error) throw error
   },
@@ -790,25 +790,25 @@ export const App = {
       options: { data: { name: name.trim(), role } },
     })
     const timeout = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Превышено время ожидания. Попробуйте ещё раз.')), 12000)
+      setTimeout(() => reject(new Error('РџСЂРµРІС‹С€РµРЅРѕ РІСЂРµРјСЏ РѕР¶РёРґР°РЅРёСЏ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·.')), 12000)
     )
     let data, error
     try {
       ({ data, error } = await Promise.race([signUpPromise, timeout]))
     } catch (e) {
-      return { ok:false, err: e?.message || 'Сетевая ошибка. Проверьте подключение.' }
+      return { ok:false, err: e?.message || 'РЎРµС‚РµРІР°СЏ РѕС€РёР±РєР°. РџСЂРѕРІРµСЂСЊС‚Рµ РїРѕРґРєР»СЋС‡РµРЅРёРµ.' }
     }
     if (error){
       const m = error.message || ''
       let msg = m
-      if (/already registered|exists|duplicate|registered/i.test(m)) msg = 'Пользователь с таким email уже зарегистрирован'
-      else if (/password/i.test(m) && /short|6|weak/i.test(m)) msg = 'Пароль слишком короткий (минимум 6 символов)'
-      else if (/email/i.test(m) && /invalid|valid/i.test(m)) msg = 'Некорректный email'
-      else if (/rate.?limit|too many/i.test(m)) msg = 'Слишком много попыток. Подождите минуту.'
+      if (/already registered|exists|duplicate|registered/i.test(m)) msg = 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ СЃ С‚Р°РєРёРј email СѓР¶Рµ Р·Р°СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°РЅ'
+      else if (/password/i.test(m) && /short|6|weak/i.test(m)) msg = 'РџР°СЂРѕР»СЊ СЃР»РёС€РєРѕРј РєРѕСЂРѕС‚РєРёР№ (РјРёРЅРёРјСѓРј 6 СЃРёРјРІРѕР»РѕРІ)'
+      else if (/email/i.test(m) && /invalid|valid/i.test(m)) msg = 'РќРµРєРѕСЂСЂРµРєС‚РЅС‹Р№ email'
+      else if (/rate.?limit|too many/i.test(m)) msg = 'РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ РїРѕРїС‹С‚РѕРє. РџРѕРґРѕР¶РґРёС‚Рµ РјРёРЅСѓС‚Сѓ.'
       return { ok:false, err: msg }
     }
     if (!data?.session && !data?.user?.email_confirmed_at){
-      return { ok:false, err: 'Подтверждение email обязательно. Откройте письмо и подтвердите регистрацию.' }
+      return { ok:false, err: 'РџРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ email РѕР±СЏР·Р°С‚РµР»СЊРЅРѕ. РћС‚РєСЂРѕР№С‚Рµ РїРёСЃСЊРјРѕ Рё РїРѕРґС‚РІРµСЂРґРёС‚Рµ СЂРµРіРёСЃС‚СЂР°С†РёСЋ.' }
     }
     this.state.session = data.user?.id || null
     if (this.state.session){
@@ -819,7 +819,7 @@ export const App = {
           email,
           name: name.trim(),
           role,
-          bio: role === 'freelancer' ? 'Привет! Я фрилансер на ShiLOT.' : 'Заказчик на ShiLOT.',
+          bio: role === 'freelancer' ? 'РџСЂРёРІРµС‚! РЇ С„СЂРёР»Р°РЅСЃРµСЂ РЅР° ShiLOT.' : 'Р—Р°РєР°Р·С‡РёРє РЅР° ShiLOT.',
         }
         if (referredBy) {
           profileData.referred_by = referredBy
@@ -957,8 +957,8 @@ export const App = {
 
   /* ----- mutations ----- */
   async createTask({ title, description, category, budget }){
-    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
-    if (!rateLimit('task:'+me.id, 5, 60000)) throw new Error('Слишком много заданий. Подождите минуту.')
+    const me = this.me(); if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
+    if (!rateLimit('task:'+me.id, 5, 60000)) throw new Error('РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ Р·Р°РґР°РЅРёР№. РџРѕРґРѕР¶РґРёС‚Рµ РјРёРЅСѓС‚Сѓ.')
     const { data, error } = await sb.from('jobs').insert([{
       title, description, category, budget: Number(budget)||0, client_id: me.id, status: 'open',
     }]).select().single()
@@ -968,16 +968,16 @@ export const App = {
     const freelancers = this.state.users.filter(u => u.role === 'freelancer')
     for (const f of freelancers){
       this.createNotification(f.id, 'order',
-        `Новое задание: ${t.title}`,
-        `${me.name} ищет исполнителя, бюджет ${t.budget}₽`, { taskId: t.id },
+        `РќРѕРІРѕРµ Р·Р°РґР°РЅРёРµ: ${t.title}`,
+        `${me.name} РёС‰РµС‚ РёСЃРїРѕР»РЅРёС‚РµР»СЏ, Р±СЋРґР¶РµС‚ ${t.budget}в‚Ѕ`, { taskId: t.id },
         '#task/' + t.id)
     }
     return t
   },
   async adminCreateTask({ title, description, category, budget, clientId, autoApprove }){
     const me = this.me()
-    if (!me || !this.isAdmin()) throw new Error('Доступ только администратору')
-    if (!clientId) throw new Error('Не выбран клиент')
+    if (!me || !this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
+    if (!clientId) throw new Error('РќРµ РІС‹Р±СЂР°РЅ РєР»РёРµРЅС‚')
     const payload = {
       title, description, category, budget: Number(budget)||0,
       client_id: clientId, status: 'open',
@@ -1001,8 +1001,8 @@ export const App = {
   async respond(taskId, message){
     const me = this.me(); const t = this.task(taskId)
     if (!me || !t) return null
-    if (t.clientId === me.id) return { err: 'Вы не можете откликнуться на своё задание' }
-    if (!rateLimit('respond:'+me.id, 3, 10000)) return { err: 'Слишком много откликов. Подождите 10 секунд.' }
+    if (t.clientId === me.id) return { err: 'Р’С‹ РЅРµ РјРѕР¶РµС‚Рµ РѕС‚РєР»РёРєРЅСѓС‚СЊСЃСЏ РЅР° СЃРІРѕС‘ Р·Р°РґР°РЅРёРµ' }
+    if (!rateLimit('respond:'+me.id, 3, 10000)) return { err: 'РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ РѕС‚РєР»РёРєРѕРІ. РџРѕРґРѕР¶РґРёС‚Рµ 10 СЃРµРєСѓРЅРґ.' }
     if (this.state.responses.some(r => r.taskId === taskId && r.freelancerId === me.id)) {
       return { dup:true }
     }
@@ -1018,16 +1018,16 @@ export const App = {
     await spendConnect(me.id, cc.connects)
     upsertById(this.state.responses, fromApplication(appl))
     const chat = await this.ensureChat(me.id, t.clientId, { taskId })
-    await this.sendMessage(chat.id, me.id, `Отклик на «${t.title}»: ${message}`)
+    await this.sendMessage(chat.id, me.id, `РћС‚РєР»РёРє РЅР° В«${t.title}В»: ${message}`)
     this.createNotification(t.clientId, 'proposal',
-      `Новый отклик на «${t.title}»`,
-      `${me.name} откликнулся на ваше задание`, { taskId: t.id, freelancerId: me.id },
+      `РќРѕРІС‹Р№ РѕС‚РєР»РёРє РЅР° В«${t.title}В»`,
+      `${me.name} РѕС‚РєР»РёРєРЅСѓР»СЃСЏ РЅР° РІР°С€Рµ Р·Р°РґР°РЅРёРµ`, { taskId: t.id, freelancerId: me.id },
       '#task/' + t.id)
     return { ok:true, response: fromApplication(appl), chatId: chat.id }
   },
   async createService({ title, description, price, category }){
-    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
-    if (!rateLimit('svc:'+me.id, 5, 60000)) throw new Error('Слишком много услуг. Подождите минуту.')
+    const me = this.me(); if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
+    if (!rateLimit('svc:'+me.id, 5, 60000)) throw new Error('РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ СѓСЃР»СѓРі. РџРѕРґРѕР¶РґРёС‚Рµ РјРёРЅСѓС‚Сѓ.')
     const { data, error } = await sb.from('services').insert([{
       title, description, price: Number(price)||0, category, freelancer_id: me.id,
     }]).select().single()
@@ -1046,11 +1046,11 @@ export const App = {
   },
   async orderService(serviceId, message){
     const me = this.me(); const s = this.service(serviceId)
-    if (!me) return { err: 'Войдите в аккаунт' }
-    if (!s) return { err: 'Услуга не найдена' }
+    if (!me) return { err: 'Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚' }
+    if (!s) return { err: 'РЈСЃР»СѓРіР° РЅРµ РЅР°Р№РґРµРЅР°' }
     if (s.freelancerId === me.id) return { self:true }
-    if (!s.price || s.price < 1) return { err: 'Некорректная цена услуги' }
-    if (!rateLimit('order:'+me.id, 3, 10000)) return { err: 'Слишком много заказов. Подождите 10 секунд.' }
+    if (!s.price || s.price < 1) return { err: 'РќРµРєРѕСЂСЂРµРєС‚РЅР°СЏ С†РµРЅР° СѓСЃР»СѓРіРё' }
+    if (!rateLimit('order:'+me.id, 3, 10000)) return { err: 'РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ Р·Р°РєР°Р·РѕРІ. РџРѕРґРѕР¶РґРёС‚Рµ 10 СЃРµРєСѓРЅРґ.' }
     const existing = this.state.orders.find(o => o.serviceId === serviceId && o.clientId === me.id && (o.status === 'created' || o.status === 'paid_escrow' || o.status === 'in_progress'))
     if (existing) return { dup:true }
     const { data: ord, error } = await sb.from('orders').insert([{
@@ -1062,12 +1062,12 @@ export const App = {
     const order = fromOrder(ord)
     upsertById(this.state.orders, order)
     this.createNotification(s.freelancerId, 'order',
-      'Новый заказ на вашу услугу',
-      `«${s.title}» от ${me.name}`, { orderId: order.id },
+      'РќРѕРІС‹Р№ Р·Р°РєР°Р· РЅР° РІР°С€Сѓ СѓСЃР»СѓРіСѓ',
+      `В«${s.title}В» РѕС‚ ${me.name}`, { orderId: order.id },
       '#me?tab=orders')
     const chat = await this.ensureChat(me.id, s.freelancerId, { orderId: order.id })
     await this.sendMessage(chat.id, me.id,
-      `Оформил заказ на услугу «${s.title}».${message ? ' Комментарий: ' + message : ''}`)
+      `РћС„РѕСЂРјРёР» Р·Р°РєР°Р· РЅР° СѓСЃР»СѓРіСѓ В«${s.title}В».${message ? ' РљРѕРјРјРµРЅС‚Р°СЂРёР№: ' + message : ''}`)
     return { ok:true, order, chatId: chat.id }
   },
   async setOrderStatus(id, status, paymentProof, disputeReason){
@@ -1120,21 +1120,21 @@ export const App = {
       upsertById(this.state.orders, order)
       const otherId = order.clientId === me.id ? order.freelancerId : order.clientId
       const statusLabels = {
-        created:'Ожидает оплаты', paid_escrow:'Оплачено (эскроу)',
-        in_progress:'В работе', under_review:'На проверке',
-        completed:'Завершён', cancelled:'Отменён', disputed:'Спор',
+        created:'РћР¶РёРґР°РµС‚ РѕРїР»Р°С‚С‹', paid_escrow:'РћРїР»Р°С‡РµРЅРѕ (СЌСЃРєСЂРѕСѓ)',
+        in_progress:'Р’ СЂР°Р±РѕС‚Рµ', under_review:'РќР° РїСЂРѕРІРµСЂРєРµ',
+        completed:'Р—Р°РІРµСЂС€С‘РЅ', cancelled:'РћС‚РјРµРЅС‘РЅ', disputed:'РЎРїРѕСЂ',
       }
       this.createNotification(otherId, 'order',
-        `Статус заказа изменён: ${statusLabels[status]||status}`,
-        `Заказ «${order.title}» теперь «${statusLabels[status]||status}»`, { orderId: order.id },
+        `РЎС‚Р°С‚СѓСЃ Р·Р°РєР°Р·Р° РёР·РјРµРЅС‘РЅ: ${statusLabels[status]||status}`,
+        `Р—Р°РєР°Р· В«${order.title}В» С‚РµРїРµСЂСЊ В«${statusLabels[status]||status}В»`, { orderId: order.id },
         '#me?tab=orders')
       const other = this.user(otherId)
       if (other && other.email){
         this.sendEmail(other.email,
-          `Статус заказа изменён — ShiLOT`,
-          `<h2>Статус заказа: ${statusLabels[status]||status}</h2>
-           <p>Заказ <strong>${esc(order.title)}</strong> #${order.id} теперь «${statusLabels[status]||status}».</p>
-           <p><a href="${location.origin}${location.pathname}#me?tab=orders">Открыть заказы</a></p>`)
+          `РЎС‚Р°С‚СѓСЃ Р·Р°РєР°Р·Р° РёР·РјРµРЅС‘РЅ вЂ” ShiLOT`,
+          `<h2>РЎС‚Р°С‚СѓСЃ Р·Р°РєР°Р·Р°: ${statusLabels[status]||status}</h2>
+           <p>Р—Р°РєР°Р· <strong>${esc(order.title)}</strong> #${order.id} С‚РµРїРµСЂСЊ В«${statusLabels[status]||status}В».</p>
+           <p><a href="${location.origin}${location.pathname}#me?tab=orders">РћС‚РєСЂС‹С‚СЊ Р·Р°РєР°Р·С‹</a></p>`)
       }
       return true
     } catch(e){
@@ -1145,9 +1145,9 @@ export const App = {
   async markOrderDone(orderId){
     const me = this.me(); if (!me) return false
     const o = this.order(orderId); if (!o) return false
-    if (o.freelancerId !== me.id){ toast('Только исполнитель может сдать работу','error'); return false }
+    if (o.freelancerId !== me.id){ toast('РўРѕР»СЊРєРѕ РёСЃРїРѕР»РЅРёС‚РµР»СЊ РјРѕР¶РµС‚ СЃРґР°С‚СЊ СЂР°Р±РѕС‚Сѓ','error'); return false }
     if (o.status !== 'in_progress' && o.status !== 'under_review'){
-      toast('Сдать работу можно только для активного заказа','error'); return false
+      toast('РЎРґР°С‚СЊ СЂР°Р±РѕС‚Сѓ РјРѕР¶РЅРѕ С‚РѕР»СЊРєРѕ РґР»СЏ Р°РєС‚РёРІРЅРѕРіРѕ Р·Р°РєР°Р·Р°','error'); return false
     }
     const days = Math.max(1, Math.min(30, Number(o.autoCloseDays || 3)))
     const now = new Date()
@@ -1163,30 +1163,30 @@ export const App = {
       const { data, error } = await sb.from('orders').update(patch).eq('id', orderId).select().single()
       if (error){
         console.error('markOrderDone error:', error)
-        toast('Не удалось сдать работу: ' + (error.message||'ошибка БД'), 'error')
+        toast('РќРµ СѓРґР°Р»РѕСЃСЊ СЃРґР°С‚СЊ СЂР°Р±РѕС‚Сѓ: ' + (error.message||'РѕС€РёР±РєР° Р‘Р”'), 'error')
         return false
       }
       const order = fromOrder(data)
       upsertById(this.state.orders, order)
       this.createNotification(order.clientId, 'order',
-        'Исполнитель сдал работу',
-        `Заказ «${order.title}» ожидает вашей проверки. Авто-закрытие через ${days} дн.`,
+        'РСЃРїРѕР»РЅРёС‚РµР»СЊ СЃРґР°Р» СЂР°Р±РѕС‚Сѓ',
+        `Р—Р°РєР°Р· В«${order.title}В» РѕР¶РёРґР°РµС‚ РІР°С€РµР№ РїСЂРѕРІРµСЂРєРё. РђРІС‚Рѕ-Р·Р°РєСЂС‹С‚РёРµ С‡РµСЂРµР· ${days} РґРЅ.`,
         { orderId: order.id },
         '#me?tab=orders')
       const client = this.user(order.clientId)
       if (client && client.email){
         this.sendEmail(client.email,
-          `Исполнитель сдал работу — ShiLOT`,
-          `<h2>Работа по заказу сдана</h2>
-           <p>Заказ <strong>${esc(order.title)}</strong> ожидает вашей проверки.</p>
-           <p>Авто-закрытие через <strong>${days} дн.</strong> — примите работу или откройте спор.</p>
-           <p><a href="${location.origin}${location.pathname}#me?tab=orders">Проверить заказ</a></p>`)
+          `РСЃРїРѕР»РЅРёС‚РµР»СЊ СЃРґР°Р» СЂР°Р±РѕС‚Сѓ вЂ” ShiLOT`,
+          `<h2>Р Р°Р±РѕС‚Р° РїРѕ Р·Р°РєР°Р·Сѓ СЃРґР°РЅР°</h2>
+           <p>Р—Р°РєР°Р· <strong>${esc(order.title)}</strong> РѕР¶РёРґР°РµС‚ РІР°С€РµР№ РїСЂРѕРІРµСЂРєРё.</p>
+           <p>РђРІС‚Рѕ-Р·Р°РєСЂС‹С‚РёРµ С‡РµСЂРµР· <strong>${days} РґРЅ.</strong> вЂ” РїСЂРёРјРёС‚Рµ СЂР°Р±РѕС‚Сѓ РёР»Рё РѕС‚РєСЂРѕР№С‚Рµ СЃРїРѕСЂ.</p>
+           <p><a href="${location.origin}${location.pathname}#me?tab=orders">РџСЂРѕРІРµСЂРёС‚СЊ Р·Р°РєР°Р·</a></p>`)
       }
-      toast(`Работа сдана. Авто-закрытие через ${days} дн.`, 'success')
+      toast(`Р Р°Р±РѕС‚Р° СЃРґР°РЅР°. РђРІС‚Рѕ-Р·Р°РєСЂС‹С‚РёРµ С‡РµСЂРµР· ${days} РґРЅ.`, 'success')
       return true
     } catch(e){
       console.error('markOrderDone exception:', e)
-      toast('Не удалось сдать работу','error')
+      toast('РќРµ СѓРґР°Р»РѕСЃСЊ СЃРґР°С‚СЊ СЂР°Р±РѕС‚Сѓ','error')
       return false
     }
   },
@@ -1219,15 +1219,15 @@ export const App = {
       for (const o of closed){
         const otherId = me && me.id === o.clientId ? o.freelancerId : o.clientId
         this.createNotification(otherId, 'order',
-          '⚡ Заказ авто-закрыт',
-          `Заказ «${o.title}» автоматически завершён: клиент не подтвердил в течение ${o.autoCloseDays || 3} дн.`,
+          'вљЎ Р—Р°РєР°Р· Р°РІС‚Рѕ-Р·Р°РєСЂС‹С‚',
+          `Р—Р°РєР°Р· В«${o.title}В» Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё Р·Р°РІРµСЂС€С‘РЅ: РєР»РёРµРЅС‚ РЅРµ РїРѕРґС‚РІРµСЂРґРёР» РІ С‚РµС‡РµРЅРёРµ ${o.autoCloseDays || 3} РґРЅ.`,
           { orderId: o.id },
           '#me?tab=orders')
       }
       if (closed.length === 1){
-        toast('⚡ 1 заказ авто-закрыт','info')
+        toast('вљЎ 1 Р·Р°РєР°Р· Р°РІС‚Рѕ-Р·Р°РєСЂС‹С‚','info')
       } else {
-        toast(`⚡ ${closed.length} заказов авто-закрыто`,'info')
+        toast(`вљЎ ${closed.length} Р·Р°РєР°Р·РѕРІ Р°РІС‚Рѕ-Р·Р°РєСЂС‹С‚Рѕ`,'info')
       }
       return closed.length
     } catch(e){
@@ -1237,7 +1237,7 @@ export const App = {
   },
   async ensureChat(a, b, ctx={}){
     const me = this.me()
-    if (!me) throw new Error('Войдите в аккаунт')
+    if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
     const [clientId, freelancerId] = a < b ? [a, b] : [b, a]
     let existing = this.state.chats.find(c =>
       c.clientId === clientId && c.freelancerId === freelancerId
@@ -1261,19 +1261,19 @@ export const App = {
     const raw = (text||'').trim()
     const isMediaMsg = raw.startsWith('[IMAGE_MSG]:') || raw.startsWith('[VOICE_MSG]:')
     const t = isMediaMsg ? raw.replace(/^\[(IMAGE_MSG|VOICE_MSG)\]:/,'').trim() : raw
-    if (!t && !imageUrl && !fileName) { toast('Пустое сообщение','error'); return false }
-    if (!isMediaMsg && t.length > 3000) { toast('Максимум 3000 символов','error'); return false }
-    if (!rateLimit('msg:'+senderId, 10, 2000)) { toast('Слишком часто','error'); return false }
-    if (!rateLimit('msg:'+senderId, 10, 2000)) { toast('Слишком часто','error'); return false }
+    if (!t && !imageUrl && !fileName) { toast('РџСѓСЃС‚РѕРµ СЃРѕРѕР±С‰РµРЅРёРµ','error'); return false }
+    if (!isMediaMsg && t.length > 3000) { toast('РњР°РєСЃРёРјСѓРј 3000 СЃРёРјРІРѕР»РѕРІ','error'); return false }
+    if (!rateLimit('msg:'+senderId, 10, 2000)) { toast('РЎР»РёС€РєРѕРј С‡Р°СЃС‚Рѕ','error'); return false }
+    if (!rateLimit('msg:'+senderId, 10, 2000)) { toast('РЎР»РёС€РєРѕРј С‡Р°СЃС‚Рѕ','error'); return false }
     const _sendTimestamps = this._sendTimestamps || (this._sendTimestamps = [])
     const now = Date.now()
     _sendTimestamps.push(now)
     while (_sendTimestamps[0] < now - 10000) _sendTimestamps.shift()
-    if (_sendTimestamps.length > 5) { toast('Более 5 сообщений за 10 секунд','error'); return false }
+    if (_sendTimestamps.length > 5) { toast('Р‘РѕР»РµРµ 5 СЃРѕРѕР±С‰РµРЅРёР№ Р·Р° 10 СЃРµРєСѓРЅРґ','error'); return false }
     if (!isMediaMsg) {
       const _lastText = this._lastText || (this._lastText = {})
       const dupKey = senderId + ':' + chatId
-      if (t && _lastText[dupKey] === t) { toast('Повторяющееся сообщение','error'); return false }
+      if (t && _lastText[dupKey] === t) { toast('РџРѕРІС‚РѕСЂСЏСЋС‰РµРµСЃСЏ СЃРѕРѕР±С‰РµРЅРёРµ','error'); return false }
       if (t) _lastText[dupKey] = t
     }
 
@@ -1312,7 +1312,7 @@ export const App = {
     const m = fromMessage(data)
     upsertById(this.state.messages, m)
     const c = this.chat(chatId)
-    const displayText = m.text && !hasOldFormat ? m.text.slice(0,60) : ((raw||'').startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : (raw||'').startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : t || (imageUrl&&(!fileType||fileType.startsWith('image/'))?'[Фото]':(fileName?'[Файл: '+fileName+']':'[Файл]')))
+    const displayText = m.text && !hasOldFormat ? m.text.slice(0,60) : ((raw||'').startsWith('[VOICE_MSG]:') ? 'рџЋ¤ Р“РѕР»РѕСЃРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ' : (raw||'').startsWith('[IMAGE_MSG]:') ? 'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ' : t || (imageUrl&&(!fileType||fileType.startsWith('image/'))?'[Р¤РѕС‚Рѕ]':(fileName?'[Р¤Р°Р№Р»: '+fileName+']':'[Р¤Р°Р№Р»]')))
     if (c){ c.lastText = displayText; c.lastAt = m.createdAt }
     const me = this.me()
     if (me){
@@ -1320,16 +1320,16 @@ export const App = {
       if (chat){
         const recipientId = chat.clientId === me.id ? chat.freelancerId : chat.clientId
         this.createNotification(recipientId, 'message',
-          `Новое сообщение от ${me.name}`,
+          `РќРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ РѕС‚ ${me.name}`,
           displayText.slice(0, 120), { chatId, senderId: me.id },
           '#messages?chat=' + chatId)
         const recipient = this.user(recipientId)
         if (recipient && recipient.email){
           this.sendEmail(recipient.email,
-            `Новое сообщение от ${me.name} — ShiLOT`,
-            `<h2>Новое сообщение</h2><p><strong>${esc(me.name)}</strong>:</p>
+            `РќРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ РѕС‚ ${me.name} вЂ” ShiLOT`,
+            `<h2>РќРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ</h2><p><strong>${esc(me.name)}</strong>:</p>
              <blockquote>${esc(displayText.slice(0, 200))}</blockquote>
-             <p><a href="${location.origin}${location.pathname}#messages?chat=${chatId}">Перейти к чату</a></p>`)
+             <p><a href="${location.origin}${location.pathname}#messages?chat=${chatId}">РџРµСЂРµР№С‚Рё Рє С‡Р°С‚Сѓ</a></p>`)
         }
       }
     }
@@ -1401,17 +1401,17 @@ export const App = {
   /* ----- reviews ----- */
   async addReview({ orderId, rating, text, targetRole }){
     const me = this.me(); const o = this.order(orderId)
-    if (!o || !me) return { err: 'Не авторизован' }
-    if (!rateLimit('review:'+me.id, 5, 30000)) return { err: 'Слишком много отзывов. Подождите 30 секунд.' }
+    if (!o || !me) return { err: 'РќРµ Р°РІС‚РѕСЂРёР·РѕРІР°РЅ' }
+    if (!rateLimit('review:'+me.id, 5, 30000)) return { err: 'РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ РѕС‚Р·С‹РІРѕРІ. РџРѕРґРѕР¶РґРёС‚Рµ 30 СЃРµРєСѓРЅРґ.' }
     targetRole = targetRole || 'freelancer'
-    if (!['freelancer','client'].includes(targetRole)) return { err: 'Недопустимая роль отзыва' }
-    if (targetRole === 'freelancer' && o.clientId !== me.id) return { err: 'Только заказчик может оценить фрилансера' }
-    if (targetRole === 'client' && o.freelancerId !== me.id) return { err: 'Только фрилансер может оценить заказчика' }
+    if (!['freelancer','client'].includes(targetRole)) return { err: 'РќРµРґРѕРїСѓСЃС‚РёРјР°СЏ СЂРѕР»СЊ РѕС‚Р·С‹РІР°' }
+    if (targetRole === 'freelancer' && o.clientId !== me.id) return { err: 'РўРѕР»СЊРєРѕ Р·Р°РєР°Р·С‡РёРє РјРѕР¶РµС‚ РѕС†РµРЅРёС‚СЊ С„СЂРёР»Р°РЅСЃРµСЂР°' }
+    if (targetRole === 'client' && o.freelancerId !== me.id) return { err: 'РўРѕР»СЊРєРѕ С„СЂРёР»Р°РЅСЃРµСЂ РјРѕР¶РµС‚ РѕС†РµРЅРёС‚СЊ Р·Р°РєР°Р·С‡РёРєР°' }
     if (this.state.reviews.some(r => r.orderId === orderId && r.reviewerId === me.id)) return { dup:true }
     const starsVal = Math.round(Math.max(1, Math.min(5, Number(rating)||5)))
     const t = (text||'').trim()
-    if (!t) return { err: 'Текст отзыва обязателен' }
-    if (t.length < 10) return { err: 'Минимум 10 символов' }
+    if (!t) return { err: 'РўРµРєСЃС‚ РѕС‚Р·С‹РІР° РѕР±СЏР·Р°С‚РµР»РµРЅ' }
+    if (t.length < 10) return { err: 'РњРёРЅРёРјСѓРј 10 СЃРёРјРІРѕР»РѕРІ' }
     const { data, error } = await sb.from('reviews').insert([{
       order_id: orderId, service_id: o.serviceId,
       reviewer_id: me.id, freelancer_id: targetRole === 'freelancer' ? o.freelancerId : o.clientId,
@@ -1425,8 +1425,8 @@ export const App = {
     const targetId = targetRole === 'freelancer' ? o.freelancerId : o.clientId
     await this.refreshUser(targetId)
     this.createNotification(targetId, 'review',
-      `${targetRole === 'freelancer' ? 'Новый отзыв от заказчика' : 'Новый отзыв от фрилансера'}`,
-      `Оценка: ${starsVal}★ «${esc(t.slice(0,100))}»`, { orderId, stars: starsVal, text: t },
+      `${targetRole === 'freelancer' ? 'РќРѕРІС‹Р№ РѕС‚Р·С‹РІ РѕС‚ Р·Р°РєР°Р·С‡РёРєР°' : 'РќРѕРІС‹Р№ РѕС‚Р·С‹РІ РѕС‚ С„СЂРёР»Р°РЅСЃРµСЂР°'}`,
+      `РћС†РµРЅРєР°: ${starsVal}в… В«${esc(t.slice(0,100))}В»`, { orderId, stars: starsVal, text: t },
       targetRole === 'freelancer' ? `#profile/${o.freelancerId}` : `#profile/${o.clientId}`)
     return { ok:true, review: fromReview(data) }
   },
@@ -1482,11 +1482,11 @@ export const App = {
     return this.createPayGatePayment(Number(amount))
   },
   async createPayGatePayment(amount, orderId){
-    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const me = this.me(); if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
     const token = (await sb.auth.getSession())?.data?.session?.access_token
-    if (!token) throw new Error('Сессия не найдена')
+    if (!token) throw new Error('РЎРµСЃСЃРёСЏ РЅРµ РЅР°Р№РґРµРЅР°')
     const n = Math.round(Number(amount))
-    if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
+    if (!Number.isFinite(n) || n <= 0) throw new Error('Р’РІРµРґРёС‚Рµ РїРѕР»РѕР¶РёС‚РµР»СЊРЅСѓСЋ СЃСѓРјРјСѓ')
     const pendingKey = 'pg_deposit_pending'
     const existingPendingId = (() => { try { return localStorage.getItem(pendingKey) } catch(_){ return null } })()
     if (existingPendingId) {
@@ -1507,7 +1507,7 @@ export const App = {
       headers: { 'Idempotency-Key': idempotencyKey },
     })
     if (error) {
-      let detail = error.message || 'Ошибка создания платежа'
+      let detail = error.message || 'РћС€РёР±РєР° СЃРѕР·РґР°РЅРёСЏ РїР»Р°С‚РµР¶Р°'
       try {
         if (error.context instanceof Response) {
           const body = await error.context.clone().json()
@@ -1516,15 +1516,15 @@ export const App = {
       } catch(_){}
       throw new Error(detail)
     }
-    if (!data || !data.payin_address) throw new Error('Пустой ответ от PayGate')
+    if (!data || !data.payin_address) throw new Error('РџСѓСЃС‚РѕР№ РѕС‚РІРµС‚ РѕС‚ PayGate')
     try { localStorage.setItem('pg_payment_' + data.id, JSON.stringify({ id: data.id, key: idempotencyKey, expires_at: data.expires_at, ts: Date.now() })) } catch(_){}
     return data
   },
   async withdraw(amount){
-    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const me = this.me(); if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
     const n = Math.round(Number(amount))
-    if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
-    if (n > Number(me.balance||0)) throw new Error('Недостаточно средств на балансе')
+    if (!Number.isFinite(n) || n <= 0) throw new Error('Р’РІРµРґРёС‚Рµ РїРѕР»РѕР¶РёС‚РµР»СЊРЅСѓСЋ СЃСѓРјРјСѓ')
+    if (n > Number(me.balance||0)) throw new Error('РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЃСЂРµРґСЃС‚РІ РЅР° Р±Р°Р»Р°РЅСЃРµ')
     const { data, error } = await sb.rpc('request_withdrawal', {
       p_amount: n, p_wallet_address: '',
     })
@@ -1544,11 +1544,11 @@ export const App = {
     const { data: updated } = await sb.from('orders').select('*').eq('id', orderId).single()
     if (updated) upsertById(this.state.orders, fromOrder(updated))
     const freelancer = this.user(o.freelancerId)
-    this.createNotification(o.freelancerId, 'order', 'Заказ оплачен через Safe Deal',
-      `«${o.title}» — ${fmtMoney(o.price)}. Можете приступать к работе.`,
+    this.createNotification(o.freelancerId, 'order', 'Р—Р°РєР°Р· РѕРїР»Р°С‡РµРЅ С‡РµСЂРµР· Safe Deal',
+      `В«${o.title}В» вЂ” ${fmtMoney(o.price)}. РњРѕР¶РµС‚Рµ РїСЂРёСЃС‚СѓРїР°С‚СЊ Рє СЂР°Р±РѕС‚Рµ.`,
       { orderId: o.id }, '#me?tab=orders')
-    if (freelancer?.email) this.sendEmail(freelancer.email, 'Заказ оплачен — ShiLOT',
-      `<h2>Заказ #${o.id} оплачен</h2><p>Заказ «${esc(o.title)}» оплачен через Safe Deal.</p>`)
+    if (freelancer?.email) this.sendEmail(freelancer.email, 'Р—Р°РєР°Р· РѕРїР»Р°С‡РµРЅ вЂ” ShiLOT',
+      `<h2>Р—Р°РєР°Р· #${o.id} РѕРїР»Р°С‡РµРЅ</h2><p>Р—Р°РєР°Р· В«${esc(o.title)}В» РѕРїР»Р°С‡РµРЅ С‡РµСЂРµР· Safe Deal.</p>`)
     return true
   },
   async submitWork(orderId){
@@ -1563,21 +1563,21 @@ export const App = {
     if (error || !data) return false
     const { data: updated } = await sb.from('orders').select('*').eq('id', orderId).single()
     if (updated) upsertById(this.state.orders, fromOrder(updated))
-    this.createNotification(o.freelancerId, 'order', 'Заказ принят и завершён',
-      `«${o.title}» — ${fmtMoney(o.price)}. Средства зачислены на баланс за вычетом комиссии ${Math.round(PLATFORM_COMMISSION * 100)}%.`,
+    this.createNotification(o.freelancerId, 'order', 'Р—Р°РєР°Р· РїСЂРёРЅСЏС‚ Рё Р·Р°РІРµСЂС€С‘РЅ',
+      `В«${o.title}В» вЂ” ${fmtMoney(o.price)}. РЎСЂРµРґСЃС‚РІР° Р·Р°С‡РёСЃР»РµРЅС‹ РЅР° Р±Р°Р»Р°РЅСЃ Р·Р° РІС‹С‡РµС‚РѕРј РєРѕРјРёСЃСЃРёРё ${Math.round(PLATFORM_COMMISSION * 100)}%.`,
       { orderId: o.id }, '#me?tab=orders')
     const freelancer = this.user(o.freelancerId)
-    if (freelancer?.email) this.sendEmail(freelancer.email, 'Заказ принят — ShiLOT',
-      `<h2>Заказ #${o.id} принят</h2><p>Заказ «${esc(o.title)}» принят заказчиком. Средства зачислены на баланс.</p>`)
+    if (freelancer?.email) this.sendEmail(freelancer.email, 'Р—Р°РєР°Р· РїСЂРёРЅСЏС‚ вЂ” ShiLOT',
+      `<h2>Р—Р°РєР°Р· #${o.id} РїСЂРёРЅСЏС‚</h2><p>Р—Р°РєР°Р· В«${esc(o.title)}В» РїСЂРёРЅСЏС‚ Р·Р°РєР°Р·С‡РёРєРѕРј. РЎСЂРµРґСЃС‚РІР° Р·Р°С‡РёСЃР»РµРЅС‹ РЅР° Р±Р°Р»Р°РЅСЃ.</p>`)
     return true
   },
   async requestWithdrawal(amount, walletAddress){
-    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const me = this.me(); if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
     const n = Math.round(Number(amount))
-    if (!Number.isFinite(n) || n <= 0) throw new Error('Введите положительную сумму')
-    if (n > Number(me.balance||0)) throw new Error('Недостаточно средств на балансе')
-    if (!walletAddress || !walletAddress.trim()) throw new Error('Укажите адрес кошелька USDC (Polygon)')
-    if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress.trim())) throw new Error('Введите корректный адрес кошелька Polygon (начинается с 0x и содержит 42 символа)')
+    if (!Number.isFinite(n) || n <= 0) throw new Error('Р’РІРµРґРёС‚Рµ РїРѕР»РѕР¶РёС‚РµР»СЊРЅСѓСЋ СЃСѓРјРјСѓ')
+    if (n > Number(me.balance||0)) throw new Error('РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЃСЂРµРґСЃС‚РІ РЅР° Р±Р°Р»Р°РЅСЃРµ')
+    if (!walletAddress || !walletAddress.trim()) throw new Error('РЈРєР°Р¶РёС‚Рµ Р°РґСЂРµСЃ РєРѕС€РµР»СЊРєР° USDC (Polygon)')
+    if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress.trim())) throw new Error('Р’РІРµРґРёС‚Рµ РєРѕСЂСЂРµРєС‚РЅС‹Р№ Р°РґСЂРµСЃ РєРѕС€РµР»СЊРєР° Polygon (РЅР°С‡РёРЅР°РµС‚СЃСЏ СЃ 0x Рё СЃРѕРґРµСЂР¶РёС‚ 42 СЃРёРјРІРѕР»Р°)')
     const { data, error } = await sb.rpc('request_withdrawal', {
       p_amount: n, p_wallet_address: walletAddress.trim(),
     })
@@ -1586,7 +1586,7 @@ export const App = {
   },
   async uploadFile(bucket, profileField, file){
     await ensureBucket(bucket)
-    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
+    const me = this.me(); if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
     const ext = (file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg'
     const path = `${me.id}/${Date.now()}.${ext}`
     const { error: upErr } = await sb.storage.from(bucket).upload(path, file, {
@@ -1601,8 +1601,8 @@ export const App = {
   async uploadAvatar(file){ return this.uploadFile('avatars', 'avatar_url', file) },
   async uploadCover(file){ return this.uploadFile('covers', 'cover_url', file) },
   async addPortfolio({ title, description, image_url, image_urls, project_url }){
-    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
-    if (!rateLimit('portfolio:'+me.id, 3, 30000)) throw new Error('Слишком много работ в портфолио. Подождите 30 секунд.')
+    const me = this.me(); if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
+    if (!rateLimit('portfolio:'+me.id, 3, 30000)) throw new Error('РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ СЂР°Р±РѕС‚ РІ РїРѕСЂС‚С„РѕР»РёРѕ. РџРѕРґРѕР¶РґРёС‚Рµ 30 СЃРµРєСѓРЅРґ.')
     const imgs = Array.isArray(image_urls) ? image_urls.filter(Boolean)
       : (image_url ? [image_url] : [])
     const cover = imgs[0] || image_url || ''
@@ -1730,7 +1730,7 @@ export const App = {
     return me && me.isAdmin === true
   },
   async moderateJob(id, moderationStatus){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
     const { data, error } = await sb.from('jobs')
       .update({ moderation_status: moderationStatus })
       .eq('id', id).select().single()
@@ -1739,14 +1739,14 @@ export const App = {
     const job = this.task(id)
     if (job){
       this.createNotification(job.clientId, 'system',
-        moderationStatus === 'approved' ? 'Задание одобрено' : 'Задание отклонено',
-        `Ваше задание «${job.title}» ${moderationStatus === 'approved' ? 'одобрено' : 'отклонено'} модерацией`, { jobId: id },
+        moderationStatus === 'approved' ? 'Р—Р°РґР°РЅРёРµ РѕРґРѕР±СЂРµРЅРѕ' : 'Р—Р°РґР°РЅРёРµ РѕС‚РєР»РѕРЅРµРЅРѕ',
+        `Р’Р°С€Рµ Р·Р°РґР°РЅРёРµ В«${job.title}В» ${moderationStatus === 'approved' ? 'РѕРґРѕР±СЂРµРЅРѕ' : 'РѕС‚РєР»РѕРЅРµРЅРѕ'} РјРѕРґРµСЂР°С†РёРµР№`, { jobId: id },
         '#task/' + id)
     }
     return true
   },
   async moderateService(id, moderationStatus){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
     const { data, error } = await sb.from('services')
       .update({ moderation_status: moderationStatus })
       .eq('id', id).select().single()
@@ -1755,37 +1755,37 @@ export const App = {
     const svc = this.service(id)
     if (svc){
       this.createNotification(svc.freelancerId, 'system',
-        moderationStatus === 'approved' ? 'Услуга одобрена' : 'Услуга отклонена',
-        `Ваша услуга «${svc.title}» ${moderationStatus === 'approved' ? 'одобрена' : 'отклонена'} модерацией`, { serviceId: id },
+        moderationStatus === 'approved' ? 'РЈСЃР»СѓРіР° РѕРґРѕР±СЂРµРЅР°' : 'РЈСЃР»СѓРіР° РѕС‚РєР»РѕРЅРµРЅР°',
+        `Р’Р°С€Р° СѓСЃР»СѓРіР° В«${svc.title}В» ${moderationStatus === 'approved' ? 'РѕРґРѕР±СЂРµРЅР°' : 'РѕС‚РєР»РѕРЅРµРЅР°'} РјРѕРґРµСЂР°С†РёРµР№`, { serviceId: id },
         '#service/' + id)
     }
     return true
   },
   async banUser(id){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
     const { data, error } = await sb.from('profiles')
       .update({ banned: true })
       .eq('id', id).select().single()
     if (error) throw error
     upsertById(this.state.users, fromProfile(data))
-    this.createNotification(id, 'system', 'Аккаунт заблокирован',
-      'Ваш аккаунт был заблокирован администратором. Обратитесь в поддержку.')
+    this.createNotification(id, 'system', 'РђРєРєР°СѓРЅС‚ Р·Р°Р±Р»РѕРєРёСЂРѕРІР°РЅ',
+      'Р’Р°С€ Р°РєРєР°СѓРЅС‚ Р±С‹Р» Р·Р°Р±Р»РѕРєРёСЂРѕРІР°РЅ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂРѕРј. РћР±СЂР°С‚РёС‚РµСЃСЊ РІ РїРѕРґРґРµСЂР¶РєСѓ.')
     return true
   },
   async unbanUser(id){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
     const { data, error } = await sb.from('profiles')
       .update({ banned: false })
       .eq('id', id).select().single()
     if (error) throw error
     upsertById(this.state.users, fromProfile(data))
-    this.createNotification(id, 'system', 'Аккаунт разблокирован',
-      'Ваш аккаунт был разблокирован администратором.')
+    this.createNotification(id, 'system', 'РђРєРєР°СѓРЅС‚ СЂР°Р·Р±Р»РѕРєРёСЂРѕРІР°РЅ',
+      'Р’Р°С€ Р°РєРєР°СѓРЅС‚ Р±С‹Р» СЂР°Р·Р±Р»РѕРєРёСЂРѕРІР°РЅ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂРѕРј.')
     return true
   },
   async setUserRole(id, role){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
-    if (!['client','freelancer'].includes(role)) throw new Error('Недопустимая роль')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
+    if (!['client','freelancer'].includes(role)) throw new Error('РќРµРґРѕРїСѓСЃС‚РёРјР°СЏ СЂРѕР»СЊ')
     const { data, error } = await sb.from('profiles')
       .update({ role }).eq('id', id).select().single()
     if (error) throw error
@@ -1793,7 +1793,7 @@ export const App = {
     return true
   },
   async setUserAdmin(id, isAdmin){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
     const { data, error } = await sb.from('profiles')
       .update({ is_admin: !!isAdmin }).eq('id', id).select().single()
     if (error) throw error
@@ -1807,7 +1807,7 @@ export const App = {
     return data.map(fromProfile)
   },
   async resetUserBalance(id){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
     const { error } = await sb.rpc('admin_reset_balance', { target_user_id: id })
     if (error) throw error
     const u = this.state.users.find(x => x.id === id)
@@ -1815,8 +1815,8 @@ export const App = {
     return true
   },
   async fileComplaint(targetType, targetId, reason){
-    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
-    if (!rateLimit('complaint:'+me.id, 3, 60000)) throw new Error('Слишком много жалоб. Подождите 60 секунд.')
+    const me = this.me(); if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
+    if (!rateLimit('complaint:'+me.id, 3, 60000)) throw new Error('РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ Р¶Р°Р»РѕР±. РџРѕРґРѕР¶РґРёС‚Рµ 60 СЃРµРєСѓРЅРґ.')
     const { data, error } = await sb.from('complaints').insert([{
       complainant_id: me.id, target_type: targetType, target_id: targetId, reason,
     }]).select().single()
@@ -1833,7 +1833,7 @@ export const App = {
     }))
   },
   async resolveComplaint(id, status){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
     const { error } = await sb.from('complaints').update({ status }).eq('id', id)
     if (error) throw error
     return true
@@ -1869,27 +1869,27 @@ export const App = {
     }))
   },
   async approveWithdrawal(id){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
     const { data, error } = await sb.rpc('approve_withdrawal', { p_withdrawal_id: id })
     if (error) throw error
     const w = this.state.withdrawals.find(x => x.id === id)
     if (w) w.status = 'completed'
     const me = this.me()
     if (w && w.userId !== me.id){
-      this.createNotification(w.userId, 'system', 'Вывод средств подтверждён',
-        `Ваш запрос на вывод ${w.amount}₽ подтверждён и обработан.`)
+      this.createNotification(w.userId, 'system', 'Р’С‹РІРѕРґ СЃСЂРµРґСЃС‚РІ РїРѕРґС‚РІРµСЂР¶РґС‘РЅ',
+        `Р’Р°С€ Р·Р°РїСЂРѕСЃ РЅР° РІС‹РІРѕРґ ${w.amount}в‚Ѕ РїРѕРґС‚РІРµСЂР¶РґС‘РЅ Рё РѕР±СЂР°Р±РѕС‚Р°РЅ.`)
     }
     return true
   },
   async rejectWithdrawal(id){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
     const { data, error } = await sb.rpc('reject_withdrawal', { p_withdrawal_id: id })
     if (error) throw error
     const w = this.state.withdrawals.find(x => x.id === id)
     if (w) w.status = 'rejected'
     if (w){
-      this.createNotification(w.userId, 'system', 'Вывод отклонён',
-        `Запрос на вывод ${w.amount}₽ отклонён.`)
+      this.createNotification(w.userId, 'system', 'Р’С‹РІРѕРґ РѕС‚РєР»РѕРЅС‘РЅ',
+        `Р—Р°РїСЂРѕСЃ РЅР° РІС‹РІРѕРґ ${w.amount}в‚Ѕ РѕС‚РєР»РѕРЅС‘РЅ.`)
     }
     return true
   },
@@ -1899,7 +1899,7 @@ export const App = {
     return (data||[]).map(fromDispute)
   },
   async resolveDispute(disputeId, clientShare, freelancerShare){
-    if (!this.isAdmin()) throw new Error('Доступ только администратору')
+    if (!this.isAdmin()) throw new Error('Р”РѕСЃС‚СѓРї С‚РѕР»СЊРєРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂСѓ')
     const { error } = await sb.rpc('resolve_dispute', {
       dispute_id_arg: disputeId,
       client_share_arg: clientShare,
@@ -1946,10 +1946,10 @@ export const App = {
       }
       const chat = this.chat(m.chatId)
       if (chat && m.deletedForAll) {
-        // Message deleted — recompute preview
+        // Message deleted вЂ” recompute preview
         const lastMsg = this.state.messages.filter(x => String(x.chatId) === String(m.chatId) && !x.deletedForAll).sort((a,b) => (b.createdAt||0) - (a.createdAt||0))[0]
         if (lastMsg) {
-          const dt = lastMsg.text ? (lastMsg.text.startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : lastMsg.text.startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : lastMsg.text.slice(0,60)) : (lastMsg.imageUrl ? '[Фото]' : (lastMsg.fileName ? '[Файл: '+lastMsg.fileName+']' : '[Файл]'))
+          const dt = lastMsg.text ? (lastMsg.text.startsWith('[IMAGE_MSG]:') ? 'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ' : lastMsg.text.startsWith('[VOICE_MSG]:') ? 'рџЋ¤ Р“РѕР»РѕСЃРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ' : lastMsg.text.slice(0,60)) : (lastMsg.imageUrl ? '[Р¤РѕС‚Рѕ]' : (lastMsg.fileName ? '[Р¤Р°Р№Р»: '+lastMsg.fileName+']' : '[Р¤Р°Р№Р»]'))
           chat.lastText = dt; chat.lastAt = lastMsg.createdAt
         } else { chat.lastText = ''; chat.lastAt = null }
       }
@@ -1964,7 +1964,7 @@ export const App = {
       }
       const chat = this.chat(m.chatId)
       if (chat) {
-        const displayText = m.text ? (m.text.startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : m.text.startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : m.text.slice(0,60)) : (m.imageUrl ? '[Фото]' : (m.fileName ? '[Файл: '+m.fileName+']' : '[Файл]'))
+        const displayText = m.text ? (m.text.startsWith('[IMAGE_MSG]:') ? 'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ' : m.text.startsWith('[VOICE_MSG]:') ? 'рџЋ¤ Р“РѕР»РѕСЃРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ' : m.text.slice(0,60)) : (m.imageUrl ? '[Р¤РѕС‚Рѕ]' : (m.fileName ? '[Р¤Р°Р№Р»: '+m.fileName+']' : '[Р¤Р°Р№Р»]'))
         chat.lastText = displayText
         chat.lastAt = m.createdAt
       }
@@ -1982,8 +1982,8 @@ export const App = {
             window.updateMessageBadge()
             window.playNotificationSound()
             const other = this.user(m.senderId)
-            const preview = m.text ? (m.text.startsWith('[IMAGE_MSG]:') ? '📷 Фотография' : m.text.startsWith('[VOICE_MSG]:') ? '🎤 Голосовое сообщение' : m.text.slice(0,60)) : '[Фото]'
-            if (other) toast(`💬 ${other.name}: ${preview}`,"success")
+            const preview = m.text ? (m.text.startsWith('[IMAGE_MSG]:') ? 'рџ“· Р¤РѕС‚РѕРіСЂР°С„РёСЏ' : m.text.startsWith('[VOICE_MSG]:') ? 'рџЋ¤ Р“РѕР»РѕСЃРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ' : m.text.slice(0,60)) : '[Р¤РѕС‚Рѕ]'
+            if (other) toast(`рџ’¬ ${other.name}: ${preview}`,"success")
           } else {
             this.markMessagesRead(m.chatId)
           }
@@ -2033,7 +2033,7 @@ export const App = {
     else if (p.eventType === 'UPDATE' && p.new){
       upsertById(this.state.users, fromProfile(p.new))
       try { window.updateBalanceWidget() } catch(_){}
-      /* Skip full re-render if only notif_prefs changed — UI already updated locally */
+      /* Skip full re-render if only notif_prefs changed вЂ” UI already updated locally */
       if (p.old) {
         var _onlyNotif = true
         for (var _k in p.new) {
@@ -2126,22 +2126,22 @@ export const App = {
   },
   async createProposal(payload){
     const { projectId, freelancerId, title, description, price, deadline, file, onUploadProgress } = payload
-    if (!projectId || !freelancerId) return { ok:false, error:'Не выбран проект или пользователь' }
-    if (!rateLimit('proposal:'+freelancerId, 3, 15000)) return { ok:false, error:'Слишком много откликов. Подождите 15 секунд.' }
-    if (!title || !description) return { ok:false, error:'Заполните все поля' }
+    if (!projectId || !freelancerId) return { ok:false, error:'РќРµ РІС‹Р±СЂР°РЅ РїСЂРѕРµРєС‚ РёР»Рё РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ' }
+    if (!rateLimit('proposal:'+freelancerId, 3, 15000)) return { ok:false, error:'РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ РѕС‚РєР»РёРєРѕРІ. РџРѕРґРѕР¶РґРёС‚Рµ 15 СЃРµРєСѓРЅРґ.' }
+    if (!title || !description) return { ok:false, error:'Р—Р°РїРѕР»РЅРёС‚Рµ РІСЃРµ РїРѕР»СЏ' }
     if (this.state.proposals.find(p => p.projectId === projectId && p.freelancerId === freelancerId && (p.status === 'pending' || p.status === 'accepted'))){
-      return { ok:false, error: 'Вы уже откликнулись на это задание' }
+      return { ok:false, error: 'Р’С‹ СѓР¶Рµ РѕС‚РєР»РёРєРЅСѓР»РёСЃСЊ РЅР° СЌС‚Рѕ Р·Р°РґР°РЅРёРµ' }
     }
     let videoUrl = ''
     if (file){
-      if (file.size > 50*1024*1024) return { ok:false, error:'Файл слишком большой (максимум 50 МБ)' }
+      if (file.size > 50*1024*1024) return { ok:false, error:'Р¤Р°Р№Р» СЃР»РёС€РєРѕРј Р±РѕР»СЊС€РѕР№ (РјР°РєСЃРёРјСѓРј 50 РњР‘)' }
       const safeName = String(file.name||'video').replace(/[^a-zA-Z0-9.\-_]/g,'_').slice(-60)
       const path = `${freelancerId}/${Date.now()}_${safeName}`
       if (typeof onUploadProgress === 'function') onUploadProgress(10)
       await ensureBucket('portfolio_videos')
       const { error: upErr } = await sb.storage.from('portfolio_videos')
         .upload(path, file, { cacheControl:'31536000', upsert:false, contentType: file.type || 'video/mp4' })
-      if (upErr) return { ok:false, error:'Не удалось загрузить видео: ' + upErr.message }
+      if (upErr) return { ok:false, error:'РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РіСЂСѓР·РёС‚СЊ РІРёРґРµРѕ: ' + upErr.message }
       if (typeof onUploadProgress === 'function') onUploadProgress(85)
       const { data: pub } = sb.storage.from('portfolio_videos').getPublicUrl(path)
       videoUrl = pub?.publicUrl || ''
@@ -2153,24 +2153,24 @@ export const App = {
       deadline: deadline.trim(), video_url: videoUrl || null,
     }]).select().single()
     if (typeof onUploadProgress === 'function') onUploadProgress(100)
-    if (error) return { ok:false, error: error.message || 'Не удалось сохранить заявку' }
+    if (error) return { ok:false, error: error.message || 'РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕС…СЂР°РЅРёС‚СЊ Р·Р°СЏРІРєСѓ' }
     const proposal = fromProposal(data)
     upsertById(this.state.proposals, proposal)
     const job = this.job(projectId)
     const me = this.me()
     if (job && me){
       this.createNotification(job.clientId, 'proposal',
-        `Новый отклик от ${me.name}`,
+        `РќРѕРІС‹Р№ РѕС‚РєР»РёРє РѕС‚ ${me.name}`,
         proposal.title, { proposalId: proposal.id },
         '#project/' + projectId)
       const client = this.user(job.clientId)
       if (client && client.email){
         this.sendEmail(client.email,
-          `Новый отклик на задание — ShiLOT`,
-          `<h2>Новый отклик</h2>
-           <p><strong>${esc(me.name)}</strong> откликнулся на задание <strong>${esc(job.title)}</strong>.</p>
-           <p>Бюджет: ${proposal.price} ₽ · Срок: ${esc(proposal.deadline)}</p>
-           <p><a href="${location.origin}${location.pathname}#project/${projectId}">Посмотреть отклик</a></p>`)
+          `РќРѕРІС‹Р№ РѕС‚РєР»РёРє РЅР° Р·Р°РґР°РЅРёРµ вЂ” ShiLOT`,
+          `<h2>РќРѕРІС‹Р№ РѕС‚РєР»РёРє</h2>
+           <p><strong>${esc(me.name)}</strong> РѕС‚РєР»РёРєРЅСѓР»СЃСЏ РЅР° Р·Р°РґР°РЅРёРµ <strong>${esc(job.title)}</strong>.</p>
+           <p>Р‘СЋРґР¶РµС‚: ${proposal.price} в‚Ѕ В· РЎСЂРѕРє: ${esc(proposal.deadline)}</p>
+           <p><a href="${location.origin}${location.pathname}#project/${projectId}">РџРѕСЃРјРѕС‚СЂРµС‚СЊ РѕС‚РєР»РёРє</a></p>`)
       }
     }
     return { ok:true, proposal }
@@ -2204,8 +2204,8 @@ export const App = {
     } catch(_){ return null }
   },
   async createTavernProject(data){
-    const me = this.me(); if (!me) throw new Error('Войдите в аккаунт')
-    if (!rateLimit('tavern:'+me.id, 3, 30000)) throw new Error('Слишком много проектов. Подождите 30 секунд.')
+    const me = this.me(); if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
+    if (!rateLimit('tavern:'+me.id, 3, 30000)) throw new Error('РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ РїСЂРѕРµРєС‚РѕРІ. РџРѕРґРѕР¶РґРёС‚Рµ 30 СЃРµРєСѓРЅРґ.')
     const { data: project, error } = await sb.from('tavern_projects').insert([{
       title: data.title.trim(), description: data.description.trim(),
       budget: Number(data.budget)||0, category: data.category,
@@ -2237,16 +2237,16 @@ export const App = {
     }
   },
   async respondTavern(projectId, coverLetter, price){
-    const me = this.me(); if (!me) return { error:'Авторизуйтесь' }
-    if (me.role !== 'freelancer') return { error:'Только фрилансеры могут откликаться' }
-    if (!rateLimit('respondTavern:'+me.id, 5, 15000)) return { error:'Слишком много откликов. Подождите 15 секунд.' }
+    const me = this.me(); if (!me) return { error:'РђРІС‚РѕСЂРёР·СѓР№С‚РµСЃСЊ' }
+    if (me.role !== 'freelancer') return { error:'РўРѕР»СЊРєРѕ С„СЂРёР»Р°РЅСЃРµСЂС‹ РјРѕРіСѓС‚ РѕС‚РєР»РёРєР°С‚СЊСЃСЏ' }
+    if (!rateLimit('respondTavern:'+me.id, 5, 15000)) return { error:'РЎР»РёС€РєРѕРј РјРЅРѕРіРѕ РѕС‚РєР»РёРєРѕРІ. РџРѕРґРѕР¶РґРёС‚Рµ 15 СЃРµРєСѓРЅРґ.' }
     const project = this.tavernProject(projectId)
-    if (!project || project.clientId === me.id) return { error:'Нельзя откликнуться на свой проект' }
-    if (project.status !== 'open') return { error:'Проект закрыт' }
+    if (!project || project.clientId === me.id) return { error:'РќРµР»СЊР·СЏ РѕС‚РєР»РёРєРЅСѓС‚СЊСЃСЏ РЅР° СЃРІРѕР№ РїСЂРѕРµРєС‚' }
+    if (project.status !== 'open') return { error:'РџСЂРѕРµРєС‚ Р·Р°РєСЂС‹С‚' }
     if ((this._tavernProposals||[]).some(p => p.projectId === projectId && p.freelancerId === me.id)){
-      return { error:'Вы уже откликнулись на этот проект' }
+      return { error:'Р’С‹ СѓР¶Рµ РѕС‚РєР»РёРєРЅСѓР»РёСЃСЊ РЅР° СЌС‚РѕС‚ РїСЂРѕРµРєС‚' }
     }
-    if ((me.connectsRemaining ?? 50) < 1) return { error:'Недостаточно коннектов. Осталось: ' + (me.connectsRemaining ?? 50) }
+    if ((me.connectsRemaining ?? 50) < 1) return { error:'РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ РєРѕРЅРЅРµРєС‚РѕРІ. РћСЃС‚Р°Р»РѕСЃСЊ: ' + (me.connectsRemaining ?? 50) }
     const { data, error } = await sb.from('tavern_proposals').insert([{
       project_id: projectId, freelancer_id: me.id,
       cover_letter: coverLetter.trim(), price: Math.max(0, Number(price)||0),
@@ -2264,16 +2264,16 @@ export const App = {
     await sb.from('tavern_projects').update({ proposal_count: newCount }).eq('id', projectId)
     project.proposalCount = newCount
     this.createNotification(project.clientId, 'proposal',
-      `Новый отклик на «${project.title}»`,
-      `${me.name} предлагает ${price} ₽`, { projectId },
+      `РќРѕРІС‹Р№ РѕС‚РєР»РёРє РЅР° В«${project.title}В»`,
+      `${me.name} РїСЂРµРґР»Р°РіР°РµС‚ ${price} в‚Ѕ`, { projectId },
       '#tavern?project=' + projectId)
     const client = this.user(project.clientId)
     if (client && client.email){
       this.sendEmail(client.email,
-        `Новый отклик на проект — ShiLOT`,
-        `<h2>Новый отклик</h2><p><strong>${esc(me.name)}</strong> откликнулся на проект <strong>${esc(project.title)}</strong>.</p>
-         <p>Цена: ${price} ₽</p>
-         <p><a href="${location.origin}${location.pathname}#tavern?project=${projectId}">Посмотреть</a></p>`)
+        `РќРѕРІС‹Р№ РѕС‚РєР»РёРє РЅР° РїСЂРѕРµРєС‚ вЂ” ShiLOT`,
+        `<h2>РќРѕРІС‹Р№ РѕС‚РєР»РёРє</h2><p><strong>${esc(me.name)}</strong> РѕС‚РєР»РёРєРЅСѓР»СЃСЏ РЅР° РїСЂРѕРµРєС‚ <strong>${esc(project.title)}</strong>.</p>
+         <p>Р¦РµРЅР°: ${price} в‚Ѕ</p>
+         <p><a href="${location.origin}${location.pathname}#tavern?project=${projectId}">РџРѕСЃРјРѕС‚СЂРµС‚СЊ</a></p>`)
     }
     return { ok:true, proposal }
   },
@@ -2291,7 +2291,7 @@ export const App = {
   },
   async addBookmark(targetType, targetId){
     const me = this.me()
-    if (!me) throw new Error('Войдите в аккаунт')
+    if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
     const { data, error } = await sb.from('bookmarks').insert([{
       user_id: me.id, target_type: targetType, target_id: targetId,
     }]).select().single()
@@ -2302,7 +2302,7 @@ export const App = {
   },
   async removeBookmark(targetType, targetId){
     const me = this.me()
-    if (!me) throw new Error('Войдите в аккаунт')
+    if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
     const existing = this.state.bookmarks.find(b => b.userId === me.id && b.targetType === targetType && b.targetId === targetId)
     if (!existing) return
     const { error } = await sb.from('bookmarks').delete()
@@ -2324,7 +2324,7 @@ export const App = {
   /* ----- time tracking ----- */
   async startTimer(orderId){
     const me = this.me()
-    if (!me) throw new Error('Войдите в аккаунт')
+    if (!me) throw new Error('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚')
     const { data, error } = await sb.from('time_entries').insert([
       { order_id: orderId, user_id: me.id, start_time: new Date().toISOString() }
     ]).select().single()
@@ -2334,7 +2334,7 @@ export const App = {
   async stopTimer(entryId){
     const end = new Date().toISOString()
     const { data: entry, error: fetchErr } = await sb.from('time_entries').select('*').eq('id', entryId).single()
-    if (fetchErr || !entry) throw new Error('Запись не найдена')
+    if (fetchErr || !entry) throw new Error('Р—Р°РїРёСЃСЊ РЅРµ РЅР°Р№РґРµРЅР°')
     const start = Date.parse(entry.start_time)
     const duration = Math.round((Date.now() - start) / 1000)
     const { data, error } = await sb.from('time_entries').update({
