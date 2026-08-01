@@ -1,4 +1,4 @@
-﻿import { sb } from './config.min.js?v=32'
+import { sb } from './config.min.js?v=32'
 import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce, formatCountdown } from './utils.min.js?v=32'
 import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, compressAndConvertImage } from './api.min.js?v=32'
 import { ChatController } from './chat-controller.min.js?v=32'
@@ -128,7 +128,7 @@ function autoMarkNotificationsRead(){
       _markAllReadIds = null
       updateNotificationBadge()
       renderNotificationDropdown()
-      toast('РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РјРµС‚РёС‚СЊ СѓРІРµРґРѕРјР»РµРЅРёСЏ РєР°Рє РїСЂРѕС‡РёС‚Р°РЅРЅС‹Рµ','error')
+      toast('Не удалось отметить уведомления как прочитанные','error')
     }
   }, 300)
 }
@@ -147,22 +147,22 @@ function renderNotificationDropdown(){
   const me = App.me(); if (!me) return
   const notifs = App.getNotifications(50)
   const unread = App.getUnreadNotificationsCount()
-  const iconMap = { payment:'рџ’і', message:'рџ’¬', order:'рџ“‹', proposal:'рџ“ќ', review:'в­ђ', system:'рџ””' }
+  const iconMap = { payment:'💳', message:'💬', order:'📋', proposal:'📝', review:'⭐', system:'🔔' }
   dd.innerHTML = `
     <div class="nd-head">
-      <span>РЈРІРµРґРѕРјР»РµРЅРёСЏ${unread ? ` (${unread})` : ''}</span>
-      ${unread ? '<button id="markAllNotifRead">Р’СЃРµ РїСЂРѕС‡РёС‚Р°РЅС‹</button>' : ''}
+      <span>Уведомления${unread ? ` (${unread})` : ''}</span>
+      ${unread ? '<button id="markAllNotifRead">Все прочитаны</button>' : ''}
     </div>
     ${notifs.length ? notifs.map(n => `
       <div class="notif-item ${n.read?'':'unread'}" data-nid="${n.id}"${n.link ? ' data-nlink="' + esc(n.link) + '"' : ''}>
-        <div class="ni-icon ni-${n.type}">${iconMap[n.type]||'рџ””'}</div>
+        <div class="ni-icon ni-${n.type}">${iconMap[n.type]||'🔔'}</div>
         <div class="ni-body">
           <div class="ni-title">${esc(n.title)}</div>
           <div class="ni-text">${esc(n.body)}</div>
           <div class="ni-time">${fmtDateTime(n.createdAt)}</div>
         </div>
       </div>
-    `).join('') : '<div class="notif-empty">РќРµС‚ СѓРІРµРґРѕРјР»РµРЅРёР№</div>'}
+    `).join('') : '<div class="notif-empty">Нет уведомлений</div>'}
   `
   const markBtn = document.getElementById('markAllNotifRead')
   if (markBtn) markBtn.onclick = () => App.markAllNotificationsRead()
@@ -180,7 +180,7 @@ function renderNotificationDropdown(){
 function updateBalanceWidget(){
   const me = App.me(); if (!me) return
   const a = document.getElementById('balanceAmount')
-  if (a) a.innerHTML = `${fmtAmount(me.balance)}<span class="cur"> в‚Ѕ</span>`
+  if (a) a.innerHTML = `${fmtAmount(me.balance)}<span class="cur"> ₽</span>`
 }
 
 function clearUnread(){ App.state.unread = 0; updateMessageBadge() }
@@ -197,34 +197,34 @@ function parsePath(){
 }
 
 var ROUTE_META = {
-  home:      { title: 'ShiLOT вЂ” С„СЂРёР»Р°РЅСЃ-РјР°СЂРєРµС‚РїР»РµР№СЃ', desc: 'ShiLOT вЂ” СЃРѕРІСЂРµРјРµРЅРЅР°СЏ РїР»Р°С‚С„РѕСЂРјР° РґР»СЏ РїРѕРёСЃРєР° Р·Р°РєР°Р·РѕРІ, РёСЃРїРѕР»РЅРёС‚РµР»РµР№ Рё СѓРґР°Р»РµРЅРЅРѕР№ СЂР°Р±РѕС‚С‹.' },
-  tavern:    { title: 'РўР°РІРµСЂРЅР° РїСЂРѕРµРєС‚РѕРІ вЂ” ShiLOT', desc: 'РџСЂРѕСЃРјР°С‚СЂРёРІР°Р№С‚Рµ Рё РѕС‚РєР»РёРєР°Р№С‚РµСЃСЊ РЅР° РїСЂРѕРµРєС‚С‹ РІ РўР°РІРµСЂРЅРµ ShiLOT. Р‘РёСЂР¶Р° РїСЂРѕРµРєС‚РѕРІ СЃ РєРѕРЅРЅРµРєС‚Р°РјРё.' },
-  services:  { title: 'РЈСЃР»СѓРіРё С„СЂРёР»Р°РЅСЃРµСЂРѕРІ вЂ” ShiLOT', desc: 'РњР°РіР°Р·РёРЅ РіРѕС‚РѕРІС‹С… СѓСЃР»СѓРі РѕС‚ С„СЂРёР»Р°РЅСЃРµСЂРѕРІ: РґРёР·Р°Р№РЅ, СЂР°Р·СЂР°Р±РѕС‚РєР°, РјР°СЂРєРµС‚РёРЅРі Рё РјРЅРѕРіРѕРµ РґСЂСѓРіРѕРµ.' },
-  task:      { title: 'Р—Р°РґР°РЅРёРµ вЂ” ShiLOT', desc: 'РџСЂРѕСЃРјРѕС‚СЂ Р·Р°РґР°РЅРёСЏ РЅР° С„СЂРёР»Р°РЅСЃ-Р±РёСЂР¶Рµ ShiLOT.' },
-  service:   { title: 'РЈСЃР»СѓРіР° вЂ” ShiLOT', desc: 'РџСЂРѕСЃРјРѕС‚СЂ СѓСЃР»СѓРіРё С„СЂРёР»Р°РЅСЃРµСЂР° РЅР° ShiLOT.' },
-  freelancers: { title: 'Р¤СЂРёР»Р°РЅСЃРµСЂС‹ вЂ” ShiLOT', desc: 'РљР°С‚Р°Р»РѕРі С„СЂРёР»Р°РЅСЃРµСЂРѕРІ РЅР° ShiLOT. РќР°Р№РґРёС‚Рµ РёСЃРїРѕР»РЅРёС‚РµР»СЏ РґР»СЏ РІР°С€РµРіРѕ РїСЂРѕРµРєС‚Р°.' },
-  profile:   { title: 'РџСЂРѕС„РёР»СЊ вЂ” ShiLOT', desc: 'РџСЂРѕС„РёР»СЊ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РЅР° С„СЂРёР»Р°РЅСЃ-РјР°СЂРєРµС‚РїР»РµР№СЃРµ ShiLOT.' },
-  me:        { title: 'Р›РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚ вЂ” ShiLOT', desc: 'РЈРїСЂР°РІР»СЏР№С‚Рµ РїСЂРѕС„РёР»РµРј, Р·Р°РєР°Р·Р°РјРё Рё СѓСЃР»СѓРіР°РјРё РІ Р»РёС‡РЅРѕРј РєР°Р±РёРЅРµС‚Рµ ShiLOT.' },
-  mytasks:   { title: 'РњРѕРё Р·Р°РґР°РЅРёСЏ вЂ” ShiLOT', desc: 'Р’Р°С€Рё Р·Р°РґР°РЅРёСЏ РЅР° С„СЂРёР»Р°РЅСЃ-Р±РёСЂР¶Рµ ShiLOT.' },
-  messages:  { title: 'РЎРѕРѕР±С‰РµРЅРёСЏ вЂ” ShiLOT', desc: 'Р§Р°С‚ Рё РїРµСЂРµРїРёСЃРєР° РјРµР¶РґСѓ Р·Р°РєР°Р·С‡РёРєР°РјРё Рё РёСЃРїРѕР»РЅРёС‚РµР»СЏРјРё РЅР° ShiLOT.' },
-  bookmarks: { title: 'РР·Р±СЂР°РЅРЅРѕРµ вЂ” ShiLOT', desc: 'РЎРѕС…СЂР°РЅС‘РЅРЅС‹Рµ Р·Р°РґР°РЅРёСЏ, СѓСЃР»СѓРіРё Рё РїСЂРѕС„РёР»Рё РЅР° ShiLOT.' },
-  offer:     { title: 'РџСЂРµРґР»РѕР¶РёС‚СЊ СѓСЃР»СѓРіСѓ вЂ” ShiLOT', desc: 'РћС‚РїСЂР°РІСЊС‚Рµ РїСЂРµРґР»РѕР¶РµРЅРёРµ РёСЃРїРѕР»РЅРёС‚РµР»СЋ РЅР° ShiLOT.' },
-  referral:  { title: 'РџР°СЂС‚РЅС‘СЂСЃРєР°СЏ РїСЂРѕРіСЂР°РјРјР° вЂ” ShiLOT', desc: 'РџСЂРёРіР»Р°С€Р°Р№С‚Рµ РґСЂСѓР·РµР№ Рё Р·Р°СЂР°Р±Р°С‚С‹РІР°Р№С‚Рµ РЅР° РїР°СЂС‚РЅС‘СЂСЃРєРѕР№ РїСЂРѕРіСЂР°РјРјРµ ShiLOT.' },
-  about:     { title: 'Рћ РїСЂРѕРµРєС‚Рµ вЂ” ShiLOT', desc: 'РЈР·РЅР°Р№С‚Рµ Р±РѕР»СЊС€Рµ Рѕ С„СЂРёР»Р°РЅСЃ-РјР°СЂРєРµС‚РїР»РµР№СЃРµ ShiLOT.' },
-  careers:   { title: 'РљР°СЂСЊРµСЂР° вЂ” ShiLOT', desc: 'Р’Р°РєР°РЅСЃРёРё Рё РєР°СЂСЊРµСЂР° РІ РєРѕРјР°РЅРґРµ ShiLOT.' },
-  cases:     { title: 'РљРµР№СЃС‹ вЂ” ShiLOT', desc: 'РџСЂРёРјРµСЂС‹ РІС‹РїРѕР»РЅРµРЅРЅС‹С… РїСЂРѕРµРєС‚РѕРІ РЅР° ShiLOT.' },
-  terms:          { title: 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЊСЃРєРѕРµ СЃРѕРіР»Р°С€РµРЅРёРµ вЂ” ShiLOT', desc: 'РџСЂР°РІРёР»Р° РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏ РїР»Р°С‚С„РѕСЂРјС‹ ShiLOT.' },
-  privacy:        { title: 'РџРѕР»РёС‚РёРєР° РєРѕРЅС„РёРґРµРЅС†РёР°Р»СЊРЅРѕСЃС‚Рё вЂ” ShiLOT', desc: 'Р—Р°С‰РёС‚Р° РїРµСЂСЃРѕРЅР°Р»СЊРЅС‹С… РґР°РЅРЅС‹С… РЅР° ShiLOT.' },
-  'how-it-works':  { title: 'РљР°Рє СЌС‚Рѕ СЂР°Р±РѕС‚Р°РµС‚ вЂ” ShiLOT', desc: 'РЈР·РЅР°Р№С‚Рµ, РєР°Рє СЂР°Р±РѕС‚Р°РµС‚ С„СЂРёР»Р°РЅСЃ-РјР°СЂРєРµС‚РїР»РµР№СЃ ShiLOT.' },
-  faq:             { title: 'Р’РѕРїСЂРѕСЃС‹ Рё РѕС‚РІРµС‚С‹ вЂ” ShiLOT', desc: 'Р§Р°СЃС‚Рѕ Р·Р°РґР°РІР°РµРјС‹Рµ РІРѕРїСЂРѕСЃС‹ Рѕ РїР»Р°С‚С„РѕСЂРјРµ ShiLOT.' },
-  'for-clients':   { title: 'Р—Р°РєР°Р·С‡РёРєР°Рј вЂ” ShiLOT', desc: 'РќР°Р№РґРёС‚Рµ РёРґРµР°Р»СЊРЅРѕРіРѕ РёСЃРїРѕР»РЅРёС‚РµР»СЏ Р±РµР· РїРµСЂРµРїР»Р°С‚ РЅР° ShiLOT.' },
-  'for-freelancers': { title: 'Р¤СЂРёР»Р°РЅСЃРµСЂР°Рј вЂ” ShiLOT', desc: 'Р—Р°СЂР°Р±Р°С‚С‹РІР°Р№С‚Рµ 100% РѕС‚ СЃСѓРјРјС‹ СЃРґРµР»РѕРє РЅР° ShiLOT.' },
-  blog:            { title: 'Р‘Р»РѕРі вЂ” ShiLOT', desc: 'РЎС‚Р°С‚СЊРё Рѕ С„СЂРёР»Р°РЅСЃРµ, СѓРїСЂР°РІР»РµРЅРёРё РїСЂРѕРµРєС‚Р°РјРё Рё РёСЃС‚РѕСЂРёРё СѓСЃРїРµС…Р° РЅР° ShiLOT.' },
-  mobile:          { title: 'РњРѕР±РёР»СЊРЅРѕРµ РїСЂРёР»РѕР¶РµРЅРёРµ вЂ” ShiLOT', desc: 'РЎРєР°С‡Р°Р№С‚Рµ РјРѕР±РёР»СЊРЅРѕРµ РїСЂРёР»РѕР¶РµРЅРёРµ ShiLOT РґР»СЏ iOS Рё Android.' },
-  support:         { title: 'РЎР»СѓР¶Р±Р° РїРѕРґРґРµСЂР¶РєРё вЂ” ShiLOT', desc: 'РЎРІСЏР¶РёС‚РµСЃСЊ СЃРѕ СЃР»СѓР¶Р±РѕР№ РїРѕРґРґРµСЂР¶РєРё ShiLOT.' },
-  community:       { title: 'РЎРѕРѕР±С‰РµСЃС‚РІРѕ вЂ” ShiLOT', desc: 'РЎРѕРѕР±С‰РµСЃС‚РІРѕ С„СЂРёР»Р°РЅСЃРµСЂРѕРІ Рё Р·Р°РєР°Р·С‡РёРєРѕРІ ShiLOT.' },
-  admin:     { title: 'РђРґРјРёРЅ-РїР°РЅРµР»СЊ вЂ” ShiLOT', desc: 'РџР°РЅРµР»СЊ СѓРїСЂР°РІР»РµРЅРёСЏ РїР»Р°С‚С„РѕСЂРјРѕР№ ShiLOT.' },
-  '404':     { title: 'РЎС‚СЂР°РЅРёС†Р° РЅРµ РЅР°Р№РґРµРЅР° вЂ” ShiLOT', desc: 'Р—Р°РїСЂР°С€РёРІР°РµРјР°СЏ СЃС‚СЂР°РЅРёС†Р° РЅРµ СЃСѓС‰РµСЃС‚РІСѓРµС‚. Р’РµСЂРЅРёС‚РµСЃСЊ РЅР° РіР»Р°РІРЅСѓСЋ ShiLOT.' },
+  home:      { title: 'ShiLOT — фриланс-маркетплейс', desc: 'ShiLOT — современная платформа для поиска заказов, исполнителей и удаленной работы.' },
+  tavern:    { title: 'Таверна проектов — ShiLOT', desc: 'Просматривайте и откликайтесь на проекты в Таверне ShiLOT. Биржа проектов с коннектами.' },
+  services:  { title: 'Услуги фрилансеров — ShiLOT', desc: 'Магазин готовых услуг от фрилансеров: дизайн, разработка, маркетинг и многое другое.' },
+  task:      { title: 'Задание — ShiLOT', desc: 'Просмотр задания на фриланс-бирже ShiLOT.' },
+  service:   { title: 'Услуга — ShiLOT', desc: 'Просмотр услуги фрилансера на ShiLOT.' },
+  freelancers: { title: 'Фрилансеры — ShiLOT', desc: 'Каталог фрилансеров на ShiLOT. Найдите исполнителя для вашего проекта.' },
+  profile:   { title: 'Профиль — ShiLOT', desc: 'Профиль пользователя на фриланс-маркетплейсе ShiLOT.' },
+  me:        { title: 'Личный кабинет — ShiLOT', desc: 'Управляйте профилем, заказами и услугами в личном кабинете ShiLOT.' },
+  mytasks:   { title: 'Мои задания — ShiLOT', desc: 'Ваши задания на фриланс-бирже ShiLOT.' },
+  messages:  { title: 'Сообщения — ShiLOT', desc: 'Чат и переписка между заказчиками и исполнителями на ShiLOT.' },
+  bookmarks: { title: 'Избранное — ShiLOT', desc: 'Сохранённые задания, услуги и профили на ShiLOT.' },
+  offer:     { title: 'Предложить услугу — ShiLOT', desc: 'Отправьте предложение исполнителю на ShiLOT.' },
+  referral:  { title: 'Партнёрская программа — ShiLOT', desc: 'Приглашайте друзей и зарабатывайте на партнёрской программе ShiLOT.' },
+  about:     { title: 'О проекте — ShiLOT', desc: 'Узнайте больше о фриланс-маркетплейсе ShiLOT.' },
+  careers:   { title: 'Карьера — ShiLOT', desc: 'Вакансии и карьера в команде ShiLOT.' },
+  cases:     { title: 'Кейсы — ShiLOT', desc: 'Примеры выполненных проектов на ShiLOT.' },
+  terms:          { title: 'Пользовательское соглашение — ShiLOT', desc: 'Правила использования платформы ShiLOT.' },
+  privacy:        { title: 'Политика конфиденциальности — ShiLOT', desc: 'Защита персональных данных на ShiLOT.' },
+  'how-it-works':  { title: 'Как это работает — ShiLOT', desc: 'Узнайте, как работает фриланс-маркетплейс ShiLOT.' },
+  faq:             { title: 'Вопросы и ответы — ShiLOT', desc: 'Часто задаваемые вопросы о платформе ShiLOT.' },
+  'for-clients':   { title: 'Заказчикам — ShiLOT', desc: 'Найдите идеального исполнителя без переплат на ShiLOT.' },
+  'for-freelancers': { title: 'Фрилансерам — ShiLOT', desc: 'Зарабатывайте 100% от суммы сделок на ShiLOT.' },
+  blog:            { title: 'Блог — ShiLOT', desc: 'Статьи о фрилансе, управлении проектами и истории успеха на ShiLOT.' },
+  mobile:          { title: 'Мобильное приложение — ShiLOT', desc: 'Скачайте мобильное приложение ShiLOT для iOS и Android.' },
+  support:         { title: 'Служба поддержки — ShiLOT', desc: 'Свяжитесь со службой поддержки ShiLOT.' },
+  community:       { title: 'Сообщество — ShiLOT', desc: 'Сообщество фрилансеров и заказчиков ShiLOT.' },
+  admin:     { title: 'Админ-панель — ShiLOT', desc: 'Панель управления платформой ShiLOT.' },
+  '404':     { title: 'Страница не найдена — ShiLOT', desc: 'Запрашиваемая страница не существует. Вернитесь на главную ShiLOT.' },
 };
 function setPageMeta(route){
   var m = ROUTE_META[route] || ROUTE_META.home;
@@ -277,7 +277,7 @@ function render(){
       case 'freelancers': html = viewFreelancers(params); break
       case 'mytasks':  html = App.me() ? viewMyTasks() : loginPrompt(); break
       case 'offer':    html = viewOffer(param); break
-      case 'recovery': html = '<div class="container"><div class="card" style="text-align:center;padding:40px">РћР±СЂР°Р±РѕС‚РєР° СЃСЃС‹Р»РєРё РІРѕСЃСЃС‚Р°РЅРѕРІР»РµРЅРёСЏвЂ¦</div></div>'; break
+      case 'recovery': html = '<div class="container"><div class="card" style="text-align:center;padding:40px">Обработка ссылки восстановления…</div></div>'; break
       case 'register': html = viewHome(); break
       case 'admin':    html = (App.me() && App.isAdmin()) ? viewAdmin() : view404(); break
       case 'admin-jobs': html = (App.me() && App.isAdmin()) ? viewAdminJobs() : view404(); break
@@ -307,7 +307,7 @@ function render(){
         else { history.replaceState(null, '', typeof _spaBase !== 'undefined' ? _spaBase + '/404' : '/404'); html = view404() }
     }
   } catch(e){
-    html = `<div class="container"><div class="card">РћС€РёР±РєР°: ${esc(e.message)}</div></div>`
+    html = `<div class="container"><div class="card">Ошибка: ${esc(e.message)}</div></div>`
   }
   app.innerHTML = html
   if (window._appRendered) {
@@ -346,7 +346,7 @@ function switchMeTab(tab){
   else if (tab === 'services')  html = meServices(myServices, me)
   else if (tab === 'tasks')     html = meTasks(myTasks, me)
   else if (tab === 'responses') html = meResponses(myResponses, me)
-  else if (tab === 'transactions') html = '<div id="myTransactions"><div class="muted" style="text-align:center;padding:20px">Р—Р°РіСЂСѓР·РєР°...</div></div>'
+  else if (tab === 'transactions') html = '<div id="myTransactions"><div class="muted" style="text-align:center;padding:20px">Загрузка...</div></div>'
   ct.innerHTML = html
   if (tab === 'transactions') App.renderTransactions?.()
   if (!ct._meDelegated){
@@ -355,11 +355,11 @@ function switchMeTab(tab){
       ct.addEventListener(ev, function(e){
         var b = e.target.closest('[data-status]'); if (b){ e.preventDefault(); (async function(){
           var parts = b.dataset.status.split('|');
-          if (await App.setOrderStatus(parts[0], parts[1])){ toast('РЎС‚Р°С‚СѓСЃ РѕР±РЅРѕРІР»С‘РЅ','success'); render(); }
+          if (await App.setOrderStatus(parts[0], parts[1])){ toast('Статус обновлён','success'); render(); }
         })(); return }
         b = e.target.closest('[data-accept]'); if (b){ e.preventDefault(); b.disabled = true; (async function(){
-          try { if (await App.acceptWork(b.dataset.accept)){ toast('Р—Р°РєР°Р· РїСЂРёРЅСЏС‚! РЎСЂРµРґСЃС‚РІР° РїРµСЂРµРІРµРґРµРЅС‹ РёСЃРїРѕР»РЅРёС‚РµР»СЋ Р·Р° РІС‹С‡РµС‚РѕРј РєРѕРјРёСЃСЃРёРё ' + Math.round(PLATFORM_COMMISSION * 100) + '%.','success'); render(); } }
-          catch(e2){ toast('РћС€РёР±РєР°: ' + e2.message, 'error'); }
+          try { if (await App.acceptWork(b.dataset.accept)){ toast('Заказ принят! Средства переведены исполнителю за вычетом комиссии ' + Math.round(PLATFORM_COMMISSION * 100) + '%.','success'); render(); } }
+          catch(e2){ toast('Ошибка: ' + e2.message, 'error'); }
           finally { b.disabled = false; }
         })(); return }
         b = e.target.closest('[data-deliver]'); if (b){ e.preventDefault(); b.disabled = true; (async function(){
@@ -375,10 +375,10 @@ function switchMeTab(tab){
           var key = 'timer_' + orderId;
           var activeEntryId = localStorage.getItem(key);
           try {
-            if (activeEntryId){ await App.stopTimer(activeEntryId); localStorage.removeItem(key); toast('РўР°Р№РјРµСЂ РѕСЃС‚Р°РЅРѕРІР»РµРЅ','success'); }
-            else { var entry = await App.startTimer(orderId); localStorage.setItem(key, entry.id); toast('РўР°Р№РјРµСЂ Р·Р°РїСѓС‰РµРЅ','success'); }
+            if (activeEntryId){ await App.stopTimer(activeEntryId); localStorage.removeItem(key); toast('Таймер остановлен','success'); }
+            else { var entry = await App.startTimer(orderId); localStorage.setItem(key, entry.id); toast('Таймер запущен','success'); }
             render();
-          } catch(e2){ toast('РћС€РёР±РєР° С‚Р°Р№РјРµСЂР°','error'); }
+          } catch(e2){ toast('Ошибка таймера','error'); }
         })(); return }
       })
     })
@@ -394,48 +394,48 @@ function renderTopActions(){
   const me = App.me(); const root = $('#topActions')
   if (!me){
     root.innerHTML = `
-      <button class="btn-ghost" id="openLogin">Р’РѕР№С‚Рё</button>
-      <button class="btn-primary btn-sm" id="openRegister">Р РµРіРёСЃС‚СЂР°С†РёСЏ</button>`
+      <button class="btn-ghost" id="openLogin">Войти</button>
+      <button class="btn-primary btn-sm" id="openRegister">Регистрация</button>`
     $('#openLogin').onclick    = () => showLogin()
     $('#openRegister').onclick = () => showRegister()
     return
   }
   const curStatus = me.activity_status || localStorage.getItem('user_activity_status') || 'free'
-  const statusLabel = curStatus === 'free' ? 'РЎРІРѕР±РѕРґРµРЅ' : curStatus === 'busy' ? 'Р—Р°РЅСЏС‚' : 'Р’ РёРіСЂРµ (Dota 2)'
+  const statusLabel = curStatus === 'free' ? 'Свободен' : curStatus === 'busy' ? 'Занят' : 'В игре (Dota 2)'
   const statusDotClass = curStatus === 'free' ? 'free' : curStatus === 'busy' ? 'busy' : 'dota'
   root.innerHTML = `
-    <a class="nav-chat" href="/messages" data-link aria-label="РЎРѕРѕР±С‰РµРЅРёСЏ" id="msgIcon">
-      <span>Р§Р°С‚</span>
+    <a class="nav-chat" href="/messages" data-link aria-label="Сообщения" id="msgIcon">
+      <span>Чат</span>
       <span class="chat-pill" id="msgBadge" data-zero="true">0</span>
     </a>
     <div class="notif-wrap">
-      <button class="notif-toggle" id="notifToggle" type="button" aria-label="РЈРІРµРґРѕРјР»РµРЅРёСЏ">
-        рџ””
+      <button class="notif-toggle" id="notifToggle" type="button" aria-label="Уведомления">
+        🔔
         <span class="notif-badge" id="notifBadge" data-zero="true">0</span>
       </button>
       <div class="notif-dropdown" id="notifDropdown"></div>
     </div>
-    ${me.role === 'freelancer' ? `<div class="connects-widget" title="РљРѕРЅРЅРµРєС‚С‹">
-      <span class="connects-icon">вљЎ</span>
+    ${me.role === 'freelancer' ? `<div class="connects-widget" title="Коннекты">
+      <span class="connects-icon">⚡</span>
       <span class="connects-count" id="connectsCount">${me.connectsRemaining ?? 50}</span>
     </div>` : ''}
-    <button class="quests-trigger" id="questsTrigger" onclick="showQuestsModal()" title="Р•Р¶РµРґРЅРµРІРЅС‹Рµ РєРІРµСЃС‚С‹" aria-label="РљРІРµСЃС‚С‹">рџЋЇ</button>
+    <button class="quests-trigger" id="questsTrigger" onclick="showQuestsModal()" title="Ежедневные квесты" aria-label="Квесты">🎯</button>
     <button class="balance-widget" id="balanceTrigger" type="button">
-      <span class="coin" aria-hidden="true">в‚Ѕ</span>
-      <span class="amount" id="balanceAmount">${fmtAmount(me.balance)}<span class="cur"> в‚Ѕ</span></span>
+      <span class="coin" aria-hidden="true">₽</span>
+      <span class="amount" id="balanceAmount">${fmtAmount(me.balance)}<span class="cur"> ₽</span></span>
     </button>
     <div class="user-menu">
       <button class="user-trigger" id="userTrigger">
         ${aviHTML(me)}
-        <span style="font-weight:500">${esc(me.name.split(' ')[0]||'СЏ')}</span>
+        <span style="font-weight:500">${esc(me.name.split(' ')[0]||'я')}</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="#6B7280"><path d="M7 10l5 5 5-5z"/></svg>
       </button>
       <div class="dropdown" id="userDropdown">
-        <a href="/mytasks" data-link>РњРѕРё Р·Р°РґР°РЅРёСЏ</a>
-        <a href="/bookmarks" data-link>РР·Р±СЂР°РЅРЅРѕРµ</a>
-        <a href="/profile/${me.id}" data-link>РњРѕР№ РїСЂРѕС„РёР»СЊ</a>
-        <a href="/messages" data-link>РЎРѕРѕР±С‰РµРЅРёСЏ</a>
-        ${me.isAdmin ? `<a href="/admin" data-link>РђРґРјРёРЅ-РїР°РЅРµР»СЊ</a>` : ''}
+        <a href="/mytasks" data-link>Мои задания</a>
+        <a href="/bookmarks" data-link>Избранное</a>
+        <a href="/profile/${me.id}" data-link>Мой профиль</a>
+        <a href="/messages" data-link>Сообщения</a>
+        ${me.isAdmin ? `<a href="/admin" data-link>Админ-панель</a>` : ''}
         <div class="divider"></div>
         ${me.role === 'freelancer' ? `
         <div class="custom-status-select-container" id="statusSelectContainer">
@@ -447,20 +447,20 @@ function renderTopActions(){
           <div class="status-select-options">
             <div class="status-select-option" data-status="free">
               <span class="status-dot free"></span>
-              <span>РЎРІРѕР±РѕРґРµРЅ</span>
+              <span>Свободен</span>
             </div>
             <div class="status-select-option" data-status="busy">
               <span class="status-dot busy"></span>
-              <span>Р—Р°РЅСЏС‚</span>
+              <span>Занят</span>
             </div>
             <div class="status-select-option" data-status="dota">
               <span class="status-dot dota"></span>
-              <span>Р’ РёРіСЂРµ (Dota 2)</span>
+              <span>В игре (Dota 2)</span>
             </div>
           </div>
         </div>` : ''}
 
-        <button id="doLogout">Р’С‹Р№С‚Рё</button>
+        <button id="doLogout">Выйти</button>
       </div>
     </div>`
   updateMessageBadge()
@@ -507,7 +507,7 @@ function renderTopActions(){
   $('#doLogout').onclick = (e) => {
     e.preventDefault(); e.stopPropagation()
     e.currentTarget.disabled = true
-    e.currentTarget.textContent = 'Р’С‹С…РѕРґРёРјвЂ¦'
+    e.currentTarget.textContent = 'Выходим…'
     try { App.logout() } catch(_){}
     window.location.replace('/')
     setTimeout(() => { try { window.location.reload() } catch(_){} }, 50)
@@ -515,49 +515,49 @@ function renderTopActions(){
 }
 
 function showDepositModal(tab){
-  const me = App.me(); if (!me){ toast('Р’РѕР№РґРёС‚Рµ РІ Р°РєРєР°СѓРЅС‚','error'); showLogin(); return }
+  const me = App.me(); if (!me){ toast('Войдите в аккаунт','error'); showLogin(); return }
   const activeTab = tab || 'crypto'
   const USDC_RATE = window._paygateRate || 90
   const tabs = [
-    { key:'crypto',  label:'РљСЂРёРїС‚РѕРІР°Р»СЋС‚Р°', icon:'в‚ї' },
-    { key:'withdraw', label:'Р’С‹РІРµСЃС‚Рё', icon:'рџ“¤' },
+    { key:'crypto',  label:'Криптовалюта', icon:'₿' },
+    { key:'withdraw', label:'Вывести', icon:'📤' },
   ]
   const tabHtml = tabs.map(t =>
     `<button type="button" class="wallet-tab ${t.key === activeTab ? 'active' : ''}" data-tab="${t.key}">${t.icon} ${t.label}</button>`
   ).join('')
-  const titleText = activeTab === 'withdraw' ? 'Р’С‹РІРѕРґ СЃСЂРµРґСЃС‚РІ' : 'РџРѕРїРѕР»РЅРµРЅРёРµ Р±Р°Р»Р°РЅСЃР°'
+  const titleText = activeTab === 'withdraw' ? 'Вывод средств' : 'Пополнение баланса'
   openModal(`
     <button class="close" data-close>&times;</button>
     <h2 id="walletModalTitle">${titleText}</h2>
-    <p class="sub">Р‘Р°Р»Р°РЅСЃ: <b>${fmtAmount(me.balance)} в‚Ѕ</b></p>
+    <p class="sub">Баланс: <b>${fmtAmount(me.balance)} ₽</b></p>
     <div id="walletResumeContainer"></div>
     <div class="wallet-tabs">${tabHtml}</div>
     <form id="balForm">
       <div class="wallet-section" id="walletSection">
         <div class="form-row">
-          <label id="balAmountLabel">РЎСѓРјРјР°${activeTab === 'crypto' ? ', в‚Ѕ <span class="muted small">(РјРёРЅ. 180 в‚Ѕ)</span>' : ', в‚Ѕ'}</label>
+          <label id="balAmountLabel">Сумма${activeTab === 'crypto' ? ', ₽ <span class="muted small">(мин. 180 ₽)</span>' : ', ₽'}</label>
           <input class="input" type="number" name="amount" min="2" step="1" required
             placeholder="180" autocomplete="off" id="balAmount">
           <div class="err" data-err="amount"></div>
         </div>
         <div class="wallet-conversion" id="conversionHint">
-          ${activeTab === 'crypto' ? 'в‰€ 0.00 USDC Рє РѕРїР»Р°С‚Рµ (РєСѓСЂСЃ 90 в‚Ѕ/USD)' : 'в‰€ 0.00 USDC (Polygon) РїРѕСЃР»Рµ РѕР±СЂР°Р±РѕС‚РєРё'}
+          ${activeTab === 'crypto' ? '≈ 0.00 USDC к оплате (курс 90 ₽/USD)' : '≈ 0.00 USDC (Polygon) после обработки'}
         </div>
         <div id="withdrawWalletRow" class="form-row" style="display:${activeTab === 'withdraw' ? 'block' : 'none'}">
-          <label>РђРґСЂРµСЃ РєРѕС€РµР»СЊРєР° USDC (Polygon)</label>
+          <label>Адрес кошелька USDC (Polygon)</label>
           <input class="input" name="wallet_address" placeholder="0x..." autocomplete="off">
-          <div class="muted small">РЈРєР°Р¶РёС‚Рµ Р°РґСЂРµСЃ РІР°С€РµРіРѕ USDC-РєРѕС€РµР»СЊРєР° РІ СЃРµС‚Рё Polygon</div>
+          <div class="muted small">Укажите адрес вашего USDC-кошелька в сети Polygon</div>
           <div class="err" data-err="wallet_address"></div>
         </div>
         <div class="wallet-chips" id="balChips">
           ${activeTab === 'crypto'
-            ? [180,450,900,1800].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} в‚Ѕ</button>`).join('')
-            : [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} в‚Ѕ</button>`).join('')}
+            ? [180,450,900,1800].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
+            : [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')}
         </div>
         <button class="wallet-btn wallet-btn-secondary" type="submit" data-mode="${activeTab === 'crypto' ? 'crypto' : 'withdraw'}" id="walletSubmit">
-          ${activeTab === 'crypto' ? 'РџРѕРїРѕР»РЅРёС‚СЊ' : 'РћС‚РїСЂР°РІРёС‚СЊ Р·Р°РїСЂРѕСЃ'}
+          ${activeTab === 'crypto' ? 'Пополнить' : 'Отправить запрос'}
         </button>
-        ${activeTab === 'withdraw' ? '<p style="margin:12px 0 0;font-size:12px;color:var(--gray);text-align:center;line-height:1.5">рџ•ђ Р—Р°СЏРІРєРё РЅР° РІС‹РІРѕРґ РѕР±СЂР°Р±Р°С‚С‹РІР°СЋС‚СЃСЏ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂРѕРј РІСЂСѓС‡РЅСѓСЋ РІ С‚РµС‡РµРЅРёРµ 24 С‡Р°СЃРѕРІ. РњРёРЅРёРјР°Р»СЊРЅР°СЏ СЃСѓРјРјР° РІС‹РІРѕРґР° вЂ” 1000 в‚Ѕ.</p>' : ''}
+        ${activeTab === 'withdraw' ? '<p style="margin:12px 0 0;font-size:12px;color:var(--gray);text-align:center;line-height:1.5">🕐 Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.</p>' : ''}
       </div>
     </form>
     <div class="wallet-recent" id="walletRecent" style="margin-top:16px"></div>
@@ -568,14 +568,14 @@ function showDepositModal(tab){
       </div>
       <div id="pgContent" style="display:none">
         <div id="pgQrWrap" style="display:none;justify-content:center;align-items:center;width:100%;margin:16px 0"><img id="pgQr" style="margin:0 auto;display:block;border-radius:12px;background:#fff;padding:8px;width:180px;height:180px;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code"></div>
-        <p id="pgAddressLabel" style="font-size:13px;color:var(--gray);margin-bottom:4px">РћС‚РїСЂР°РІСЊС‚Рµ USDC РЅР° СЌС‚РѕС‚ Р°РґСЂРµСЃ (Polygon):</p>
+        <p id="pgAddressLabel" style="font-size:13px;color:var(--gray);margin-bottom:4px">Отправьте USDC на этот адрес (Polygon):</p>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
           <input class="input" id="pgAddress" readonly style="flex:1;font-family:monospace;font-size:13px;background:var(--bg2);cursor:text;user-select:all">
-          <button class="wallet-chip" id="pgCopyBtn" type="button" title="РљРѕРїРёСЂРѕРІР°С‚СЊ" disabled>рџ“‹</button>
+          <button class="wallet-chip" id="pgCopyBtn" type="button" title="Копировать" disabled>📋</button>
         </div>
-        <p style="font-size:12px;color:var(--gray);line-height:1.5" id="pgAmountLine">РЎСѓРјРјР°: вЂ” USDC В· РЎРµС‚СЊ: Polygon</p>
+        <p style="font-size:12px;color:var(--gray);line-height:1.5" id="pgAmountLine">Сумма: — USDC · Сеть: Polygon</p>
         <p style="font-size:12px;color:var(--gray);line-height:1.5" id="pgExpiryLine"></p>
-        <p style="font-size:12px;color:var(--gray);text-align:center;line-height:1.5;margin-top:8px">рџ’Ў РџРѕСЃР»Рµ РѕС‚РїСЂР°РІРєРё СЃСЂРµРґСЃС‚РІР° РїРѕСЃС‚СѓРїСЏС‚ РЅР° Р±Р°Р»Р°РЅСЃ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё РІ С‚РµС‡РµРЅРёРµ РЅРµСЃРєРѕР»СЊРєРёС… РјРёРЅСѓС‚.</p>
+        <p style="font-size:12px;color:var(--gray);text-align:center;line-height:1.5;margin-top:8px">💡 После отправки средства поступят на баланс автоматически в течение нескольких минут.</p>
       </div>
     </div>
   `, 'wallet-modal')
@@ -600,10 +600,10 @@ function showDepositModal(tab){
       const isCrypto = Array.from(document.querySelectorAll('.wallet-tab.active')).some(b => b.dataset.tab === 'crypto')
       const isWd = Array.from(document.querySelectorAll('.wallet-tab.active')).some(b => b.dataset.tab === 'withdraw')
       if (isCrypto){
-        conversionHint.textContent = `в‰€ ${(n / USDC_RATE).toFixed(2)} USDC Рє РѕРїР»Р°С‚Рµ (РєСѓСЂСЃ 90 в‚Ѕ/USD)`
+        conversionHint.textContent = `≈ ${(n / USDC_RATE).toFixed(2)} USDC к оплате (курс 90 ₽/USD)`
         conversionHint.style.display = 'block'
       } else if (isWd){
-        conversionHint.textContent = `в‰€ ${(n / USDC_RATE).toFixed(2)} USDC (Polygon) РїРѕСЃР»Рµ РѕР±СЂР°Р±РѕС‚РєРё`
+        conversionHint.textContent = `≈ ${(n / USDC_RATE).toFixed(2)} USDC (Polygon) после обработки`
         conversionHint.style.display = 'block'
       } else {
         conversionHint.style.display = 'none'
@@ -617,7 +617,7 @@ function showDepositModal(tab){
     setTimeout(() => {
       const isWd = key === 'withdraw'
       const title = document.getElementById('walletModalTitle')
-      if (title) title.textContent = isWd ? 'Р’С‹РІРѕРґ СЃСЂРµРґСЃС‚РІ' : 'РџРѕРїРѕР»РЅРµРЅРёРµ Р±Р°Р»Р°РЅСЃР°'
+      if (title) title.textContent = isWd ? 'Вывод средств' : 'Пополнение баланса'
       const walletRow = $('#withdrawWalletRow')
       if (walletRow) walletRow.style.display = isWd ? 'block' : 'none'
       if (form.wallet_address){
@@ -627,14 +627,14 @@ function showDepositModal(tab){
         submitBtn.disabled = false
       }
       const label = document.getElementById('balAmountLabel')
-      label.innerHTML = key === 'crypto' ? 'РЎСѓРјРјР°, в‚Ѕ <span class="muted small">(РјРёРЅ. 180 в‚Ѕ)</span>' : 'РЎСѓРјРјР°, в‚Ѕ'
+      label.innerHTML = key === 'crypto' ? 'Сумма, ₽ <span class="muted small">(мин. 180 ₽)</span>' : 'Сумма, ₽'
       balAmount.placeholder = key === 'crypto' ? '180' : '1000'
       balAmount.value = ''
       chips.innerHTML = key === 'crypto'
-        ? [180,450,900,1800].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} в‚Ѕ</button>`).join('')
-        : [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} в‚Ѕ</button>`).join('')
+        ? [180,450,900,1800].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
+        : [1000,5000,10000,50000].map(v => `<button type="button" class="wallet-chip" data-quick="${v}">+${fmtAmount(v)} ₽</button>`).join('')
       submitBtn.dataset.mode = key === 'crypto' ? 'crypto' : 'withdraw'
-      submitBtn.textContent = key === 'crypto' ? 'РџРѕРїРѕР»РЅРёС‚СЊ' : 'РћС‚РїСЂР°РІРёС‚СЊ Р·Р°РїСЂРѕСЃ'
+      submitBtn.textContent = key === 'crypto' ? 'Пополнить' : 'Отправить запрос'
       submitBtn.className = 'wallet-btn wallet-btn-secondary'
       conversionHint.style.display = 'none'
       chips.querySelectorAll('[data-quick]').forEach(b => {
@@ -645,7 +645,7 @@ function showDepositModal(tab){
       if (isWd && !footerHint){
         const p = document.createElement('p')
         p.style.cssText = 'margin:12px 0 0;font-size:12px;color:var(--gray);text-align:center;line-height:1.5'
-        p.textContent = 'рџ•ђ Р—Р°СЏРІРєРё РЅР° РІС‹РІРѕРґ РѕР±СЂР°Р±Р°С‚С‹РІР°СЋС‚СЃСЏ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂРѕРј РІСЂСѓС‡РЅСѓСЋ РІ С‚РµС‡РµРЅРёРµ 24 С‡Р°СЃРѕРІ. РњРёРЅРёРјР°Р»СЊРЅР°СЏ СЃСѓРјРјР° РІС‹РІРѕРґР° вЂ” 1000 в‚Ѕ.'
+        p.textContent = '🕐 Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.'
         submitBtn.after(p)
       } else if (!isWd && footerHint && footerHint.matches('p:last-child')){
         footerHint.remove()
@@ -684,7 +684,7 @@ function showDepositModal(tab){
       return
     }
     if (!WALLET_RE.test(wa)){
-      errDiv.textContent = 'РџРѕР¶Р°Р»СѓР№СЃС‚Р°, РІРІРµРґРёС‚Рµ РєРѕСЂСЂРµРєС‚РЅС‹Р№ Р°РґСЂРµСЃ РєРѕС€РµР»СЊРєР° РІ СЃРµС‚Рё Polygon (С„РѕСЂРјР°С‚: 0x...)'
+      errDiv.textContent = 'Пожалуйста, введите корректный адрес кошелька в сети Polygon (формат: 0x...)'
       form.wallet_address?.classList.add('error')
       submitBtn.disabled = true
     } else {
@@ -710,20 +710,20 @@ function showDepositModal(tab){
       const isCrypto = Array.from(document.querySelectorAll('.wallet-tab.active')).some(b => b.dataset.tab === 'crypto')
       const items = isCrypto ? dps.slice(0, 5) : wds.slice(0, 5)
       if (!items.length){ recentDiv.innerHTML = ''; return }
-      const title = isCrypto ? 'РџРѕРїРѕР»РЅРµРЅРёСЏ' : 'Р’С‹РІРѕРґС‹'
-      recentDiv.innerHTML = `<div class="wallet-recent-header" style="font-size:12px;font-weight:600;color:var(--t-muted,#6B7280);margin-bottom:8px">рџ“‹ РќРµРґР°РІРЅРёРµ ${title.toLowerCase()}</div>` +
+      const title = isCrypto ? 'Пополнения' : 'Выводы'
+      recentDiv.innerHTML = `<div class="wallet-recent-header" style="font-size:12px;font-weight:600;color:var(--t-muted,#6B7280);margin-bottom:8px">📋 Недавние ${title.toLowerCase()}</div>` +
         items.map(t => {
-          const icon = isCrypto ? 'в†“' : 'в†‘'
+          const icon = isCrypto ? '↓' : '↑'
           const color = isCrypto ? 'var(--green,#1DBF73)' : 'var(--gray,#6B7280)'
           const sign = fmtMoney(t.amount)
-          const statusMap = { pending:'вЏі', paid:'вњ…', completed:'вњ…', rejected:'вќЊ', failed:'вќЊ', expired:'вЊ›' }
+          const statusMap = { pending:'⏳', paid:'✅', completed:'✅', rejected:'❌', failed:'❌', expired:'⌛' }
           return `<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--t-line,rgba(0,0,0,.06));font-size:12px">
             <span style="color:${color}">${icon} ${sign}</span>
             <span style="color:var(--t-muted,#6B7280);font-size:11px">${fmtDateTime(t.createdAt)}</span>
-            <span>${statusMap[t.status]||'вЂ”'}</span>
+            <span>${statusMap[t.status]||'—'}</span>
           </div>`
         }).join('') +
-        `<div style="text-align:center;margin-top:6px"><a href="/me?tab=transactions" data-link style="font-size:11px;color:var(--green,#1DBF73)">РЎРјРѕС‚СЂРµС‚СЊ РІСЃС‘ в†’</a></div>`
+        `<div style="text-align:center;margin-top:6px"><a href="/me?tab=transactions" data-link style="font-size:11px;color:var(--green,#1DBF73)">Смотреть всё →</a></div>`
     } catch(_){ recentDiv.innerHTML = '' }
   }
   loadRecentOps()
@@ -734,9 +734,9 @@ function showDepositModal(tab){
     const amount = Number(new FormData(form).get('amount'))
     const m = submitBtn.dataset.mode
     clearErrors(form)
-    if (!Number.isFinite(amount) || amount <= 0){ return setErr(form,'amount','Р’РІРµРґРёС‚Рµ РїРѕР»РѕР¶РёС‚РµР»СЊРЅСѓСЋ СЃСѓРјРјСѓ') }
-    if (m === 'crypto' && (amount < 180 || amount > 9000000)){ return setErr(form,'amount','РЎСѓРјРјР° РѕС‚ 180 РґРѕ 9 000 000 в‚Ѕ') }
-    if (m === 'withdraw' && amount > Number(me.balance||0)){ return setErr(form,'amount','РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЃСЂРµРґСЃС‚РІ') }
+    if (!Number.isFinite(amount) || amount <= 0){ return setErr(form,'amount','Введите положительную сумму') }
+    if (m === 'crypto' && (amount < 180 || amount > 9000000)){ return setErr(form,'amount','Сумма от 180 до 9 000 000 ₽') }
+    if (m === 'withdraw' && amount > Number(me.balance||0)){ return setErr(form,'amount','Недостаточно средств') }
     const old = submitBtn.textContent
     submitBtn.disabled = true
       if (m === 'crypto'){ section.style.display = 'none'; cryptoStatus.style.display = 'block' }
@@ -754,21 +754,21 @@ function showDepositModal(tab){
           qrWrap1.style.display = 'flex';
         }
         if (pgCopyBtn) pgCopyBtn.disabled = false
-        if (pgAmountLine) pgAmountLine.innerHTML = 'РЎСѓРјРјР°: <b>' + (payment.quoted_usdc_amount || 'вЂ”') + ' USDC</b> В· РЎРµС‚СЊ: <b>Polygon</b>'
-        if (pgExpiryLine && payment.expires_at) pgExpiryLine.textContent = 'вЏі РСЃС‚РµРєР°РµС‚: ' + fmtDateTime(new Date(payment.expires_at).getTime())
+        if (pgAmountLine) pgAmountLine.innerHTML = 'Сумма: <b>' + (payment.quoted_usdc_amount || '—') + ' USDC</b> · Сеть: <b>Polygon</b>'
+        if (pgExpiryLine && payment.expires_at) pgExpiryLine.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(payment.expires_at).getTime())
         return
       } else {
         const wa = form.wallet_address ? form.wallet_address.value.trim() : ''
-        if (!wa){ submitBtn.disabled = false; submitBtn.textContent = old; return setErr(form,'wallet_address','РЈРєР°Р¶РёС‚Рµ Р°РґСЂРµСЃ РєРѕС€РµР»СЊРєР° USDC (Polygon)') }
-        if (!WALLET_RE.test(wa)){ submitBtn.disabled = false; submitBtn.textContent = old; return setErr(form,'wallet_address','Р’РІРµРґРёС‚Рµ РєРѕСЂСЂРµРєС‚РЅС‹Р№ Р°РґСЂРµСЃ РєРѕС€РµР»СЊРєР° Polygon (РЅР°С‡РёРЅР°РµС‚СЃСЏ СЃ 0x Рё СЃРѕРґРµСЂР¶РёС‚ 42 СЃРёРјРІРѕР»Р°)') }
+        if (!wa){ submitBtn.disabled = false; submitBtn.textContent = old; return setErr(form,'wallet_address','Укажите адрес кошелька USDC (Polygon)') }
+        if (!WALLET_RE.test(wa)){ submitBtn.disabled = false; submitBtn.textContent = old; return setErr(form,'wallet_address','Введите корректный адрес кошелька Polygon (начинается с 0x и содержит 42 символа)') }
         const result = await App.requestWithdrawal(amount, wa)
         closeModal()
         updateBalanceWidget()
-        toast(`Р—Р°РїСЂРѕСЃ РЅР° РІС‹РІРѕРґ ${fmtAmount(amount)} в‚Ѕ РѕС‚РїСЂР°РІР»РµРЅ. РЎС‚Р°С‚СѓСЃ: РѕР¶РёРґР°РµС‚ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ.`,'success')
+        toast(`Запрос на вывод ${fmtAmount(amount)} ₽ отправлен. Статус: ожидает подтверждения.`,'success')
       }
     } catch(err){
       section.style.display = 'block'; cryptoStatus.style.display = 'none'
-      setErr(form,'amount', (err && err.message) || 'РћС€РёР±РєР° РѕРїРµСЂР°С†РёРё')
+      setErr(form,'amount', (err && err.message) || 'Ошибка операции')
       submitBtn.disabled = false; submitBtn.textContent = old
     }
   })
@@ -812,7 +812,7 @@ function showDepositModal(tab){
       const mins = Math.floor(left / 60000)
       const secs = Math.floor((left % 60000) / 1000)
       if (left <= 0) {
-        timerEl.textContent = 'РСЃС‚С‘Рє'
+        timerEl.textContent = 'Истёк'
         timerEl.className = 'wallet-payment-resume__timer-value is-expired'
         clearInterval(_resumeTimer)
         _resumeTimer = null
@@ -826,7 +826,7 @@ function showDepositModal(tab){
   function resumeCardHTML(pm, remaining){
     const mins = Math.floor(remaining / 60000)
     const secs = Math.floor((remaining % 60000) / 1000)
-    const timerText = remaining > 0 ? String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0') : 'РСЃС‚С‘Рє'
+    const timerText = remaining > 0 ? String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0') : 'Истёк'
     const timerCls = remaining <= 0 ? ' is-expired' : (mins < 1 ? ' is-warning' : '')
     return '<div class="wallet-payment-resume" id="walletPaymentResume">' +
       '<div class="wallet-payment-resume__icon" aria-hidden="true">' +
@@ -836,27 +836,27 @@ function showDepositModal(tab){
       '</div>' +
       '<div class="wallet-payment-resume__body">' +
         '<div class="wallet-payment-resume__top">' +
-          '<strong class="wallet-payment-resume__title">РџР»Р°С‚С‘Р¶ РѕР¶РёРґР°РµС‚ РѕРїР»Р°С‚С‹</strong>' +
-          '<span class="wallet-payment-resume__status">РћР¶РёРґР°РµС‚</span>' +
+          '<strong class="wallet-payment-resume__title">Платёж ожидает оплаты</strong>' +
+          '<span class="wallet-payment-resume__status">Ожидает</span>' +
         '</div>' +
-        '<p class="wallet-payment-resume__description">РџРµСЂРµРІРµРґРёС‚Рµ С‚РѕС‡РЅСѓСЋ СЃСѓРјРјСѓ USDC РЅР° СЃРѕР·РґР°РЅРЅС‹Р№ Р°РґСЂРµСЃ.</p>' +
+        '<p class="wallet-payment-resume__description">Переведите точную сумму USDC на созданный адрес.</p>' +
         '<div class="wallet-payment-resume__details">' +
           '<div class="wallet-payment-resume__detail-item">' +
-            '<span class="wallet-payment-resume__detail-label">Рљ РѕРїР»Р°С‚Рµ</span>' +
-            '<b class="wallet-payment-resume__detail-value wallet-payment-resume__amount-value" id="pendingPaymentAmount">' + (pm.quoted_usdc_amount || 'вЂ”') + ' USDC</b>' +
+            '<span class="wallet-payment-resume__detail-label">К оплате</span>' +
+            '<b class="wallet-payment-resume__detail-value wallet-payment-resume__amount-value" id="pendingPaymentAmount">' + (pm.quoted_usdc_amount || '—') + ' USDC</b>' +
           '</div>' +
           '<div class="wallet-payment-resume__detail-item">' +
-            '<span class="wallet-payment-resume__detail-label">РћСЃС‚Р°Р»РѕСЃСЊ</span>' +
+            '<span class="wallet-payment-resume__detail-label">Осталось</span>' +
             '<b class="wallet-payment-resume__detail-value' + timerCls + '" id="pendingPaymentTimer">' + timerText + '</b>' +
           '</div>' +
         '</div>' +
         '<div class="wallet-payment-resume__actions" id="resumeActions">' +
-          '<button type="button" class="wallet-payment-resume__continue" id="continuePendingPayment">РџСЂРѕРґРѕР»Р¶РёС‚СЊ РѕРїР»Р°С‚Сѓ</button>' +
-          '<button type="button" class="wallet-payment-resume__cancel" id="cancelPendingPayment">РћС‚РјРµРЅРёС‚СЊ Р·Р°СЏРІРєСѓ</button>' +
+          '<button type="button" class="wallet-payment-resume__continue" id="continuePendingPayment">Продолжить оплату</button>' +
+          '<button type="button" class="wallet-payment-resume__cancel" id="cancelPendingPayment">Отменить заявку</button>' +
         '</div>' +
         '<p class="wallet-payment-resume__warning">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>' +
-          'Р•СЃР»Рё РІС‹ СѓР¶Рµ РѕС‚РїСЂР°РІРёР»Рё USDC, РґРѕР¶РґРёС‚РµСЃСЊ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ СЃРµС‚Рё.' +
+          'Если вы уже отправили USDC, дождитесь подтверждения сети.' +
         '</p>' +
       '</div>' +
     '</div>'
@@ -875,19 +875,19 @@ function showDepositModal(tab){
       qrWrap2.style.display = 'flex';
     }
     if (pgCopyBtn) pgCopyBtn.disabled = false
-    if (pgAmountLine) pgAmountLine.innerHTML = 'РЎСѓРјРјР°: <b>' + (pm.quoted_usdc_amount || 'вЂ”') + ' USDC</b> В· РЎРµС‚СЊ: <b>Polygon</b>'
-    if (pgExpiryLine && pm.expires_at) pgExpiryLine.textContent = 'вЏі РСЃС‚РµРєР°РµС‚: ' + fmtDateTime(new Date(pm.expires_at).getTime())
+    if (pgAmountLine) pgAmountLine.innerHTML = 'Сумма: <b>' + (pm.quoted_usdc_amount || '—') + ' USDC</b> · Сеть: <b>Polygon</b>'
+    if (pgExpiryLine && pm.expires_at) pgExpiryLine.textContent = '⏳ Истекает: ' + fmtDateTime(new Date(pm.expires_at).getTime())
   }
 
   function showCancelConfirm(pm, container){
     container.innerHTML =
       '<div class="wallet-payment-resume" id="walletPaymentResume">' +
         '<div class="wallet-payment-resume__body">' +
-          '<div class="wallet-payment-resume-confirm-title">РћС‚РјРµРЅРёС‚СЊ Р·Р°СЏРІРєСѓ?</div>' +
-          '<p class="wallet-payment-resume-confirm-text">Р•СЃР»Рё РїРµСЂРµРІРѕРґ СѓР¶Рµ РѕС‚РїСЂР°РІР»РµРЅ, Р»СѓС‡С€Рµ РґРѕР¶РґР°С‚СЊСЃСЏ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ СЃРµС‚Рё.</p>' +
+          '<div class="wallet-payment-resume-confirm-title">Отменить заявку?</div>' +
+          '<p class="wallet-payment-resume-confirm-text">Если перевод уже отправлен, лучше дождаться подтверждения сети.</p>' +
           '<div class="wallet-payment-resume-confirm-actions">' +
-            '<button type="button" class="wallet-payment-resume-confirm-back" id="cancelConfirmBack">РќР°Р·Р°Рґ</button>' +
-            '<button type="button" class="wallet-payment-resume-confirm-yes" id="cancelConfirmYes">Р”Р°, РѕС‚РјРµРЅРёС‚СЊ</button>' +
+            '<button type="button" class="wallet-payment-resume-confirm-back" id="cancelConfirmBack">Назад</button>' +
+            '<button type="button" class="wallet-payment-resume-confirm-yes" id="cancelConfirmYes">Да, отменить</button>' +
           '</div>' +
           '<div class="wallet-payment-resume-error" id="cancelError"></div>' +
         '</div>' +
@@ -898,7 +898,7 @@ function showDepositModal(tab){
       const backBtn = document.getElementById('cancelConfirmBack')
       yesBtn.disabled = true
       backBtn.disabled = true
-      yesBtn.textContent = 'РћС‚РјРµРЅСЏРµРјвЂ¦'
+      yesBtn.textContent = 'Отменяем…'
       try {
         const { error } = await sb.from('paygate_payments').update({ status: 'cancelled' }).eq('id', pm.id)
         if (error) throw error
@@ -906,13 +906,13 @@ function showDepositModal(tab){
         if (_resumeTimer) { clearInterval(_resumeTimer); _resumeTimer = null }
         container.innerHTML = ''
         section.style.display = 'block'
-        toast('Р—Р°СЏРІРєР° РЅР° РїРѕРїРѕР»РЅРµРЅРёРµ РѕС‚РјРµРЅРµРЅР°', 'success')
+        toast('Заявка на пополнение отменена', 'success')
       } catch(err) {
         const errEl = document.getElementById('cancelError')
-        if (errEl) errEl.textContent = err?.message || 'РћС€РёР±РєР° РѕС‚РјРµРЅС‹'
+        if (errEl) errEl.textContent = err?.message || 'Ошибка отмены'
         yesBtn.disabled = false
         backBtn.disabled = false
-        yesBtn.textContent = 'Р”Р°, РѕС‚РјРµРЅРёС‚СЊ'
+        yesBtn.textContent = 'Да, отменить'
       }
     }
   }
@@ -998,30 +998,30 @@ function handleBookmarkClick(el){
   ;(async () => {
     const wasOn = el.classList.contains('on')
     el.classList.toggle('on')
-    el.textContent = wasOn ? 'в†' : 'в…'
-    el.title = wasOn ? 'Р’ РёР·Р±СЂР°РЅРЅРѕРµ' : 'Р’ РёР·Р±СЂР°РЅРЅРѕРј'
+    el.textContent = wasOn ? '☆' : '★'
+    el.title = wasOn ? 'В избранное' : 'В избранном'
     try {
       const nowOn = await App.toggleBookmark(type, id)
       if (nowOn === wasOn){
         el.classList.toggle('on')
-        el.textContent = nowOn ? 'в†' : 'в…'
-        el.title = nowOn ? 'Р’ РёР·Р±СЂР°РЅРЅРѕРµ' : 'Р’ РёР·Р±СЂР°РЅРЅРѕРј'
+        el.textContent = nowOn ? '☆' : '★'
+        el.title = nowOn ? 'В избранное' : 'В избранном'
       }
-      toast(nowOn ? 'Р”РѕР±Р°РІР»РµРЅРѕ РІ РёР·Р±СЂР°РЅРЅРѕРµ' : 'РЈРґР°Р»РµРЅРѕ РёР· РёР·Р±СЂР°РЅРЅРѕРіРѕ', 'success')
-      if ($('#app')?.querySelector('.page-title h1')?.textContent === 'РР·Р±СЂР°РЅРЅРѕРµ' && !nowOn){
+      toast(nowOn ? 'Добавлено в избранное' : 'Удалено из избранного', 'success')
+      if ($('#app')?.querySelector('.page-title h1')?.textContent === 'Избранное' && !nowOn){
         const listCard = el.closest('[data-task], [data-service], .card.flat')
         if (listCard) listCard.remove()
         const remaining = $('#app')?.querySelectorAll('[data-task], [data-service], .card.flat')?.length
         if (!remaining && $('#app')){
           const cont = $('#app')?.querySelector('.container')
-          if (cont) cont.innerHTML = `<div class="page-title"><h1>РР·Р±СЂР°РЅРЅРѕРµ</h1></div>${emptyState('РЈ РІР°СЃ РїРѕРєР° РЅРµС‚ РёР·Р±СЂР°РЅРЅС‹С… Р·Р°РїРёСЃРµР№. РќР°Р¶РёРјР°Р№С‚Рµ в† РЅР° Р·Р°РґР°РЅРёСЏС…, СѓСЃР»СѓРіР°С… Рё РїСЂРѕС„РёР»СЏС…, С‡С‚РѕР±С‹ РґРѕР±Р°РІРёС‚СЊ РёС… СЃСЋРґР°.')}`
+          if (cont) cont.innerHTML = `<div class="page-title"><h1>Избранное</h1></div>${emptyState('У вас пока нет избранных записей. Нажимайте ☆ на заданиях, услугах и профилях, чтобы добавить их сюда.')}`
         }
       }
     } catch(err){
       el.classList.toggle('on')
-      el.textContent = wasOn ? 'в…' : 'в†'
-      el.title = wasOn ? 'Р’ РёР·Р±СЂР°РЅРЅРѕРј' : 'Р’ РёР·Р±СЂР°РЅРЅРѕРµ'
-      toast(err.message || 'РћС€РёР±РєР°', 'error')
+      el.textContent = wasOn ? '★' : '☆'
+      el.title = wasOn ? 'В избранном' : 'В избранное'
+      toast(err.message || 'Ошибка', 'error')
     }
   })()
 }
@@ -1088,7 +1088,7 @@ App.init()
   .catch(err => {
     console.error('App.init fatal error:', err)
     const app = document.getElementById('app')
-    if (app) { app.innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#ef4444">РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё: ' + esc(err.message||String(err)) + '</div>' }
+    if (app) { app.innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#ef4444">Ошибка загрузки: ' + esc(err.message||String(err)) + '</div>' }
     window._appRendered = true
     const _loader = document.getElementById('init-loader')
     if (_loader) { _loader.style.display = 'none' }
@@ -1109,8 +1109,8 @@ renderTopActions = function(){ const r = _origRenderTopActions.apply(this, argum
   apply()
 })()
 document.addEventListener('click', e => {
-  // РЎС‚СЂР°С…РѕРІРєР°: РєР»РёРє РїРѕ СЌР»РµРјРµРЅС‚Сѓ СЃРїРёСЃРєР° РґРёР°Р»РѕРіРѕРІ РґРѕР»Р¶РµРЅ РїРµСЂРµРєР»СЋС‡Р°С‚СЊ С‡Р°С‚
-  // РґР°Р¶Рµ РµСЃР»Рё ChatController РЅРµ СЃРјРѕРЅС‚РёСЂРѕРІР°Р»СЃСЏ (РЅР°РїСЂРёРјРµСЂ, РїСЂРё РїРµСЂРІРѕРј СЂРµРЅРґРµСЂРµ).
+  // Страховка: клик по элементу списка диалогов должен переключать чат
+  // даже если ChatController не смонтировался (например, при первом рендере).
   const chatItem = e.target.closest('.chat-item')
   if (chatItem && chatItem.dataset && chatItem.dataset.chat){
     const curr = new URLSearchParams(location.search).get('chat') || ''
@@ -1202,7 +1202,7 @@ document.addEventListener('click', e => {
       const clean = addrInput.value.replace(/\s+/g,'').replace(/[\(\)]/g,'').trim()
       navigator.clipboard.writeText(clean).then(function(){
         const orig = copyBtn.textContent
-        copyBtn.textContent = 'вњ…'
+        copyBtn.textContent = '✅'
         setTimeout(function(){ copyBtn.textContent = orig }, 1500)
       }).catch(function(err){ console.error('Copy failed:', err) })
     }
@@ -1220,7 +1220,7 @@ document.addEventListener('click', e => {
 window.addEventListener('pagehide', function(){ if (window.App && window.App.rt) window.App.rt.destroy() })
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function(reg){
-    // Р¤РѕСЂСЃРёСЂСѓРµРј Р°РєС‚РёРІР°С†РёСЋ РЅРѕРІРѕРіРѕ SW, С‡С‚РѕР±С‹ РїРѕР»СЊР·РѕРІР°С‚РµР»Рё РЅРµ СЃРёРґРµР»Рё РЅР° СЃС‚Р°СЂРѕРј РєСЌС€Рµ
+    // Форсируем активацию нового SW, чтобы пользователи не сидели на старом кэше
     if (reg.waiting) { try { reg.waiting.postMessage('SKIP_WAITING') } catch(_){} }
     reg.addEventListener('updatefound', function(){
       var nw = reg.installing
@@ -1232,5 +1232,5 @@ if ('serviceWorker' in navigator) {
       })
     })
   }).catch(function(){})
-  // Р‘РѕР»СЊС€Рµ РќР•Рў auto-reload РїСЂРё controllerchange вЂ” СѓР±СЂР°РЅРѕ, С‡С‚РѕР±С‹ F5 РЅРµ РїРµСЂРµР·Р°РіСЂСѓР¶Р°Р» СЃС‚СЂР°РЅРёС†Сѓ
+  // Больше НЕТ auto-reload при controllerchange — убрано, чтобы F5 не перезагружал страницу
 }

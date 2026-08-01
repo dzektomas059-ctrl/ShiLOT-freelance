@@ -1,4 +1,4 @@
-﻿import { App, toggleVoiceRecord, compressAndConvertImage, incrementQuestProgress } from './api.min.js?v=32'
+import { App, toggleVoiceRecord, compressAndConvertImage, incrementQuestProgress } from './api.min.js?v=32'
 import { fmtDate, toast, esc } from './utils.min.js?v=32'
 import { renderChatMessages, renderChatMessagesBody } from './ui.min.js?v=32'
 
@@ -83,22 +83,22 @@ const ChatController = {
       return false
     }, { signal })
 
-    // Р”СѓР±Р»РёСЂСѓСЋС‰РёР№ click РЅР° #sendBtn вЂ” РЅР° СЃР»СѓС‡Р°Р№, РµСЃР»Рё Р±СЂР°СѓР·РµСЂ РїРѕ РєР°РєРѕР№-С‚Рѕ
-    // РїСЂРёС‡РёРЅРµ РЅРµ СЃРіРµРЅРµСЂРёСЂСѓРµС‚ submit (РЅР°РїСЂРёРјРµСЂ, РµСЃР»Рё ID РєРЅРѕРїРєРё СЃРјРµРЅРёР»СЃСЏ РЅР°
-    // type="button" РІ СЂРµР·СѓР»СЊС‚Р°С‚Рµ РѕС‡РµСЂРµРґРЅРѕР№ СЂРµРіСЂРµСЃСЃРёРё).
+    // Дублирующий click на #sendBtn — на случай, если браузер по какой-то
+    // причине не сгенерирует submit (например, если ID кнопки сменился на
+    // type="button" в результате очередной регрессии).
     const sendBtn = document.getElementById('sendBtn')
     if (sendBtn) {
       sendBtn.addEventListener('click', function (e) {
-        // Р•СЃР»Рё РєРЅРѕРїРєР° type=submit вЂ” submit-event СѓР¶Рµ РѕС‚СЂР°Р±РѕС‚Р°РµС‚; РЅРёС‡РµРіРѕ РЅРµ РґРµР»Р°РµРј,
-        // С‡С‚РѕР±С‹ РЅРµ РѕС‚РїСЂР°РІРёС‚СЊ РґРІР°Р¶РґС‹.
+        // Если кнопка type=submit — submit-event уже отработает; ничего не делаем,
+        // чтобы не отправить дважды.
         if (sendBtn.type === 'submit') return
         if (e) { e.preventDefault(); e.stopPropagation() }
         try { ChatController._onSubmit(e) } catch (err) { console.error('chat send-click error:', err) }
       }, { signal })
     }
 
-    // Enter РІ РїРѕР»Рµ РІРІРѕРґР° вЂ” РїСЂРёРЅСѓРґРёС‚РµР»СЊРЅРѕ С‚СЂРёРіРіРµСЂРёРј submit (СЃС‚СЂР°С…РѕРІРєР° РѕС‚
-    // СЃР»СѓС‡Р°РµРІ, РєРѕРіРґР° Р±СЂР°СѓР·РµСЂ РЅРµ РѕС‚РїСЂР°РІР»СЏРµС‚ С„РѕСЂРјСѓ СЃР°Рј).
+    // Enter в поле ввода — принудительно триггерим submit (страховка от
+    // случаев, когда браузер не отправляет форму сам).
     const inputEl = document.getElementById('chatText')
     if (inputEl) {
       inputEl.addEventListener('keydown', function (e) {
@@ -185,9 +185,9 @@ const ChatController = {
   },
 
   _bindDialogs(signal) {
-    // Р”РµР»РµРіРёСЂСѓРµРј РєР»РёРє РЅР° СѓСЂРѕРІРµРЅСЊ document вЂ” С‚Р°Рє РѕР±СЂР°Р±РѕС‚С‡РёРє РЅРµ РїРѕС‚РµСЂСЏРµС‚СЃСЏ,
-    // РµСЃР»Рё .chat-items РїРµСЂРµСЃРѕР·РґР°СЃС‚СЃСЏ РїСЂРё РїРµСЂРµСЂРµРЅРґРµСЂРµ (РїРѕР»РЅС‹Р№ re-render РІ app.js).
-    // РџСЂРё unmount() AbortController.abort() Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё СЃРЅРёРјРµС‚ listener.
+    // Делегируем клик на уровень document — так обработчик не потеряется,
+    // если .chat-items пересоздастся при перерендере (полный re-render в app.js).
+    // При unmount() AbortController.abort() автоматически снимет listener.
     document.addEventListener('click', function (e) {
       const item = e.target.closest('.chat-item')
       if (!item || !item.dataset.chat) return
@@ -602,7 +602,7 @@ const ChatController = {
     thumb.className = 'chat-preview-thumb'
     var isImg = file.type.startsWith('image/')
     if (isImg) {
-      thumb.innerHTML = '<img src="' + esc(dataUrl) + '" alt="РџСЂРµРґРїСЂРѕСЃРјРѕС‚СЂ С„Р°Р№Р»Р°">'
+      thumb.innerHTML = '<img src="' + esc(dataUrl) + '" alt="Предпросмотр файла">'
     } else {
       thumb.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--t-muted,#9CA3AF)">\uD83D\uDCCE</div>'
     }
