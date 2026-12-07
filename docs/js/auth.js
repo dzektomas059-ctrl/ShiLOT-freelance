@@ -1,6 +1,6 @@
-import { sb } from './config.min.js?v=37'
-import { $, $$, esc, toast, emptyState, formatCountdown, colorFor, initials } from './utils.min.js?v=37'
-import { App, validateForm, applyFieldErrors, showCustomNotification, showQuestsModal_impl, incrementQuestProgress } from './api.min.js?v=37'
+import { sb } from './config.min.js?v=38'
+import { $, $$, esc, toast, emptyState, formatCountdown, colorFor, initials } from './utils.min.js?v=38'
+import { App, validateForm, applyFieldErrors, showCustomNotification, showQuestsModal_impl, incrementQuestProgress } from './api.min.js?v=38'
 
 const ONBOARDING_STEPS = [
   {icon:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>',title:'Добро пожаловать в ShiLOT!',body:'Фриланс-экосистема нового поколения: проекты в Таверне, готовые услуги, Safe Deal и чат в реальном времени.'},

@@ -5,6 +5,7 @@ additional_redirect_urls = [
   "https://minilit-freelance-25ps.vercel.app/**",
   "https://www.shilot.xyz/**",
   "https://shilot.xyz/**",
+  "https://dzektomas059-ctrl.github.io/**",
 ]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true

@@ -1,6 +1,6 @@
-import { sb, SUPABASE_URL, PAYGATE_WALLET, PLATFORM_COMMISSION } from './config.min.js?v=37'
-import { RealtimeManager } from './realtime.min.js?v=37'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, safeUrl, rateLimit, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts } from './utils.min.js?v=37'
+import { sb, SUPABASE_URL, PAYGATE_WALLET, PLATFORM_COMMISSION } from './config.min.js?v=38'
+import { RealtimeManager } from './realtime.min.js?v=38'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, safeUrl, rateLimit, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts } from './utils.min.js?v=38'
 
 /* cross-module helpers accessed via window to avoid circular imports */
 
@@ -120,6 +120,14 @@ export const fromBookmark = b => b && ({
   targetId: b?.target_id,
   createdAt: b?.created_at ? Date.parse(b.created_at) : 0,
 })
+export const TAVERN_PROJECT_TTL_MS = 7 * 24 * 60 * 60 * 1000
+export function isTavernProjectExpired(p, nowMs = Date.now()){
+  if (!p) return true
+  if (p.status && p.status !== 'open') return true
+  const created = Number(p.createdAt || 0)
+  if (!created) return false
+  return created + TAVERN_PROJECT_TTL_MS <= nowMs
+}
 export const fromTavernProject = p => p && ({
   id:p?.id, title:p?.title||'', description:p?.description||'',
   budget:Number(p?.budget||0), category:p?.category||'',
@@ -2177,6 +2185,11 @@ export const App = {
   /* ----- tavern ----- */
   tavernProjects(params = {}){
     let list = this._tavernProjects || []
+    if (params.show === 'archive') {
+      list = list.filter(p => isTavernProjectExpired(p))
+    } else if (!params.includeExpired) {
+      list = list.filter(p => !isTavernProjectExpired(p))
+    }
     if (params.category) list = list.filter(p => p.category === params.category)
     if (params.q) { const q = params.q.toLowerCase(); list = list.filter(p => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)) }
     if (params.budgetMin) list = list.filter(p => p.budget >= Number(params.budgetMin))

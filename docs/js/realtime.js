@@ -1,4 +1,4 @@
-import { sb } from './config.min.js?v=37'
+import { sb } from './config.min.js?v=38'
 
 export class RealtimeManager {
   constructor(handlers = {}) {

@@ -1,6 +1,6 @@
-import { App, toggleVoiceRecord, compressAndConvertImage, incrementQuestProgress } from './api.min.js?v=37'
-import { fmtDate, toast, esc, safeUrl } from './utils.min.js?v=37'
-import { renderChatMessages, renderChatMessagesBody } from './ui.min.js?v=37'
+import { App, toggleVoiceRecord, compressAndConvertImage, incrementQuestProgress } from './api.min.js?v=38'
+import { fmtDate, toast, esc, safeUrl } from './utils.min.js?v=38'
+import { renderChatMessages, renderChatMessagesBody } from './ui.min.js?v=38'
 
 const ChatStore = {
   chatId: null,
@@ -222,6 +222,18 @@ const ChatController = {
     if (!body) return
     ChatController._scrollToBottom('auto')
     body.addEventListener('scroll', ChatController._onBodyScroll, { signal })
+    body.addEventListener('click', function (e) {
+      const img = e.target.closest('.chat-image-attachment')
+      if (img && img.src) {
+        if (window._openLightbox) window._openLightbox([img.src], 0)
+        return
+      }
+      const menuBtn = e.target.closest('.chat-msg-menu-btn')
+      if (menuBtn && menuBtn.dataset.id) {
+        e.preventDefault(); e.stopPropagation()
+        ChatController._showActionMenu(menuBtn.dataset.id)
+      }
+    }, { signal })
     this._ro = new ResizeObserver(function () {
       if (ChatController._shouldAutoScroll()) ChatController._scrollToBottom('auto')
     })
@@ -490,6 +502,13 @@ const ChatController = {
       input.addEventListener('focus', function () {
         setTimeout(function () { if (ChatController._shouldAutoScroll()) ChatController._scrollToBottom('auto') }, 300)
       }, { signal })
+      input.addEventListener('input', function () {
+        if (!ChatStore.chatId) return
+        try {
+          if (input.value.trim()) sessionStorage.setItem('draft:' + ChatStore.chatId, input.value)
+          else sessionStorage.removeItem('draft:' + ChatStore.chatId)
+        } catch (_) {}
+      }, { signal })
       if (!document.activeElement?.closest('.chat-form')) input.focus()
       var _typingTimer = null
       input.addEventListener('keydown', function () {
@@ -567,7 +586,6 @@ const ChatController = {
   async _onSubmit() {
     if (ChatStore.pendingSend) return
     ChatStore.pendingSend = true
-
     const sendBtn = document.getElementById('sendBtn')
     if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '\u23F3' }
 

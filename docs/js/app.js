@@ -1,9 +1,9 @@
-import { sb, PLATFORM_COMMISSION } from './config.min.js?v=37'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce, formatCountdown } from './utils.min.js?v=37'
-import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, compressAndConvertImage } from './api.min.js?v=37'
-import { ChatController } from './chat-controller.min.js?v=37'
-import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openTavernCreateModal, openCreateActionModal, openRespondForm, openOrderForm, openPaymentModal, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, viewTermsPage, viewPrivacyPage, viewHowItWorksPage, viewFaqPage, viewForClientsPage, viewForFreelancersPage, viewBlogPage, viewMobilePage, viewSupportPage, viewCommunityPage, view404, renderChatMessages, openChatWith } from './ui.min.js?v=37'
-import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.min.js?v=37'
+import { sb, PLATFORM_COMMISSION } from './config.min.js?v=38'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce, formatCountdown } from './utils.min.js?v=38'
+import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, compressAndConvertImage } from './api.min.js?v=38'
+import { ChatController } from './chat-controller.min.js?v=38'
+import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openTavernCreateModal, openCreateActionModal, openRespondForm, openOrderForm, openPaymentModal, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, viewTermsPage, viewPrivacyPage, viewHowItWorksPage, viewFaqPage, viewForClientsPage, viewForFreelancersPage, viewBlogPage, viewMobilePage, viewSupportPage, viewCommunityPage, view404, renderChatMessages, openChatWith } from './ui.min.js?v=38'
+import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.min.js?v=38'
 
 function captureReferralCode() {
     let ref = null;
@@ -232,8 +232,20 @@ var ROUTE_META = {
 function setPageMeta(route){
   var m = ROUTE_META[route] || ROUTE_META.home;
   document.title = m.title;
-  var el = document.querySelector('meta[name="description"]');
-  if (el) el.setAttribute('content', m.desc);
+  var descEl = document.querySelector('meta[name="description"]');
+  if (descEl) descEl.setAttribute('content', m.desc);
+  var origin = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'https://shilot.xyz' : location.origin;
+  var path = location.pathname || '/';
+  if (typeof _spaBase !== 'undefined' && _spaBase && path.startsWith(_spaBase)) path = path.slice(_spaBase.length) || '/';
+  var canonicalUrl = origin + (path === '/' ? '/' : path.replace(/\/+$/, ''));
+  var setMeta = function(sel, val){ var el = document.querySelector(sel); if (el) el.setAttribute('content', val); };
+  var canonicalEl = document.querySelector('link[rel="canonical"]');
+  if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
+  setMeta('meta[property="og:title"]', m.title);
+  setMeta('meta[property="og:description"]', m.desc);
+  setMeta('meta[property="og:url"]', canonicalUrl);
+  setMeta('meta[name="twitter:title"]', m.title);
+  setMeta('meta[name="twitter:description"]', m.desc);
 }
 
 function navigate(path, opts){
@@ -456,7 +468,7 @@ function renderTopActions(){
       <svg class="connects-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
       <span class="connects-count" id="connectsCount">${me.connectsRemaining ?? 50}</span>
     </div>` : ''}
-    <button class="quests-trigger" id="questsTrigger" onclick="showQuestsModal()" title="Ежедневные квесты" aria-label="Квесты">
+    <button class="quests-trigger" id="questsTrigger" type="button" title="Ежедневные квесты" aria-label="Квесты">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
     </button>
     <button class="balance-widget" id="balanceTrigger" type="button">
@@ -522,6 +534,8 @@ function renderTopActions(){
       document.addEventListener('click', closeNotif, { once: true })
     }
   }
+  const qTrig = document.getElementById('questsTrigger')
+  if (qTrig) qTrig.onclick = () => showQuestsModal()
   const trig = $('#userTrigger'), dd = $('#userDropdown')
   const balTrig = $('#balanceTrigger')
   function armClose(triggerEl, dropdownEl){
@@ -1138,16 +1152,48 @@ window.openEditProfile = openEditProfile
 window.openPortfolioModal = openPortfolioModal
 window.openChatWith = openChatWith
 
+function initBurger(){
+  const btn = document.getElementById('burgerToggleBtn')
+  const overlay = document.getElementById('burgerOverlay')
+  const closeBtn = document.getElementById('burgerCloseBtn')
+  const backdrop = document.getElementById('burgerBackdrop')
+  if (!btn || !overlay) return
+  const setOpen = (open) => {
+    btn.classList.toggle('is-open', open)
+    overlay.classList.toggle('is-open', open)
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false')
+    overlay.setAttribute('aria-hidden', open ? 'false' : 'true')
+  }
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation()
+    setOpen(!overlay.classList.contains('is-open'))
+  })
+  closeBtn?.addEventListener('click', () => setOpen(false))
+  backdrop?.addEventListener('click', () => setOpen(false))
+  overlay.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setOpen(false)))
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && overlay.classList.contains('is-open')) {
+      setOpen(false)
+      btn.focus()
+    }
+  })
+}
+
 initTheme()
+initBurger()
 $('#footYear').textContent = new Date().getFullYear()
 window.addEventListener('popstate', () => { clearUnreadIfMessages(); render() })
 function clearUnreadIfMessages(){ if (parsePath().route === 'messages') clearUnread() }
+document.addEventListener('submit', e => {
+  if (e.target && e.target.id === 'chatForm') {
+    e.preventDefault()
+  }
+}, true)
 App.init()
   .then(() => {
     try { renderTopActions() } catch(_){}
     try { render() } catch(_){}
     try { applyBottomNav() } catch(_){}
-    document.body.classList.remove('app-booting')
     window._appRendered = true
     const loader = document.getElementById('init-loader')
     if (loader) { loader.style.display = 'none' }
@@ -1157,7 +1203,6 @@ App.init()
   })
   .catch(err => {
     console.error('App.init fatal error:', err)
-    document.body.classList.remove('app-booting')
     const app = document.getElementById('app')
     if (app) { app.innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#ef4444">Ошибка загрузки: ' + esc(err.message||String(err)) + '</div>' }
     window._appRendered = true

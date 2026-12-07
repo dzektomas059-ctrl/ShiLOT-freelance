@@ -1,8 +1,8 @@
-import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.min.js?v=37'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.min.js?v=37'
-import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.min.js?v=37'
-import { clearErrors, setErr } from './auth.min.js?v=37'
-import { ChatController } from './chat-controller.min.js?v=37'
+import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.min.js?v=38'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.min.js?v=38'
+import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.min.js?v=38'
+import { clearErrors, setErr } from './auth.min.js?v=38'
+import { ChatController } from './chat-controller.min.js?v=38'
 
 /* ---------- core UI ---------- */
 export function aviStyle(user, size){
@@ -469,6 +469,9 @@ export function viewHome(opts){
     var sCount = services.filter(function(s){ return s.category === c.slug; }).length;
     var total = pCount + sCount;
     var targetHref = c.slug === 'gaming' ? '/services?cat=gaming' : '/tavern?cat=' + c.slug;
+    var countText = total > 0
+      ? '<span><b>' + total + '</b> ' + plural(total, ['предложение', 'предложения', 'предложений']) + '</span>'
+      : '<span class="muted">Новый раздел</span>';
     return '<a class="contra-topic-card tone-' + c.tone + '" href="' + targetHref + '" data-link>' +
       '<div class="contra-topic-top">' +
         '<span class="contra-topic-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">' + c.svg + '</svg></span>' +
@@ -477,7 +480,7 @@ export function viewHome(opts){
       '<div class="contra-topic-title">' + esc(c.name) + '</div>' +
       '<div class="contra-topic-desc">' + esc(c.desc) + '</div>' +
       '<div class="contra-topic-meta">' +
-        '<span><b>' + total + '</b> ' + plural(total, ['предложение', 'предложения', 'предложений']) + '</span>' +
+        countText +
         '<span>0% комиссия</span>' +
       '</div>' +
     '</a>';
@@ -485,12 +488,16 @@ export function viewHome(opts){
 
   var trendingTagsHtml = HOME_TOPIC_ITEMS.map(function(c){
     var count = tavern.filter(function(p){ return p.category === c.slug; }).length + services.filter(function(s){ return s.category === c.slug; }).length;
+    return { c: c, count: count };
+  }).filter(function(item){ return item.count > 0; }).map(function(item){
+    var c = item.c;
+    var count = item.count;
     var href = c.slug === 'gaming' ? '/services?cat=gaming' : '/tavern?cat=' + c.slug;
     return '<a class="contra-trending-item" href="' + href + '" data-link>' +
       '<div class="contra-trending-tag">#' + esc(c.slug) + ' · ' + esc(c.name) + '</div>' +
       '<div class="contra-trending-sub">' + count + ' ' + plural(count, ['активный лот', 'активных лота', 'активных лотов']) + '</div>' +
     '</a>';
-  }).join('');
+  }).join('') || '<div class="muted small" style="padding:8px 0">Активных лотов пока нет.</div>';
 
   var railChallengesHtml = tavern.slice(0, 3).map(function(p){
     var author = App.user(p.clientId);
@@ -1003,21 +1010,26 @@ export function viewTavern(params){
   const q   = params.q || '';
   const min = params.min || '';
   const max = params.max || '';
+  const showArchive = params.show === 'archive';
   const sview = params.view || 'browse';
-  const projects = App.tavernProjects({ category: cat, q, budgetMin: min, budgetMax: max });
-  const myProjects = me ? App.tavernProjects().filter(p => String(p.clientId) === String(me.id)) : [];
+  const projects = App.tavernProjects({ category: cat, q, budgetMin: min, budgetMax: max, show: showArchive ? 'archive' : 'active' });
+  const myProjects = me ? App.tavernProjects({ includeExpired: true }).filter(p => String(p.clientId) === String(me.id)) : [];
   const connectsLeft = me ? (me.connectsRemaining ?? 50) : 0;
   const categoryOptions = CATS.map(function(c){ return { value: c.id, label: c.name }; });
   const sidebar = `
     <div class="tavern-sidebar">
       <h3>Фильтры</h3>
-      <form id="tavernFilterForm" class="tavern-filters" onsubmit="event.preventDefault(); return false;">
+      <form id="tavernFilterForm" class="tavern-filters">
         <input class="input" name="q" placeholder="Поиск по тексту" value="${esc(q)}">
         ${renderCustomSelect('cat', categoryOptions, cat)}
         <div class="tavern-budget-row">
-          <input class="input" name="min" type="number" min="0" placeholder="Бюджет от" value="${esc(min)}">
-          <input class="input" name="max" type="number" min="0" placeholder="Бюджет до" value="${esc(max)}">
+          <input class="input" name="min" type="number" min="0" placeholder="От, ₽" value="${esc(min)}">
+          <input class="input" name="max" type="number" min="0" placeholder="До, ₽" value="${esc(max)}">
         </div>
+        <label class="tavern-archive-toggle">
+          <input type="checkbox" name="show" value="archive"${showArchive ? ' checked' : ''}>
+          <span>Архив / истёкшие</span>
+        </label>
         <button class="btn-primary" type="submit" style="width:100%">Применить</button>
         <button class="btn-ghost" type="button" id="tavernResetFilter" style="width:100%">Сбросить</button>
       </form>
@@ -1027,9 +1039,6 @@ export function viewTavern(params){
           <div class="muted small">${connectsLeft > 50 ? '50 базовых + ' + (connectsLeft - 50) + ' бонус' : 'из 50 коннектов'}</div>
           <div class="tavern-connects-bar"><div class="tavern-connects-fill" style="width:${Math.min(100, Math.round(connectsLeft/50*100))}%"></div></div>
         </div>
-      ` : ''}
-      ${me && me.role !== 'freelancer' ? `
-        <button class="btn-primary" id="tavernCreateBtn" style="width:100%;margin-top:12px">+ Создать проект</button>
       ` : ''}
       ${me && myProjects.length ? `
         <div class="tavern-my-projects">
@@ -1047,9 +1056,9 @@ export function viewTavern(params){
   const paged = projects.slice((page-1)*perPage, page*perPage);
   const content = `
     <div class="tavern-main">
-      <div class="page-title"><h1>Таверна</h1><div class="muted">Биржа проектов</div></div>
+      <div class="page-title"><h1>Таверна</h1><div class="muted">${showArchive ? 'Архив проектов' : 'Биржа проектов'}</div></div>
       <div class="muted small" style="margin:6px 2px 14px">Найдено: <b>${projects.length}</b></div>
-      ${projects.length ? `<div class="tavern-cards">${paged.map(p => tavernProjectCard(p, me)).join('')}</div>` + paginationHtml(page, totalPages, params) : '<div class="empty-state">Заданий пока нет. Создайте первый проект!</div>'}
+      ${projects.length ? `<div class="tavern-cards">${paged.map(p => tavernProjectCard(p, me)).join('')}</div>` + paginationHtml(page, totalPages, params) : `<div class="empty-state">${showArchive ? 'Истёкших или закрытых проектов нет.' : 'Активных заданий пока нет. Создайте первый проект!'}</div>`}
     </div>`;
   return `<div class="container tavern-layout">${sidebar}${content}</div>`;
 }
@@ -1060,6 +1069,7 @@ function paginationHtml(page, total, params){
   if (params.q) qs.set('q', params.q);
   if (params.min) qs.set('min', params.min);
   if (params.max) qs.set('max', params.max);
+  if (params.show) qs.set('show', params.show);
   const base = '/tavern?' + qs.toString() + (qs.toString() ? '&' : '');
   let html = '<div class="tavern-pagination">';
   if (page > 1) html += `<a href="${base}page=${page-1}" data-link>‹</a>`;
@@ -3710,7 +3720,7 @@ export function viewMessages(activeChatId){
         <div class="chat-body" id="chatBody">
           ${renderChatMessagesBody(msgs, me)}
         </div>
-        <form class="chat-form" id="chatForm" action="javascript:void(0)" onsubmit="event.preventDefault();event.stopPropagation();return false;">
+        <form class="chat-form" id="chatForm">
           <div class="chat-form-inner">
             <div class="chat-preview" id="chatPreview"></div>
             <div class="chat-form-row">
@@ -3748,20 +3758,23 @@ export function renderChatMessagesBody(msgs, me){
       else statusHtml = '<span class="msg-status"><span class="check">\u2713</span></span>';
     }
     const editedHtml = m.editedAt ? ' <span class="edited-label">\u0438\u0437\u043C\u0435\u043D\u0435\u043D\u043E</span>' : '';
-    const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeUrl(m.imageUrl)) + '" alt="\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435" loading="lazy" decoding="async">' : '';
-    const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? '<div class="chat-file"><a href="' + esc(safeUrl(m.imageUrl)) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : '';
+    const safeMediaUrl = m.imageUrl ? safeUrl(m.imageUrl) : '';
+    const imgHtml = safeMediaUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeMediaUrl) + '" alt="\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435" loading="lazy" decoding="async">' : '';
+    const fileHtml = m.fileName && safeMediaUrl && (m.fileType && !m.fileType.startsWith('image/')) ? '<div class="chat-file"><a href="' + esc(safeMediaUrl) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : '';
     var textHtml = '';
     if (m.text){
       if (m.text.startsWith('[VOICE_MSG]:')){
-        textHtml = '<audio src="'+esc(safeUrl(m.text.replace('[VOICE_MSG]:','')))+'" controls class="chat-audio-player"></audio>';
+        const safeVoiceUrl = safeUrl(m.text.replace('[VOICE_MSG]:',''));
+        if (safeVoiceUrl) textHtml = '<audio src="'+esc(safeVoiceUrl)+'" controls class="chat-audio-player"></audio>';
       } else if (m.text.startsWith('[IMAGE_MSG]:')){
-        textHtml = '<img src="'+esc(safeUrl(m.text.replace('[IMAGE_MSG]:','')))+'" class="chat-image-attachment" onclick="window._openLightbox&&window._openLightbox([this.src],0)" alt="\u0412\u043B\u043E\u0436\u0435\u043D\u043D\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435" loading="lazy" decoding="async">';
+        const safeAttUrl = safeUrl(m.text.replace('[IMAGE_MSG]:',''));
+        if (safeAttUrl) textHtml = '<img src="'+esc(safeAttUrl)+'" class="chat-image-attachment" alt="\u0412\u043B\u043E\u0436\u0435\u043D\u043D\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435" loading="lazy" decoding="async">';
       } else {
         textHtml = '<span class="msg-text">' + esc(m.text) + '</span>';
       }
     }
     const eid = esc(m.id)
-    const menuBtn = isMine ? '<button type="button" class="chat-msg-menu-btn" data-id="' + eid + '" onclick="ChatController._showActionMenu(\'' + eid + '\')">\u22EE</button>' : '';
+    const menuBtn = isMine ? '<button type="button" class="chat-msg-menu-btn" data-id="' + eid + '" aria-label="\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0441 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435\u043C">\u22EE</button>' : '';
     return '<div class="bubble ' + (isMine ? 'out' : 'in') + '" data-id="' + eid + '">' + menuBtn + imgHtml + fileHtml + textHtml + '<span class="time">' + fmtDate(m.createdAt) + editedHtml + statusHtml + '</span></div>';
   }).join('');
 }
@@ -4069,7 +4082,7 @@ function serviceCategorySvg(cat){
     case 'biz':     p = '<rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>'; break;
     case 'gaming':
     case 'boost':   p = '<path d="M6 12h4m-2-2v4m7-1h.01M17 11h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5h-1.5l-2-2h-3l-2 2H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z"/>'; break;
-    case 'ai':      p = '<path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/><path d="M6 10v2a6 6 0 0 0 12 0v-2"/><line x1="12" y1="18" x2="12" y2="22"/>'; break;
+    case 'ai':      p = '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3M1 9h3m-3 6h3M20 9h3m-3 6h3"/><circle cx="12" cy="12" r="2"/>'; break;
     case 'traffic': p = '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'; break;
     default:        p = '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'; break;
   }
@@ -5722,8 +5735,10 @@ export function bindAfterRender(route, param, params){
       for (var entry of fd.entries()){ if (entry[1]) u.set(entry[0], entry[1]); }
       navigate('/tavern' + (u.toString() ? '?' + u.toString() : ''));
     });
+    $('#tavernFilterForm input[name="show"]')?.addEventListener('change', function(e){
+      e.target.form?.requestSubmit();
+    });
     $('#tavernResetFilter')?.addEventListener('click', function(){ navigate('/tavern'); });
-    $('#tavernCreateBtn')?.addEventListener('click', function(){ openTavernCreateModal(); });
     $$('[data-respond]').forEach(function(b){ b.onclick = function(e){
       e.stopPropagation();
       if (!requireAuth()) return;

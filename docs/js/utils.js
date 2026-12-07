@@ -4,7 +4,21 @@ export const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toS
 export const now = () => Date.now()
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const fmtMoney = n => (Number(n)||0).toLocaleString('ru-RU') + ' ₽'
-export const safeUrl = u => { try { const url = new URL(u); if (!['http:','https:','data:'].includes(url.protocol)) return ''; return u; } catch(e){ return ''; } }
+const SAFE_DATA_URI_RE = /^data:(?:image\/(?:png|jpe?g|webp|gif)|audio\/(?:webm|mpeg|ogg|wav)|application\/pdf)(?:;[a-z0-9=_-]+)*;base64,[a-z0-9+/=\s]+$/i
+export const safeUrl = u => {
+  const raw = String(u ?? '').trim()
+  if (!raw) return ''
+  if (/^(\/(?!\/)|\.\/)/.test(raw)) return raw
+  try {
+    const url = new URL(raw)
+    if (url.protocol === 'http:' || url.protocol === 'https:') return raw
+    if (url.protocol === 'data:') return SAFE_DATA_URI_RE.test(raw) ? raw : ''
+    if (url.protocol === 'blob:' && typeof location !== 'undefined' && raw.startsWith('blob:' + location.origin + '/')) return raw
+    return ''
+  } catch (_) {
+    return ''
+  }
+}
 const _rateMap = {}
 export function rateLimit(key, max=5, windowMs=60000){
   const now = Date.now()

@@ -1,12 +1,28 @@
-const ALLOWED_ORIGINS = [
+const BASE_ALLOWED_ORIGINS = [
   "https://www.shilot.xyz",
   "https://shilot.xyz",
   "https://minilit-freelance-25ps.vercel.app",
   "https://dzektomas059-ctrl.github.io",
 ]
 
+const DEV_ORIGINS = [
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:8766",
+  "http://127.0.0.1:8766",
+]
+
+function getAllowedOrigins(): string[] {
+  const allowDev =
+    typeof Deno !== "undefined" &&
+    (Deno.env.get("ALLOW_LOCALHOST_CORS") === "true" ||
+      Deno.env.get("ENVIRONMENT") === "development")
+  return allowDev ? [...BASE_ALLOWED_ORIGINS, ...DEV_ORIGINS] : BASE_ALLOWED_ORIGINS
+}
+
 export function corsHeaders(reqOrigin?: string | null): Record<string, string> {
-  const origin = reqOrigin && ALLOWED_ORIGINS.includes(reqOrigin) ? reqOrigin : ALLOWED_ORIGINS[0]
+  const allowed = getAllowedOrigins()
+  const origin = reqOrigin && allowed.includes(reqOrigin) ? reqOrigin : allowed[0]
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, idempotency-key",

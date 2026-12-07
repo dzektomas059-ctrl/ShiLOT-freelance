@@ -23,13 +23,13 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         self.send_header('X-Frame-Options', 'DENY')
         self.send_header('Referrer-Policy', 'strict-origin-when-cross-origin')
         
-        # Согласованная политика безопасности CSP с index.html для беспрепятственной работы API
+        # Согласованная политика безопасности CSP с index.html и vercel.json
         self.send_header('Content-Security-Policy',
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net https://accounts.google.com https://mc.yandex.ru https://mc.yandex.com https://*.yandex.ru https://*.yandex.com; "
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://accounts.google.com https://mc.yandex.ru https://mc.yandex.com https://*.yandex.ru https://*.yandex.com https://*.supabase.co https://static.cloudflareinsights.com; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "font-src 'self' https://fonts.gstatic.com; "
-            "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://mc.yandex.ru https://mc.yandex.com https://*.yandex.ru https://*.yandex.com https://*.yandex.ru:* https://*.yandex.com:*; "
+            "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://mc.yandex.ru https://mc.yandex.com https://*.yandex.ru https://*.yandex.com https://*.yandex.ru:* https://*.yandex.com:* https://fonts.googleapis.com https://fonts.gstatic.com https://static.cloudflareinsights.com; "
             "media-src 'self' https://*.supabase.co blob: data:; "
             "img-src 'self' data: blob: https://*.supabase.co https://*.githubusercontent.com https://api.qrserver.com https://quickchart.io https://mc.yandex.ru https://mc.yandex.com https://*.yandex.ru https://*.yandex.com; "
             "frame-src https://accounts.google.com; "

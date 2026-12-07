@@ -1,11 +1,16 @@
 User-agent: *
 Allow: /
-Disallow: /#admin
-Disallow: /#admin-jobs
-Disallow: /#admin-services
-Disallow: /#admin-users
-Disallow: /#admin-complaints
-Disallow: /#admin-disputes
-Disallow: /#admin-withdrawals
+Disallow: /admin
+Disallow: /admin-jobs
+Disallow: /admin-services
+Disallow: /admin-users
+Disallow: /admin-complaints
+Disallow: /admin-disputes
+Disallow: /admin-withdrawals
+Disallow: /messages
+Disallow: /me
+Disallow: /mytasks
+Disallow: /bookmarks
+Disallow: /recovery
 
-Sitemap: https://minilit-freelance-25ps.vercel.app/sitemap.xml
+Sitemap: https://shilot.xyz/sitemap.xml

@@ -60,6 +60,18 @@
 <meta name="theme-color" content="#090F1A" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F4F7FB" media="(prefers-color-scheme: light)">
 <meta name="description" content="ShiLOT — биржа фриланса и удаленной работы. Современная платформа для поиска заказов, исполнителей и многое другое.">
+<link rel="canonical" href="https://shilot.xyz/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ShiLOT">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="ShiLOT — фриланс-маркетплейс">
+<meta property="og:description" content="ShiLOT — биржа фриланса и удаленной работы. Современная платформа для поиска заказов, исполнителей и многое другое.">
+<meta property="og:url" content="https://shilot.xyz/">
+<meta property="og:image" content="https://shilot.xyz/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ShiLOT — фриланс-маркетплейс">
+<meta name="twitter:description" content="ShiLOT — биржа фриланса и удаленной работы. Современная платформа для поиска заказов, исполнителей и многое другое.">
+<meta name="twitter:image" content="https://shilot.xyz/icons/icon-512.png">
 <link rel="sitemap" type="application/xml" href="./sitemap.xml">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -133,9 +145,8 @@ a:hover{text-decoration:underline}
 button{font-family:inherit;cursor:pointer}
 input,textarea,select{font-family:inherit;font-size:14px}
 img{max-width:100%;display:block}
-body.app-booting .contra-sidebar,body.app-booting .topbar,body.app-booting .category-bar-wrapper,body.app-booting footer,body.app-booting .bottom-nav,
 body.auth-landing-mode .contra-sidebar,body.auth-landing-mode .topbar,body.auth-landing-mode .category-bar-wrapper,body.auth-landing-mode footer,body.auth-landing-mode .bottom-nav{display:none !important}
-body.app-booting .app-shell-main,body.auth-landing-mode .app-shell-main{margin-left:0 !important}
+body.auth-landing-mode .app-shell-main{margin-left:0 !important}
 .contra-sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sidebar-w);background:var(--t-bar);border-right:1px solid var(--t-line);display:flex;flex-direction:column;padding:14px 12px 16px;z-index:1010;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}
 .contra-sidebar::-webkit-scrollbar{width:0;height:0;display:none}
 .app-shell-main{margin-left:var(--sidebar-w);min-width:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
@@ -149,14 +160,12 @@ body.app-booting .app-shell-main,body.auth-landing-mode .app-shell-main{margin-l
 .btn-primary{background:var(--cta-bg) !important;color:var(--cta-fg) !important;border:1px solid transparent;border-radius:9999px;padding:9px 18px;font-weight:600;font-size:14px}
 .btn-outline{background:var(--t-surface);color:var(--t-text) !important;border:1px solid var(--t-line);border-radius:9999px;padding:8px 16px;font-weight:600;font-size:14px}
 .btn-ghost{background:transparent;color:var(--t-text) !important;border:1px solid transparent;padding:8px 12px;font-weight:500;border-radius:9999px}
-.burger-check{display:none}
-.burger-btn{display:none;flex-direction:column;gap:4px;cursor:pointer;padding:6px}
+.burger-btn{display:none;flex-direction:column;gap:4px;cursor:pointer;padding:6px;background:transparent;border:0}
 .burger-btn span{width:20px;height:2px;background:var(--t-text);border-radius:2px;transition:.2s}
 .container{width:100%;max-width:1200px;margin:0 auto;padding:24px 20px}
 .hidden{display:none !important}
-#app{flex:1;opacity:0;transition:opacity .2s ease}
-#app.app-rendered{opacity:1}
-.init-loader{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:40px 20px;gap:18px;flex:1;background:var(--t-bg)}
+#app{flex:1}
+.init-loader{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;padding:40px 20px;gap:18px;flex:1;background:var(--t-bg)}
 .init-loader-brand{display:inline-flex;align-items:center;gap:10px;font-size:20px;font-weight:800;color:var(--t-text);letter-spacing:-.02em}
 .init-loader-brand img{width:32px;height:32px;border-radius:9px}
 .init-loader .sk-spinner{width:32px;height:32px;border:3px solid var(--t-line);border-top-color:var(--cta-bg);border-radius:50%;animation:spin .8s linear infinite}
@@ -167,9 +176,7 @@ body.app-booting .app-shell-main,body.auth-landing-mode .app-shell-main{margin-l
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{0%,100%{opacity:.4}50%{opacity:.85}}
 </style>
-<link rel="stylesheet" href="css/bundle.css?v=37">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/bundle.css?v=38">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <!-- supabase moved to <body> end for sync execution before module -->
 <script>
@@ -215,7 +222,7 @@ restoreSPAPath()
 <!-- Bust-cache: при смене APP_VERSION чистим все старые SW-кэши и force-reload один раз -->
 <script>
 (function(){
-  var APP_VERSION = 'v37-2026-12-07';
+  var APP_VERSION = 'v38-2026-12-07';
   try {
     var prev = localStorage.getItem('shilot_app_version');
     if (prev !== APP_VERSION) {
@@ -234,9 +241,9 @@ restoreSPAPath()
   } catch(_){}
 })();
 </script>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8/dist/umd/supabase.min.js" integrity="sha384-Tve8O+C6PBzsIMK/IRCwHbi8fyEzXIlIs6OfVBZHubplwYhaQF/4Mzxqgg+pp/oy" crossorigin="anonymous"></script>
 </head>
-<body class="app-booting">
+<body>
 
 <a href="#app" class="skip-link" style="position:absolute;left:-9999px;z-index:9999;background:#18181B;color:#fff;padding:8px 16px;border-radius:0 0 8px 0;font-size:14px;font-weight:600;text-decoration:none">Перейти к содержимому</a>
 
@@ -355,7 +362,6 @@ restoreSPAPath()
 
 <div class="app-shell-main">
 <header class="topbar">
-  <input type="checkbox" id="burgerToggle" class="burger-check" autocomplete="off">
   <div class="topbar-inner">
     <div class="header-brand mobile-brand">
       <a class="logo" href="/" data-link>
@@ -371,12 +377,6 @@ restoreSPAPath()
       <button class="btn" aria-label="Поиск">
         <svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 1-5.3 14L2 18.7 3.3 20l2.7-2.7A8 8 0 0 1 10 2zm0 2a6 6 0 1 0 0 12A6 6 0 0 0 10 4z"/></svg>
       </button>
-    </div>
-    <div class="topbar-quick-pills" aria-label="Быстрые фильтры">
-      <a href="/services" data-link class="topbar-pill">Услуги</a>
-      <a href="/tavern" data-link class="topbar-pill">Таверна</a>
-      <a href="/services?cat=gaming" data-link class="topbar-pill">Dota 2</a>
-      <a href="/freelancers" data-link class="topbar-pill">Исполнители</a>
     </div>
     <div class="header-right">
       <div class="theme-menu">
@@ -402,40 +402,40 @@ restoreSPAPath()
         </div>
       </div>
       <div class="top-actions" id="topActions"><!-- rendered --></div>
-      <label for="burgerToggle" class="burger-btn" aria-label="Открыть меню">
+      <button type="button" id="burgerToggleBtn" class="burger-btn" aria-expanded="false" aria-controls="burgerOverlay" aria-label="Открыть меню">
         <span></span><span></span><span></span>
-      </label>
+      </button>
     </div>
   </div>
-  <div class="burger-overlay">
-    <div class="burger-panel">
+  <div class="burger-overlay" id="burgerOverlay" aria-hidden="true">
+    <div class="burger-panel" role="dialog" aria-label="Меню навигации">
       <div class="burger-panel-head">
-        <a class="logo" href="/" data-link onclick="document.getElementById('burgerToggle').checked=false">
+        <a class="logo" href="/" data-link>
           <span class="mark"><img src="./icons/logo.png?v=2" alt="ShiLOT" width="20" height="20"></span>
           <span class="name"><b>Shi</b>LOT</span>
         </a>
-        <label for="burgerToggle" class="burger-close" aria-label="Закрыть меню">
+        <button type="button" id="burgerCloseBtn" class="burger-close" aria-label="Закрыть меню">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </label>
+        </button>
       </div>
-      <nav class="burger-nav">
-        <a href="/home" data-link data-route="home" onclick="document.getElementById('burgerToggle').checked=false">Главная</a>
-        <a href="/services" data-link data-route="services" onclick="document.getElementById('burgerToggle').checked=false">Услуги</a>
-        <a href="/tavern" data-link data-route="tavern" onclick="document.getElementById('burgerToggle').checked=false">Таверна</a>
-        <a href="/freelancers" data-link data-route="freelancers" onclick="document.getElementById('burgerToggle').checked=false">Фрилансеры</a>
-        <a href="/me?tab=orders" data-link data-route="me" onclick="document.getElementById('burgerToggle').checked=false">Личный кабинет</a>
-        <a href="/mytasks" data-link data-route="mytasks" onclick="document.getElementById('burgerToggle').checked=false">Мои задания</a>
-        <a href="/bookmarks" data-link data-route="bookmarks" onclick="document.getElementById('burgerToggle').checked=false">Избранное</a>
-        <a href="/messages" data-link data-route="messages" onclick="document.getElementById('burgerToggle').checked=false">Сообщения</a>
+      <nav class="burger-nav" aria-label="Мобильная навигация">
+        <a href="/home" data-link data-route="home">Главная</a>
+        <a href="/services" data-link data-route="services">Услуги</a>
+        <a href="/tavern" data-link data-route="tavern">Таверна</a>
+        <a href="/freelancers" data-link data-route="freelancers">Фрилансеры</a>
+        <a href="/me?tab=orders" data-link data-route="me">Личный кабинет</a>
+        <a href="/mytasks" data-link data-route="mytasks">Мои задания</a>
+        <a href="/bookmarks" data-link data-route="bookmarks">Избранное</a>
+        <a href="/messages" data-link data-route="messages">Сообщения</a>
         <div class="burger-divider"></div>
-        <a href="/services?cat=gaming" data-link onclick="document.getElementById('burgerToggle').checked=false">Бустинг в Dota 2</a>
-        <a href="/about" data-link onclick="document.getElementById('burgerToggle').checked=false">О проекте</a>
-        <a href="/cases" data-link onclick="document.getElementById('burgerToggle').checked=false">Кейсы</a>
-        <a href="/careers" data-link onclick="document.getElementById('burgerToggle').checked=false">Карьера</a>
-        <a href="/referral" data-link onclick="document.getElementById('burgerToggle').checked=false">Партнёрская программа</a>
+        <a href="/services?cat=gaming" data-link>Бустинг в Dota 2</a>
+        <a href="/about" data-link>О проекте</a>
+        <a href="/cases" data-link>Кейсы</a>
+        <a href="/careers" data-link>Карьера</a>
+        <a href="/referral" data-link>Партнёрская программа</a>
       </nav>
     </div>
-    <label for="burgerToggle" class="burger-backdrop"></label>
+    <button type="button" id="burgerBackdrop" class="burger-backdrop" aria-label="Закрыть меню"></button>
   </div>
 </header>
 <div class="category-bar-wrapper">
@@ -474,7 +474,7 @@ restoreSPAPath()
       <h2>О ShiLOT</h2>
       <ul>
         <li><a href="/how-it-works" data-link>Как это работает</a></li>
-        <li><a href="/faq" data-link>Вопросы и ответы</a></li>
+        <li><a href="/about" data-link>О проекте</a></li>
       </ul>
     </div>
     <div>
@@ -546,8 +546,8 @@ restoreSPAPath()
 
 <div id="modalRoot"></div>
 <div id="lightboxRoot"></div>
-<div id="toastWrap" class="toast-wrap"></div>
-<script type="module" src="./js/app.min.js?v=37"></script>
+<div id="toastWrap" class="toast-wrap" role="status" aria-live="polite" aria-atomic="true"></div>
+<script type="module" src="./js/app.min.js?v=38"></script>
 <!-- Yandex.Metrika counter -->
 <script>
 (function(m,e,t,r,i,k,a){
