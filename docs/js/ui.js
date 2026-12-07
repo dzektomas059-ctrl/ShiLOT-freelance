@@ -1,8 +1,8 @@
-import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.min.js?v=32'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.min.js?v=32'
-import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.min.js?v=32'
-import { clearErrors, setErr } from './auth.min.js?v=32'
-import { ChatController } from './chat-controller.min.js?v=32'
+import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.min.js?v=36'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.min.js?v=36'
+import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.min.js?v=36'
+import { clearErrors, setErr } from './auth.min.js?v=36'
+import { ChatController } from './chat-controller.min.js?v=36'
 
 /* ---------- core UI ---------- */
 export function aviStyle(user, size){
@@ -64,7 +64,7 @@ export function openLightbox(images, startIndex, meta){
     '<div class="lightbox-meta">' +
     (meta?.title ? '<h3 class="lb-title">' + esc(meta.title) + '</h3>' : '') +
     (meta?.description ? '<p class="lb-desc">' + esc(meta.description) + '</p>' : '') +
-    (meta?.projectUrl ? '<p style="margin-top:8px"><a href="' + esc(meta.projectUrl) + '" target="_blank" rel="noopener" style="color:#1DBF73">🔗 Открыть проект</a></p>' : '') +
+    (meta?.projectUrl ? '<p style="margin-top:8px"><a href="' + esc(meta.projectUrl) + '" target="_blank" rel="noopener" style="color:var(--green)">🔗 Открыть проект</a></p>' : '') +
     (images.length > 1 ? '<div class="lightbox-thumbs">' + images.map(function(u, i) { return '<img src="' + esc(u) + '" data-lb-thumb="' + i + '" class="' + (i===startIndex?'active':'') + '" loading="lazy" alt="Фото '+(i+1)+'">'; }).join('') + '</div>' : '') +
     '</div></div>';
   _lb = { images: images, index: startIndex, meta: meta || {}, root: root };
@@ -145,6 +145,7 @@ export function closeLightbox(){
   document.body.style.overflow = '';
   _lb = null;
 }
+if (typeof window !== 'undefined') window._openLightbox = openLightbox;
 export function openPortfolioLightbox(userId, portfolioId, startIndex){
   var me = App.me();
   var isOwn = me && me.id === userId;
@@ -211,80 +212,385 @@ export function enableSheetDragDismiss(el){
 }
 
 /* ---------- view functions ---------- */
-export function viewHome(){
-  var me = App.me();
-  var tasks = App.tavernProjects().slice(0, 4);
-  var services = App.state.services.filter(function(s){ return s.moderationStatus === 'approved'; }).slice(0,3);
-  var stats = {
+const HOME_TOPIC_ITEMS = [
+  { slug:'dev', name:'Код и Скрипты', desc:'Боты, сайты, API и автоматизация', tone:'sky', svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5"/>' },
+  { slug:'design', name:'Дизайн и Арт', desc:'Интерфейсы, брендинг, иллюстрации', tone:'teal', svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122l9.37-9.37a2.25 2.25 0 113.182 3.182l-9.37 9.37a4.5 4.5 0 01-1.63 1.03l-2.9 1a.75.75 0 01-.94-.94l1-2.9a4.5 4.5 0 011.03-1.63z"/>' },
+  { slug:'gaming', name:'Гейминг и Dota 2', desc:'Бустинг, коучинг, калибровка и пати', tone:'mint', svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M6 12h4m-2-2v4m7-1h.01M17 11h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5h-1.5l-2-2h-3l-2 2H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z"/>' },
+  { slug:'ai', name:'ИИ и Нейросети', desc:'Промпты, генерация, LLM-интеграции', tone:'indigo', svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3M3 12h3m12 0h3m-3.6-6.4-2.1 2.1M7.7 16.3l-2.1 2.1m0-12.8 2.1 2.1m8.6 8.6 2.1 2.1"/>' },
+  { slug:'text', name:'Тексты и Локализация', desc:'Статьи, сценарии, перевод и редактура', tone:'slate', svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
+  { slug:'traffic', name:'Продвижение и Трафик', desc:'SEO, реклама, контент и аналитика', tone:'cyan', svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22"/>' }
+];
+
+function getPlatformStats(){
+  return {
     users: App.state.users.length,
-    tasks: App.state.tasks.length,
-    services: App.state.services.length,
+    tasks: App.tavernProjects().length || App.state.tasks.length,
+    services: App.state.services.filter(function(s){ return s.moderationStatus === 'approved'; }).length || App.state.services.length,
     orders: App.state.orders.length,
-    freelancers: App.state.users.filter(function(u){ return u.role === 'freelancer' }).length,
-    completed: App.state.orders.filter(function(o){ return o.status === 'completed' }).length,
+    freelancers: App.state.users.filter(function(u){ return u.role === 'freelancer'; }).length,
+    completed: App.state.orders.filter(function(o){ return o.status === 'completed'; }).length,
   };
-  var isGuest = !me;
-  var connectsPct = me ? Math.round((me.connectsRemaining??50)/50*100) : 0;
-  var landing = '<div class="landing">'
-    + '<section class="landing-section landing-hero">'
-    + '<div class="parallax-bg"></div>'
-    + '<div class="particles">' + Array.from({length:20},function(_,i){return '<div class="particle" style="left:'+(Math.random()*100)+'%;top:'+(Math.random()*100)+'%;animation-delay:'+(Math.random()*8)+'s"></div>';}).join('') + '</div>'
-    + '<div class="container landing-hero-content">'
-    + '<h1 class="hero-title">Фриланс, в котором всё<br><span style="color:var(--green)">на своих местах</span></h1>'
-    + '<p class="hero-sub">ShiLOT — биржа заказов и магазин услуг в одном окне. Заказчики получают исполнителей за пару кликов, фрилансеры — стабильный поток заказов и понятные правила.</p>'
-    + '<div class="cta-group hero-cta">'
-    + '<a class="btn-primary btn-lg" href="/tavern" data-link>Найти задание</a>'
-    + '<a class="btn-outline btn-lg" href="/services" data-link>Посмотреть услуги</a>'
-    + '</div></div></section>'
-    + '<section class="landing-section landing-stats"><div class="container"><div class="stats-grid">'
-    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.users+'">0</span><span class="stat-label">Пользователей</span></div>'
-    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.freelancers+'">0</span><span class="stat-label">Фрилансеров</span></div>'
-    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.tasks+'">0</span><span class="stat-label">Активных заданий</span></div>'
-    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.services+'">0</span><span class="stat-label">Услуг на витрине</span></div>'
-    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.orders+'">0</span><span class="stat-label">Сделок проведено</span></div>'
-    + '<div class="premium-card stat-mega reveal"><span class="counter-val" data-target="'+stats.completed+'">0</span><span class="stat-label">Завершено проектов</span></div>'
-    + '</div></div></section>'
-    + '<section class="landing-section"><div class="container"><h2 class="reveal" style="text-align:center;font-size:28px;margin:0 0 40px">Как это работает</h2>'
-    + '<div class="hiw-grid">'
-    + ['Регистрируешься за 30 секунд','Находишь задание или услугу','Договариваешься в чате','Получаешь оплату','Оставляешь отзыв','Развиваешь портфолио'].map(function(txt,i){return '<div class="premium-card hiw-card reveal"><div class="hiw-num">'+(i+1)+'</div><h3>'+txt+'</h3><p>Простая система без лишних шагов</p></div>';}).join('')
-    + '</div></div></section>'
-    + '<section class="landing-section"><div class="container"><div class="tavern-demo reveal">'
-    + '<div class="tavern-demo-inner"><div>'
-    + '<h2 style="font-size:24px;margin:0 0 12px">⚡ Таверна проектов</h2>'
-    + '<p style="opacity:.7;line-height:1.6">Продвинутая биржа с коннектами. Каждый фрилансер получает <strong>50 коннектов</strong> в месяц на отклики. Трать их с умом!</p>'
-    + (me ? '<a class="btn-primary" href="/tavern" data-link style="margin-top:8px">Перейти в Таверну</a>' : '<button class="btn-outline" onclick="showRegister()" style="margin-top:8px">Присоединиться</button>')
-    + '</div><div class="connects-scale reveal fade-right">'
-    + '<span class="cs-label">Твои коннекты</span>'
-    + '<div class="cs-bar"><div class="cs-fill" style="width:'+connectsPct+'%"></div></div>'
-    + '<span class="cs-count">'+ (me ? (me.connectsRemaining??50) : 50) +' / 50</span>'
-    + '</div></div></div></div></section>'
-    + '<section class="categories-section reveal"><h2 class="section-title">Категории услуг</h2><div class="categories-grid">'
-    + [
-      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5"/>', name:'Код и Скрипты', count:'12 активных задач'},
-      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122l9.37-9.37a2.25 2.25 0 113.182 3.182l-9.37 9.37a4.5 4.5 0 01-1.63 1.03l-2.9 1a.75.75 0 01-.94-.94l1-2.9a4.5 4.5 0 011.03-1.63zm0 0L6.75 12"/>', name:'Дизайн и Арт', count:'18 предложений'},
-      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>', name:'Тексты и Локализация', count:'8 заказов'},
-      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/>', name:'Продвижение и Трафик', count:'15 услуг'},
-      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M6 20.25h12A2.25 2.25 0 0020.25 18V6A2.25 2.25 0 0018 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72V10.5z"/>', name:'Саунд и Видеомонтаж', count:'9 исполнителей'},
-      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>', name:'ИИ и Нейросети', count:'6 проектов'},
-      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>', name:'Буст и Услуги', count:'4 активных задачи'},
-      {svg:'<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>', name:'Гейминг и Dota 2', count:'Посмотреть все'},
-    ].map(function(c) { return '<a class="category-card premium-card reveal" data-category="'+c.name+'" href="/tavern?cat='+({
-      'Код и Скрипты':'dev','Дизайн и Арт':'design','Тексты и Локализация':'text','Продвижение и Трафик':'traffic','Саунд и Видеомонтаж':'av','ИИ и Нейросети':'ai','Буст и Услуги':'boost','Гейминг и Dota 2':'gaming'
-    }[c.name]||'')+'" data-link><div class="category-icon-wrapper"><svg class="category-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">'+c.svg+'</svg></div><h3 class="category-name">'+c.name+'</h3><span class="category-count">Загрузка...</span></a>';}).join('') + '</div></section>'
-    + '<section class="benefits-section reveal"><h2 class="section-title">Почему именно ShiLOT?</h2><p class="section-subtitle">Создаем честную экосистему для фриланса будущего</p><div class="benefits-grid">'
-    + '<div class="benefit-card premium-card"><div class="benefit-icon-box shield-glow"><svg class="benefit-svg" viewBox="0 0 24 24" fill="none" stroke="#1DBF73" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg></div><h3 class="benefit-title">Безопасные сделки</h3><p class="benefit-desc">Встроенная система депонирования средств. Деньги переводятся исполнителю только после полного утверждения вами выполненной работы.</p></div>'
-    + '<div class="benefit-card premium-card"><div class="benefit-icon-box ai-glow"><svg class="benefit-svg" viewBox="0 0 24 24" fill="none" stroke="#1DBF73" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 21m0 0l-.813-5.096M9 21h3m-3.414-9.414a2 2 0 112.828-2.828L15 11.25m-3.414-3.414a2 2 0 112.828-2.828L18 7.5m-1.5 6L21 12m0 0l-1.5-1.5M21 12h-3M3 12h3M3 12l1.5 1.5M3 12l1.5-1.5m10.5 4.5v3m0 0h-3m3 0h3"/></svg></div><h3 class="benefit-title">Интеллектуальные алгоритмы</h3><p class="benefit-desc">Умный подбор исполнителей на основе специализации, рейтинга и истории сданных проектов в Таверне.</p></div>'
-    + '<div class="benefit-card premium-card"><div class="benefit-icon-box chat-glow"><svg class="benefit-svg" viewBox="0 0 24 24" fill="none" stroke="#1DBF73" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.084.29.125.597.125.904 0 2.2-2.438 4.025-5.5 4.025-1.167 0-2.257-.263-3.158-.722l-4.5 1.8 1.35-4.05C7.438 10.368 7.125 9.423 7.125 8.5c0-2.2 2.438-4.025 5.5-4.025 3.062 0 5.5 1.825 5.5 4.025z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 10.5h.008v.008H9V10.5zm3 0h.008v.008H12V10.5zm3 0h.008v.008H15V10.5z"/></svg></div><h3 class="benefit-title">Реалтайм экосистема</h3><p class="benefit-desc">Мгновенный обмен сообщениями, файлами и обновлениями статусов заказов без задержек и перезагрузок страниц.</p></div>'
-    + '</div></section>'
-    + '<section class="landing-section final-cta"><div class="container"><div class="final-cta-inner reveal">'
-    + '<h2>Готов начать?</h2>'
-    + '<p>Присоединяйся к сообществу фрилансеров и заказчиков.</p>'
-    + (isGuest ? '' : '<a class="btn-primary" href="/tavern" data-link>К заданиям →</a>')
-    + '</div></div></section>'
-    + '</div>';
-  var tasksBlock = tasks.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Свежие задания</h2><a class="btn-ghost" href="/tavern" data-link>Все задания →</a></div><div class="stagger-list">' + tasks.map(function(t) { return tavernProjectCard(t, me); }).join('') + '</div>' : '';
-  var svcBlock = services.length ? '<div class="page-title" style="margin-top:24px"><h2 style="margin:0">Топ услуг</h2><a class="btn-ghost" href="/services" data-link>Все услуги →</a></div><div class="svc-grid">' + services.map(function(s) { return serviceCard(s); }).join('') + '</div>' : '';
-  return landing + '<div class="container">' + tasksBlock + svcBlock + '</div>';
+}
+
+export function viewGuestWelcome(){
+  var stats = getPlatformStats();
+  var activeTheme = (typeof window._getTheme === 'function') ? window._getTheme() : 'light';
+  var googleIconSvg = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20H42V20H24v8h11.3c-1.1 3.4-4 5.8-7.6 6.6l.1.1 6.2 4.8.4.2C39.2 36.4 44 30.8 44 24c0-1.4-.1-2.8-.4-4z"/><path fill="#FF3D00" d="M10.5 28.2 10.4 28.2l-6.2-4.8-.2-.2C3.1 25.3 3 26.7 3 28c0 5.2 2.1 10 5.6 13.4l.1-.1 6.2-4.8.1-.1C13.1 34.2 11.5 31.3 10.5 28.2z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-1.8 13.5-4.8l-6.2-4.8c-1.8 1.2-4.1 2-6.7 2-3.1 0-5.9-1.2-8-3.2l-.1.1-6.2 4.8-.1.1C11.9 40.4 17.6 44 24 44z"/><path fill="#1976D2" d="M24 12c3.1 0 5.9 1.2 8 3.2l.1-.1 5.5-5.5.1-.1C33.8 6.4 29.1 4 24 4 17.6 4 11.9 7.6 8.9 12.6l.1.1 6.2 4.8.1-.1C14.8 16.3 16.3 13.3 19 11.7 20.5 10.7 22.2 12 24 12z"/></svg>';
+
+  return '<section class="guest-welcome-page">' +
+    '<header class="guest-welcome-topbar">' +
+      '<div class="guest-topbar-brand">' +
+        '<a class="logo" href="/tavern" data-link>' +
+          '<span class="mark"><img src="/icons/logo.png?v=2" alt="ShiLOT" width="20" height="20"></span>' +
+          '<span class="name"><b>Shi</b>LOT</span>' +
+        '</a>' +
+        '<span class="beta-badge">БЕТА | 0%</span>' +
+      '</div>' +
+      '<div class="guest-theme-switcher" role="group" aria-label="Выбор темы">' +
+        '<button type="button" class="guest-theme-btn' + (activeTheme==='light'?' active':'') + '" data-guest-theme="light" title="Светлая тема">' +
+          '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-15.66 5.66-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>' +
+          '<span>Светлая</span>' +
+        '</button>' +
+        '<button type="button" class="guest-theme-btn' + (activeTheme==='dark'?' active':'') + '" data-guest-theme="dark" title="Тёмная тема">' +
+          '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>' +
+          '<span>Тёмная</span>' +
+        '</button>' +
+        '<button type="button" class="guest-theme-btn' + (activeTheme==='auto'?' active':'') + '" data-guest-theme="auto" title="Системная тема">' +
+          '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>' +
+          '<span>Авто</span>' +
+        '</button>' +
+      '</div>' +
+    '</header>' +
+
+    '<div class="guest-welcome-center">' +
+      '<div class="guest-welcome-card">' +
+        '<div class="guest-welcome-left">' +
+          '<div id="guestLoginPane">' +
+            '<h1 class="guest-welcome-title">Добро пожаловать в ShiLOT</h1>' +
+            '<button type="button" class="guest-google-btn" id="guestGoogleBtn">' +
+              googleIconSvg +
+              '<span>Продолжить с Google</span>' +
+            '</button>' +
+            '<div class="guest-or-divider"><span>ИЛИ</span></div>' +
+            '<form id="guestLoginForm" onsubmit="event.preventDefault(); return false;">' +
+              '<div class="guest-field">' +
+                '<input class="guest-input" type="email" name="email" required placeholder="you@mail.ru" autocomplete="email" aria-label="Email">' +
+                '<div class="err" data-err="email"></div>' +
+              '</div>' +
+              '<div class="guest-field">' +
+                '<input class="guest-input" type="password" name="password" required minlength="6" placeholder="Пароль" autocomplete="current-password" aria-label="Пароль">' +
+                '<div class="err" data-err="password"></div>' +
+              '</div>' +
+              '<button type="submit" class="guest-submit-btn">Войти</button>' +
+            '</form>' +
+            '<div class="guest-auth-links">' +
+              '<span>Впервые в ShiLOT? <button type="button" class="guest-inline-link" id="switchToGuestReg">Регистрация</button></span>' +
+              '<span class="guest-dot">·</span>' +
+              '<button type="button" class="guest-inline-link" id="guestForgotLink">Забыли пароль?</button>' +
+              '<span class="guest-dot">·</span>' +
+              '<button type="button" class="guest-inline-link" id="guestDemoFill" title="Заполнить данные демо-аккаунта">Демо</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div id="guestRegisterPane" hidden>' +
+            '<h1 class="guest-welcome-title">Создать аккаунт в ShiLOT</h1>' +
+            '<button type="button" class="guest-google-btn" id="guestGoogleRegBtn">' +
+              googleIconSvg +
+              '<span>Продолжить с Google</span>' +
+            '</button>' +
+            '<div class="guest-or-divider"><span>ИЛИ</span></div>' +
+            '<form id="guestRegisterForm" onsubmit="event.preventDefault(); return false;">' +
+              '<div class="guest-field">' +
+                '<input class="guest-input" type="text" name="name" required minlength="2" placeholder="Ваше имя" autocomplete="name" aria-label="Имя">' +
+                '<div class="err" data-err="name"></div>' +
+              '</div>' +
+              '<div class="guest-field">' +
+                '<input class="guest-input" type="email" name="email" required placeholder="you@mail.ru" autocomplete="email" aria-label="Email">' +
+                '<div class="err" data-err="email"></div>' +
+              '</div>' +
+              '<div class="guest-field">' +
+                '<input class="guest-input" type="password" name="password" required minlength="6" placeholder="Пароль (от 6 символов)" autocomplete="new-password" aria-label="Пароль">' +
+                '<div class="err" data-err="password"></div>' +
+              '</div>' +
+              '<div class="guest-role-row" data-guest-role-picker>' +
+                '<button type="button" class="guest-role-chip active" data-role="freelancer">Фрилансер</button>' +
+                '<button type="button" class="guest-role-chip" data-role="client">Заказчик</button>' +
+                '<input type="hidden" name="role" value="freelancer">' +
+              '</div>' +
+              '<button type="submit" class="guest-submit-btn">Зарегистрироваться</button>' +
+            '</form>' +
+            '<div class="guest-auth-links">' +
+              '<span>Уже есть аккаунт? <button type="button" class="guest-inline-link" id="switchToGuestLogin">Войти</button></span>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="guest-browse-wrap">' +
+            '<a class="guest-browse-link" href="/tavern" data-link>Перейти к бирже без входа →</a>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="guest-welcome-right">' +
+          '<div class="guest-crystal-stage" aria-hidden="true">' +
+            '<div class="crystal-glow"></div>' +
+            '<div class="crystal-facets">' +
+              '<div class="crystal-tile t-tl"></div>' +
+              '<div class="crystal-tile t-tr"></div>' +
+              '<div class="crystal-tile t-bl"></div>' +
+              '<div class="crystal-tile t-br"></div>' +
+              '<div class="crystal-core">' +
+                '<img src="/icons/logo.png?v=2" alt="ShiLOT" width="44" height="44">' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="guest-facts-divider"><span>ПЛАТФОРМА НОВОГО ПОКОЛЕНИЯ</span></div>' +
+
+          '<div class="guest-facts-grid">' +
+            '<div class="guest-fact-item">' +
+              '<span class="guest-fact-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>' +
+              '<div><b>0% комиссия в бете</b><span>Прямые заказы в Таверне</span></div>' +
+            '</div>' +
+            '<div class="guest-fact-item">' +
+              '<span class="guest-fact-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>' +
+              '<div><b>Safe Deal эскроу</b><span>Оплата после приёмки</span></div>' +
+            '</div>' +
+            '<div class="guest-fact-item">' +
+              '<span class="guest-fact-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>' +
+              '<div><b>Выплаты USDC Polygon</b><span>Быстрый ввод и вывод</span></div>' +
+            '</div>' +
+            '<div class="guest-fact-item">' +
+              '<span class="guest-fact-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>' +
+              '<div><b>Прямой чат и файлы</b><span>' + stats.tasks + ' проектов · ' + stats.services + ' услуг · ' + stats.freelancers + ' профи</span></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
+}
+
+function renderHomeFeedHTML(tab, me){
+  var tavern = App.tavernProjects().slice();
+  var tasks = (App.state.tasks || []).slice();
+  var services = App.state.services.filter(function(s){ return s.moderationStatus === 'approved'; });
+  var freelancers = App.state.users
+    .filter(function(u){ return u.role === 'freelancer'; })
+    .slice()
+    .sort(function(a, b){ return (b.rating||0) - (a.rating||0) || (b.orders_done||0) - (a.orders_done||0); });
+
+  if (tab === 'services'){
+    return services.length
+      ? '<div class="contra-services-grid">' + services.slice(0, 8).map(function(s){ return serviceCard(s); }).join('') + '</div>'
+        + '<div class="home-feed-more"><a class="btn-outline" href="/services" data-link>Все услуги (' + services.length + ') →</a></div>'
+      : emptyState('Одобренных услуг пока нет', '<a class="btn-primary" href="/services" data-link>Открыть каталог</a>');
+  }
+  if (tab === 'tavern'){
+    return tavern.length
+      ? '<div class="contra-feed-stack">' + tavern.slice(0, 10).map(function(p){ return tavernProjectCard(p, me); }).join('') + '</div>'
+        + '<div class="home-feed-more"><a class="btn-outline" href="/tavern" data-link>Все проекты Таверны →</a></div>'
+      : emptyState('Открытых проектов в Таверне пока нет', '<button class="btn-primary" type="button" onclick="openCreateActionModal()">Создать проект</button>');
+  }
+  if (tab === 'tasks'){
+    return tasks.length
+      ? '<div class="contra-feed-stack">' + tasks.slice(0, 10).map(function(t){
+          var resp = me ? App.state.responses.some(function(r){ return r.taskId === t.id && r.freelancerId === me.id; }) : false;
+          var own = me ? t.clientId === me.id : false;
+          return taskCard(t, resp, own);
+        }).join('') + '</div>'
+        + '<div class="home-feed-more"><a class="btn-outline" href="/tavern" data-link>Смотреть все задания →</a></div>'
+      : emptyState('Опубликованных заданий пока нет', '<button class="btn-primary" type="button" onclick="openCreateActionModal()">Разместить задание</button>');
+  }
+  if (tab === 'freelancers'){
+    return freelancers.length
+      ? '<div class="contra-freelancers-grid">' + freelancers.slice(0, 8).map(function(u){ return freelancerCard(u); }).join('') + '</div>'
+        + '<div class="home-feed-more"><a class="btn-outline" href="/freelancers" data-link>Все исполнители (' + freelancers.length + ') →</a></div>'
+      : emptyState('Исполнителей пока нет', '<a class="btn-primary" href="/freelancers" data-link>Список исполнителей</a>');
+  }
+  if (tab === 'gaming'){
+    var gProjects = tavern.filter(function(p){ return p.category === 'gaming' || p.category === 'boost'; });
+    var gServices = services.filter(function(s){ return s.category === 'gaming' || s.category === 'boost'; });
+    if (!gProjects.length && !gServices.length){
+      return emptyState('Пока нет активных предложений по Dota 2 и бустингу', '<a class="btn-primary" href="/services?cat=gaming" data-link>Раздел Dota 2</a>');
+    }
+    return (gProjects.length ? '<div class="contra-feed-stack">' + gProjects.slice(0, 6).map(function(p){ return tavernProjectCard(p, me); }).join('') + '</div>' : '')
+      + (gServices.length ? '<div class="contra-services-grid" style="margin-top:16px">' + gServices.slice(0, 6).map(function(s){ return serviceCard(s); }).join('') + '</div>' : '')
+      + '<div class="home-feed-more"><a class="btn-outline" href="/services?cat=gaming" data-link>Все услуги Dota 2 →</a></div>';
+  }
+
+  /* 'foryou' or 'all': combined live marketplace feed */
+  var topProjects = tavern.slice(0, 5);
+  var topServices = services.slice(0, 4);
+  var html = '';
+  if (topProjects.length){
+    html += '<div class="contra-feed-stack">' + topProjects.map(function(p){ return tavernProjectCard(p, me); }).join('') + '</div>';
+  }
+  if (topServices.length){
+    html += '<div class="contra-feed-subhead"><span>Популярные услуги</span><a href="/services" data-link>Все услуги →</a></div>'
+      + '<div class="contra-services-grid">' + topServices.map(function(s){ return serviceCard(s); }).join('') + '</div>';
+  }
+  if (!html){
+    html = emptyState('Лента пока пуста — опубликуйте первый проект или услугу!', '<button class="btn-primary" type="button" onclick="openCreateActionModal()">+ Разместить</button>');
+  } else {
+    html += '<div class="home-feed-more"><a class="btn-outline" href="/tavern" data-link>Открыть всю Таверну →</a><a class="btn-outline" href="/services" data-link>Каталог услуг →</a></div>';
+  }
+  return html;
+}
+
+export function viewHome(opts){
+  var me = App.me();
+  if (opts && opts.isGuestRoot && !me){
+    return viewGuestWelcome();
+  }
+
+  var stats = getPlatformStats();
+  var tavern = App.tavernProjects();
+  var services = App.state.services.filter(function(s){ return s.moderationStatus === 'approved'; });
+  var connectsLeft = me ? (me.connectsRemaining ?? 50) : 50;
+  var activeTab = App.state._homeFeedTab || 'foryou';
+
+  var filterTabs = [
+    { key:'foryou', label:'Для вас', icon:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' },
+    { key:'all', label:'Все', icon:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>' },
+    { key:'services', label:'Услуги', icon:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>' },
+    { key:'tavern', label:'Таверна', icon:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' },
+    { key:'tasks', label:'Задания', icon:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' },
+    { key:'freelancers', label:'Фрилансеры', icon:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>' },
+    { key:'gaming', label:'Dota 2', icon:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 12h4m-2-2v4m7-1h.01M17 11h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5h-1.5l-2-2h-3l-2 2H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z"/></svg>' }
+  ];
+
+  var topicCardsHtml = HOME_TOPIC_ITEMS.map(function(c){
+    var pCount = tavern.filter(function(p){ return p.category === c.slug; }).length;
+    var sCount = services.filter(function(s){ return s.category === c.slug; }).length;
+    var total = pCount + sCount;
+    var targetHref = c.slug === 'gaming' ? '/services?cat=gaming' : '/tavern?cat=' + c.slug;
+    return '<a class="contra-topic-card tone-' + c.tone + '" href="' + targetHref + '" data-link>' +
+      '<div class="contra-topic-top">' +
+        '<span class="contra-topic-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">' + c.svg + '</svg></span>' +
+        '<span class="contra-topic-arrow">→</span>' +
+      '</div>' +
+      '<div class="contra-topic-title">' + esc(c.name) + '</div>' +
+      '<div class="contra-topic-desc">' + esc(c.desc) + '</div>' +
+      '<div class="contra-topic-meta">' +
+        '<span><b>' + total + '</b> ' + plural(total, 'предложение', 'предложения', 'предложений') + '</span>' +
+        '<span>0% комиссия</span>' +
+      '</div>' +
+    '</a>';
+  }).join('');
+
+  var trendingTagsHtml = HOME_TOPIC_ITEMS.map(function(c){
+    var count = tavern.filter(function(p){ return p.category === c.slug; }).length + services.filter(function(s){ return s.category === c.slug; }).length;
+    var href = c.slug === 'gaming' ? '/services?cat=gaming' : '/tavern?cat=' + c.slug;
+    return '<a class="contra-trending-item" href="' + href + '" data-link>' +
+      '<div class="contra-trending-tag">#' + esc(c.slug) + ' · ' + esc(c.name) + '</div>' +
+      '<div class="contra-trending-sub">' + count + ' ' + plural(count, 'активный лот', 'активных лота', 'активных лотов') + '</div>' +
+    '</a>';
+  }).join('');
+
+  var railChallengesHtml = tavern.slice(0, 3).map(function(p){
+    var author = App.user(p.clientId);
+    var href = p.isJob ? '/task/' + p.id : '/tavern?view=project&project=' + p.id;
+    return '<a class="contra-challenge-row" href="' + href + '" data-link>' +
+      '<div class="contra-challenge-avi">' + aviHTML(author) + '</div>' +
+      '<div class="contra-challenge-info">' +
+        '<div class="contra-challenge-title">' + esc(p.title) + '</div>' +
+        '<div class="contra-challenge-meta">' + fmtMoney(p.budget) + ' · ' + (p.proposalCount||0) + ' откликов</div>' +
+      '</div>' +
+    '</a>';
+  }).join('') || '<div class="muted small" style="padding:8px 0">Открытых проектов пока нет.</div>';
+
+  var composerAvatar = me
+    ? aviHTML(me)
+    : '<span class="contra-guest-mark"><img src="/icons/logo.png?v=2" alt="ShiLOT" width="22" height="22"></span>';
+  var firstName = me && me.name ? esc(me.name.split(' ')[0]) : '';
+
+  return '<div class="contra-home-wrap">' +
+    '<div class="contra-home-grid">' +
+      '<div class="contra-feed-main">' +
+        '<div class="contra-filter-tabs" role="tablist" aria-label="Фильтр ленты">' +
+          filterTabs.map(function(t){
+            return '<button type="button" role="tab" aria-selected="' + (activeTab===t.key?'true':'false') + '" class="contra-filter-tab' + (activeTab===t.key?' active':'') + '" data-contra-tab="' + t.key + '">' +
+              t.icon + '<span>' + t.label + '</span>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+
+        '<section class="contra-composer" aria-label="Быстрое создание">' +
+          '<div class="contra-composer-top">' +
+            composerAvatar +
+            '<input id="homeComposerInput" type="text" class="contra-composer-input" placeholder="' + (firstName ? 'Опишите задачу или предложите услугу, ' + firstName + '...' : 'Опишите задачу или предложите услугу...') + '" maxlength="120">' +
+          '</div>' +
+          '<div class="contra-composer-actions">' +
+            '<div class="contra-composer-shortcuts">' +
+              '<button type="button" class="contra-shortcut-btn" data-composer-kind="task" title="Создать задание">' +
+                '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' +
+                '<span>Задание</span>' +
+              '</button>' +
+              '<button type="button" class="contra-shortcut-btn" data-composer-kind="service" title="Добавить услугу">' +
+                '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>' +
+                '<span>Услуга</span>' +
+              '</button>' +
+              '<button type="button" class="contra-shortcut-btn" data-composer-kind="tavern" title="Опубликовать проект в Таверне">' +
+                '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
+                '<span>Таверна</span>' +
+              '</button>' +
+              '<a class="contra-shortcut-btn" href="/services?cat=gaming" data-link>' +
+                '<span># Dota 2</span>' +
+              '</a>' +
+            '</div>' +
+            '<button type="button" class="btn-primary btn-sm contra-composer-submit" id="homeComposerSubmit">Создать</button>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="contra-topics-section">' +
+          '<div class="contra-section-kicker-row">' +
+            '<span class="contra-section-kicker">АКТУАЛЬНЫЕ НАПРАВЛЕНИЯ</span>' +
+            '<a class="contra-kicker-link" href="/tavern" data-link>Все разделы →</a>' +
+          '</div>' +
+          '<div class="contra-topics-row">' + topicCardsHtml + '</div>' +
+        '</section>' +
+
+        '<section class="contra-feed-list" id="homeDiscoveryFeed">' +
+          renderHomeFeedHTML(activeTab, me) +
+        '</section>' +
+      '</div>' +
+
+      '<aside class="contra-right-rail">' +
+        '<div class="contra-rail-pills">' +
+          '<button type="button" class="contra-rail-pill" id="railConnectsBtn">' +
+            '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
+            '<span>' + connectsLeft + '/50 коннектов</span>' +
+          '</button>' +
+          '<button type="button" class="contra-rail-pill" id="railQuestsBtn">' +
+            '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>' +
+            '<span>Квесты</span>' +
+          '</button>' +
+          '<a class="contra-rail-icon-pill" href="/bookmarks" data-link aria-label="Избранное" title="Избранное">' +
+            '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>' +
+          '</a>' +
+        '</div>' +
+
+        '<div class="contra-rail-card">' +
+          '<div class="contra-rail-card-head">' +
+            '<span>АКТИВНЫЕ ПРОЕКТЫ ТАВЕРНЫ</span>' +
+            '<a href="/tavern" data-link>Все</a>' +
+          '</div>' +
+          '<div class="contra-challenge-list">' + railChallengesHtml + '</div>' +
+          '<div class="contra-rail-stats-foot">' +
+            '<span><b>' + stats.tasks + '</b> проектов</span>' +
+            '<span><b>' + stats.services + '</b> услуг</span>' +
+            '<span><b>' + stats.freelancers + '</b> профи</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="contra-rail-card contra-trending-card">' +
+          '<div class="contra-rail-card-head">' +
+            '<span>ПОПУЛЯРНЫЕ РАЗДЕЛЫ</span>' +
+          '</div>' +
+          '<div class="contra-trending-list">' + trendingTagsHtml + '</div>' +
+        '</div>' +
+      '</aside>' +
+    '</div>' +
+  '</div>';
 }
 
 function tavernProjectCard(p, me){
@@ -301,8 +607,13 @@ function tavernProjectCard(p, me){
       ? (App.state.responses||[]).some(r => r.taskId === p.id && r.freelancerId === me.id)
       : (App._tavernProposals||[]).some(r => r.projectId === p.id && r.freelancerId === me.id)
   ) : false;
-  const customerOrders = author ? ((author.orders_total||0) + Math.floor(Math.random() * 15)) : 0;
-  const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
+  const authorOrders = (App.state.orders || []).filter(o => o.clientId === p.clientId);
+  const customerOrders = Math.max(author ? (author.orders_total || 0) : 0, authorOrders.length);
+  const authorPosts = (App.state.tasks || []).filter(t => t.clientId === p.clientId).length + (App._tavernProjects || []).filter(tp => tp.clientId === p.clientId).length;
+  const hireRate = customerOrders > 0 ? Math.min(100, Math.round((customerOrders / Math.max(authorPosts, customerOrders)) * 100)) : 0;
+  const authorMeta = customerOrders > 0
+    ? `${customerOrders} ${ordersWord(customerOrders)}${hireRate > 0 ? ' · наём ' + hireRate + '%' : ''}`
+    : 'Новый заказчик';
   const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !p.isJob;
   return `
     <div class="contra-card" data-project="${p.id}" data-expires="${expiresAt}" data-created="${createdAtStr}">
@@ -311,7 +622,7 @@ function tavernProjectCard(p, me){
           <a href="/profile/${p.clientId}" data-link>${authorAvi}</a>
           <div class="contra-card-user-info">
             <a class="contra-card-user-name" href="/profile/${p.clientId}" data-link>${authorName}</a>
-            <span class="contra-card-user-meta">${customerOrders} проектов · наём ${hireRate}%</span>
+            <span class="contra-card-user-meta">${authorMeta}</span>
           </div>
         </div>
         <div class="contra-card-menu">
@@ -433,8 +744,10 @@ function renderTavernProjectDetail(projectId, sidebar, me){
   const myProposal = me ? proposals.find(pr => pr.freelancerId === me.id) : null;
   const isOwner = !!me && me.id === p.clientId;
   const isOpen = p.status === 'open';
-  const customerOrders = author ? (author.orders_total || 0) : 0;
-  const hireRate = author ? Math.min(95, Math.floor(Math.random() * 60) + 40) : 50;
+  const authorOrders = (App.state.orders || []).filter(o => o.clientId === p.clientId);
+  const customerOrders = Math.max(author ? (author.orders_total || 0) : 0, authorOrders.length);
+  const authorPosts = (App.state.tasks || []).filter(t => t.clientId === p.clientId).length + (App._tavernProjects || []).filter(tp => tp.clientId === p.clientId).length;
+  const hireRate = customerOrders > 0 ? Math.min(100, Math.round((customerOrders / Math.max(authorPosts, customerOrders)) * 100)) : 0;
   const authorRating = author ? Math.max(0, Number(author.rating) || 0) : 0;
   const authorDate = author && author.createdAt ? fmtDate(author.createdAt) : '—';
   const reviewsCount = author ? (author.reviews_count || 0) : 0;
@@ -492,7 +805,7 @@ function renderTavernProjectDetail(projectId, sidebar, me){
       </div>
       <div class="td-client-stats">
         <div class="td-client-stat"><span class="td-stat-num">${customerOrders}</span><span class="td-stat-label">проектов</span></div>
-        <div class="td-client-stat"><span class="td-stat-num">${hireRate}%</span><span class="td-stat-label">нанимает</span></div>
+        <div class="td-client-stat"><span class="td-stat-num">${hireRate > 0 ? hireRate + '%' : '—'}</span><span class="td-stat-label">нанимает</span></div>
         <div class="td-client-stat"><span class="td-stat-num">${esc(authorDate)}</span><span class="td-stat-label">на ShiLOT</span></div>
       </div>
       <a class="td-btn td-btn-outline td-client-link" href="/profile/${p.clientId}" data-link>
@@ -802,9 +1115,9 @@ export function viewTask(id){
   var t = App.task(id);
   if (!t && !loading && !App.state._taskNotFound?.[id]) {
     App.ensureTaskAndClient(id);
-    return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+    return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid var(--t-line);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
   }
-  if (loading) return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+  if (loading) return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid var(--t-line);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
   if (!t) return '<div class="container" style="padding:60px 0;text-align:center">' + emptyState('Задание не найдено или у вас нет к нему доступа', '<a class="btn-primary" href="/tavern" data-link>← Все задания</a>') + '</div>';
 
   var u = App.user(t?.clientId);
@@ -822,7 +1135,7 @@ export function viewTask(id){
         '<span class="muted small">'+fmtDateTime(t?.createdAt)+'</span>'+
       '</div>'+
       '<h1 style="margin:4px 0 8px">'+esc(t?.title || 'Без названия')+'</h1>'+
-      '<p style="margin:0 0 18px;color:#1f2937">'+esc(t?.description || '')+'</p>'+
+      '<p style="margin:0 0 18px;color:var(--t-text)">'+esc(t?.description || '')+'</p>'+
       '<div class="between">'+
         '<div class="row">'+
           aviHTML(u)+
@@ -879,7 +1192,7 @@ export function viewTask(id){
                 '</div>'+
                 '<div style="margin:4px 0;font-weight:600">'+esc(p?.title || '')+'</div>'+
                 '<div class="proposal-desc-preview">'+sanitiseRichText(p?.description || '')+'</div>'+
-                '<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px;color:#374151">'+
+                '<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--t-text)">'+
                   '<span><b>'+fmtMoney(p?.price)+'</b></span>'+
                   '<span class="muted small">Срок: '+esc(p?.deadline || '')+'</span>'+
                   (p?.videoUrl ? '<a class="small" href="'+esc(p.videoUrl)+'" target="_blank" rel="noopener">📹 Видео-визитка</a>' : '')+
@@ -899,9 +1212,9 @@ export function viewService(id){
   var s = App.service(id);
   if (!s && !loading && !App.state._serviceNotFound?.[id]) {
     App.ensureServiceAndProfile(id);
-    return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+    return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid var(--t-line);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
   }
-  if (loading) return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+  if (loading) return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid var(--t-line);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
   if (!s) return '<div class="container" style="padding:60px 0;text-align:center">' + emptyState('Услуга не найдена или у вас нет к ней доступа', '<a class="btn-primary" href="/services" data-link>← Все услуги</a>') + '</div>';
 
   var f = App.user(s?.freelancerId);
@@ -918,12 +1231,12 @@ export function viewService(id){
         '<span class="muted small">'+fmtDateTime(s?.createdAt)+'</span>'+
       '</div>'+
       '<h1 style="margin:4px 0 8px">'+esc(s?.title || 'Без названия')+'</h1>'+
-      '<p style="color:#1f2937;margin:0 0 16px">'+esc(s?.description || '')+'</p>'+
+      '<p style="color:var(--t-text);margin:0 0 16px">'+esc(s?.description || '')+'</p>'+
       '<div class="between">'+
         '<a class="row" href="/profile/'+(f?.id || s?.freelancerId || '')+'" data-link style="text-decoration:none">'+
           aviHTML(f,'lg')+
           '<div>'+
-            '<div style="font-weight:600;color:#1f2937">'+esc(f ? f?.name : 'Фрилансер')+'</div>'+
+            '<div style="font-weight:600;color:var(--t-text)">'+esc(f ? f?.name : 'Фрилансер')+'</div>'+
             '<div class="muted small">'+esc(f?.specialization||'Фрилансер ShiLOT')+'</div>'+
           '</div>'+
         '</a>'+
@@ -975,9 +1288,9 @@ export function viewProfile(id){
   }
   if (!u && !loading && !App.state._loadedProfileIds?.[id]) {
     App.ensureProfileById(id);
-    return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+    return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid var(--t-line);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
   }
-  if (loading) return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid #e6e9ee;border-top-color:#1DBF73;border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
+  if (loading) return '<div class="container" style="padding:60px 0;text-align:center"><div style="display:inline-block;width:32px;height:32px;border:3px solid var(--t-line);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite"></div><div style="margin-top:14px">Загрузка...</div></div>';
   if (!u) return '<div class="container" style="padding:60px 0;text-align:center">' + emptyState('Пользователь не найден или удалён', '<a class="btn-primary" href="/freelancers" data-link>← Исполнители</a>') + '</div>';
 
   const me = App.me();
@@ -1025,7 +1338,7 @@ export function viewProfile(id){
               Успешность: <strong class="highlight-val">${m.completionRate || 100}%</strong>
             </div>
           </div>
-          <p style="margin:6px 0 0;color:#a3a3a3">${esc(u?.bio || '')}</p>
+          <p style="margin:6px 0 0;color:var(--t-muted)">${esc(u?.bio || '')}</p>
         </div>
       </div>
       <div class="profile-actions">
@@ -1047,7 +1360,7 @@ export function viewProfile(id){
         return `
         <div class="portfolio-item" data-portfolio="${p?.id}" data-portfolio-uid="${id}" style="animation-delay:${i * 0.05}s">
           <div class="p-cover">
-            ${cover ? `<img src="${esc(cover)}" alt="${esc(p?.title)}" loading="lazy" decoding="async" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">` : '<div style="width:100%;height:100%;background:#181818;display:flex;align-items:center;justify-content:center;color:#666;font-size:13px">Нет изображения</div>'}
+            ${cover ? `<img src="${esc(cover)}" alt="${esc(p?.title)}" loading="lazy" decoding="async" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')">` : '<div style="width:100%;height:100%;background:var(--t-surface-2);display:flex;align-items:center;justify-content:center;color:var(--t-muted);font-size:13px">Нет изображения</div>'}
             ${imgs.length > 1 ? `<span class="p-count">📷 ${imgs.length}</span>` : ''}
             <div class="p-overlay">
               <div class="p-title">${esc(p?.title)}</div>
@@ -1170,22 +1483,22 @@ function autoCloseBannerHTML(o, isFree){
   const elapsed = Math.max(0, total - Math.max(0, ms));
   const pct = Math.min(100, Math.max(0, Math.round((elapsed / total) * 100)));
   const overdue = ms <= 0;
-  const color = overdue ? '#dc2626' : (pct >= 80 ? '#ea580c' : (pct >= 50 ? '#d97706' : '#16a34a'));
+  const color = overdue ? '#EF4444' : (pct >= 80 ? '#F97316' : (pct >= 50 ? '#D97706' : 'var(--green)'));
   const text = overdue ? '⏳ Авто-закрытие выполняется…' : formatCountdown(ms);
   const remaining = overdue ? '' : 'до авто-закрытия';
   const hint = isFree
     ? `Клиент должен принять работу${overdue ? ' (время вышло)' : ' до ' + fmtDateTime(o.autoCloseAt)}, иначе заказ закроется автоматически и деньги переведутся вам.`
     : `Если не примете работу${overdue ? ' (время вышло)' : ' до ' + fmtDateTime(o.autoCloseAt)}, заказ закроется автоматически в пользу исполнителя. Можно открыть спор.`;
   return `
-    <div class="auto-close-banner" data-deadline="${o.autoCloseAt}" style="margin-top:8px;padding:10px 12px;border-radius:8px;background:${overdue?'#fee2e2':'#fffbeb'};border:1px solid ${overdue?'#fecaca':'#fde68a'};font-size:13px">
+    <div class="auto-close-banner" data-deadline="${o.autoCloseAt}" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:${overdue?'rgba(239,68,68,.1)':'rgba(245,158,11,.1)'};border:1px solid ${overdue?'rgba(239,68,68,.28)':'rgba(245,158,11,.28)'};font-size:13px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <strong style="color:${color}">⚡ ${text} ${remaining}</strong>
         <span class="auto-close-banner-meta" style="color:${color};font-size:12px">${overdue ? 'проверяем…' : pct + '%'}</span>
       </div>
-      <div style="height:6px;background:#fde68a;border-radius:3px;margin-top:6px;overflow:hidden">
+      <div style="height:6px;background:var(--t-line);border-radius:3px;margin-top:6px;overflow:hidden">
         <div class="auto-close-bar" style="width:${pct}%;height:100%;background:${color};transition:width .3s"></div>
       </div>
-      <div class="small" style="margin-top:6px;color:#92400e">${esc(hint)}</div>
+      <div class="small" style="margin-top:6px;color:var(--t-text);opacity:.85">${esc(hint)}</div>
     </div>`;
 }
 export function meOrders(orders, me){
@@ -1216,16 +1529,16 @@ export function meOrders(orders, me){
     const canReviewClient = isFree && o.status === 'completed' && !App.state.reviews.some(r => r.orderId === o.id && r.reviewerId === me.id && r.targetRole === 'client');
     const canReviewFl = !isFree && o.status === 'completed' && !App.state.reviews.some(r => r.orderId === o.id && r.reviewerId === me.id && r.targetRole === 'freelancer');
     const statusColor = {
-      created:'#fef3c7,#92400e', paid_escrow:'#d1fae5,#065f46',
-      in_progress:'#e5e7eb,#374151', under_review:'#f3e8ff,#6b21a8',
-      completed:'#d1fae5,#065f46', cancelled:'#fee2e2,#991b1c',
-      disputed:'#fef3c7,#b45309',
+      created:'rgba(245,158,11,.14),#D97706', paid_escrow:'var(--green-l),var(--green)',
+      in_progress:'var(--t-surface-2),var(--t-text)', under_review:'rgba(139,92,246,.14),#8B5CF6',
+      completed:'var(--green-l),var(--green)', cancelled:'rgba(239,68,68,.14),#EF4444',
+      disputed:'rgba(245,158,11,.16),#D97706',
     };
-    const [bg, fg] = (statusColor[o.status]||'#e6e9ee,#1f2937').split(',');
+    const [bg, fg] = (statusColor[o.status]||'var(--t-surface-2),var(--t-text)').split(',');
     const escrowBadge = o.escrowAmount > 0 && o.status !== 'completed' && o.status !== 'cancelled'
-      ? `<span class="chip" style="background:#dbeafe;color:#1d4ed8;font-size:11px">🛡️ Эскроу ${fmtMoney(o.escrowAmount)}</span>` : '';
+      ? `<span class="chip" style="background:rgba(14,165,233,.14);color:var(--ice-cyan);font-size:11px">🛡️ Эскроу ${fmtMoney(o.escrowAmount)}</span>` : '';
     const autoClosedBadge = o.closedAt && o.status === 'completed'
-      ? `<span class="chip" style="background:#fef3c7;color:#92400e;font-size:11px">⚡ Авто-закрыт</span>` : '';
+      ? `<span class="chip" style="background:rgba(245,158,11,.14);color:#D97706;font-size:11px">⚡ Авто-закрыт</span>` : '';
     const deliverLabel = o.status === 'under_review' ? '🔁 Сдать заново' : '📤 Сдал работу';
     return `
       <div class="list-card" style="margin-bottom:10px">
@@ -1241,7 +1554,7 @@ export function meOrders(orders, me){
           </div>
           <div class="muted small" style="margin-top:4px">${statusHints[o.status]||''}</div>
           ${autoCloseBannerHTML(o, isFree)}
-          ${o.disputeReason ? `<div class="small" style="margin-top:4px;color:#b45309">⚠ Причина спора: ${esc(o.disputeReason)}</div>` : ''}
+          ${o.disputeReason ? `<div class="small" style="margin-top:4px;color:#D97706">⚠ Причина спора: ${esc(o.disputeReason)}</div>` : ''}
           <div class="time-tracking small muted" data-order="${o.id}" style="margin-top:4px;font-size:11px"></div>
           ${App.state.reviews.filter(r=>r.orderId===o.id).map(r=>`<span>★ ${r.rating}</span>`).join('')}
         </div>
@@ -1252,7 +1565,7 @@ export function meOrders(orders, me){
             ${canStart  ? `<button class="btn-primary btn-sm" data-status="${o.id}|in_progress">✅ Принять в работу</button>`:''}
             ${canDeliver ? `<button class="btn-primary btn-sm" data-deliver="${o.id}">${deliverLabel}</button>`:''}
             ${canApprove ? `<button class="btn-primary btn-sm" data-accept="${o.id}">✔ Принять и завершить</button>`:''}
-            ${canDispute ? `<button class="btn-outline btn-sm" data-dispute="${o.id}" style="color:#b45309;border-color:#b45309">⚠ Оспорить</button>` : ''}
+            ${canDispute ? `<button class="btn-outline btn-sm" data-dispute="${o.id}" style="color:#D97706;border-color:rgba(245,158,11,.45)">⚠ Оспорить</button>` : ''}
             ${canReviewFl ? `<button class="btn-primary btn-sm" data-review="${o.id}|freelancer">Оставить отзыв</button>`:''}
             ${canReviewClient ? `<button class="btn-outline btn-sm" data-review="${o.id}|client">Оценить заказчика</button>`:''}
             ${o.chatId || true ? `<button class="btn-outline btn-sm" data-msg-user="${other.id}">💬 Чат</button>` : ''}
@@ -1289,7 +1602,7 @@ export function meResponses(rs, me){
       <div class="body">
         <div class="title" data-go="/task/${t.id}">${esc(t.title)}</div>
         <div class="meta"><span>Заказчик: <b>${esc(u?u.name:'—')}</b></span><span>${fmtDateTime(r.createdAt)}</span></div>
-        <div style="margin-top:6px;color:#1f2937">${esc(r.message)}</div>
+        <div style="margin-top:6px;color:var(--t-text)">${esc(r.message)}</div>
       </div>
       <div class="right">
         <div class="price">${fmtMoney(t.budget)}</div>
@@ -1771,62 +2084,62 @@ export function viewAboutPage() {
   return `
     <style>
       .about-hero {
-        background: linear-gradient(135deg, rgba(29,191,115,.12) 0%, transparent 60%);
-        border-radius: 16px; padding: 56px 48px; margin-bottom: 28px;
+        background: linear-gradient(135deg, var(--green-l) 0%, rgba(14,165,233,.06) 55%, transparent 100%);
+        border: 1px solid var(--t-line);
+        border-radius: 18px; padding: 52px 44px; margin-bottom: 28px;
         position: relative; overflow: hidden;
       }
       .about-hero::before {
         content: ''; position: absolute; right: -60px; top: -60px;
         width: 260px; height: 260px; border-radius: 50%;
-        background: radial-gradient(circle, rgba(29,191,115,.15), transparent 70%);
+        background: radial-gradient(circle, var(--green-l), transparent 70%);
       }
-      .about-hero h1 { margin: 0 0 12px; font-size: 34px; font-weight: 800; letter-spacing: -.3px; }
-      .about-hero p  { margin: 0; font-size: 16px; color: var(--gray); max-width: 680px; line-height: 1.6; }
+      .about-hero h1 { margin: 0 0 12px; font-size: 34px; font-weight: 800; letter-spacing: -.3px; color: var(--t-text); }
+      .about-hero p  { margin: 0; font-size: 16px; color: var(--t-muted); max-width: 680px; line-height: 1.6; }
 
       .about-values { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; margin-bottom: 32px; }
       .about-value-card {
-        background: var(--card-bg,#fff); border: 1px solid var(--line);
-        border-radius: 14px; padding: 28px 24px; cursor: default;
-        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
-        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        background: var(--t-surface); border: 1px solid var(--t-line);
+        border-radius: 16px; padding: 28px 24px; cursor: default; box-shadow: var(--shadow);
+        transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
       }
       .about-value-card:hover {
-        transform: translateY(-5px); border-color: var(--green);
-        box-shadow: 0 12px 32px rgba(29,191,115,.12);
+        transform: translateY(-4px); border-color: var(--green);
+        box-shadow: var(--shadow-md);
       }
       .about-value-icon {
         width: 44px; height: 44px; border-radius: 12px;
-        border: 1.5px solid var(--green); display: flex;
+        background: var(--green-l); border: 1px solid rgba(13,148,136,.24); display: flex;
         align-items: center; justify-content: center; margin-bottom: 16px;
         color: var(--green); flex-shrink: 0;
       }
-      .about-value-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
-      .about-value-card p  { margin: 0; font-size: 13px; color: var(--gray); line-height: 1.55; }
+      .about-value-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; color: var(--t-text); }
+      .about-value-card p  { margin: 0; font-size: 13px; color: var(--t-muted); line-height: 1.55; }
 
       .about-roadmap { margin-bottom: 32px; }
-      .about-roadmap h2 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+      .about-roadmap h2 { font-size: 22px; font-weight: 700; margin: 0 0 6px; color: var(--t-text); }
       .about-roadmap > .muted { margin: 0 0 24px; }
       .timeline { position: relative; padding-left: 36px; }
       .timeline::before {
         content: ''; position: absolute; left: 13px; top: 8px; bottom: 8px;
-        width: 2px; background: var(--line);
+        width: 2px; background: var(--t-line);
       }
       .tl-item { position: relative; margin-bottom: 24px; padding-left: 20px; }
       .tl-dot {
         position: absolute; left: -36px; top: 4px; width: 16px; height: 16px;
-        border-radius: 50%; border: 2px solid var(--green); background: var(--card-bg,#fff);
+        border-radius: 50%; border: 2px solid var(--green); background: var(--t-surface);
         z-index: 1;
       }
-      .tl-dot.done { background: var(--green); box-shadow: 0 0 8px rgba(29,191,115,.4); }
-      .tl-dot.future { border-color: #888; animation: tlPulse 2s infinite; background: var(--card-bg,#fff); }
-      @keyframes tlPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(29,191,115,.4); } 50% { box-shadow: 0 0 0 6px rgba(29,191,115,.15); } }
-      .tl-label { font-weight: 600; font-size: 14px; margin: 0 0 2px; }
-      .tl-desc  { font-size: 13px; color: var(--gray); margin: 0 0 4px; }
+      .tl-dot.done { background: var(--green); box-shadow: 0 0 0 4px var(--green-l); }
+      .tl-dot.future { border-color: var(--t-muted); animation: tlPulse 2s infinite; background: var(--t-surface); }
+      @keyframes tlPulse { 0%,100% { box-shadow: 0 0 0 0 var(--green-l); } 50% { box-shadow: 0 0 0 6px var(--green-l); } }
+      .tl-label { font-weight: 600; font-size: 14px; margin: 0 0 2px; color: var(--t-text); }
+      .tl-desc  { font-size: 13px; color: var(--t-muted); margin: 0 0 6px; }
       .tl-badge {
         display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 10px;
-        border-radius: 10px; background: var(--green-l); color: var(--green-d);
+        border-radius: 8px; background: var(--green-l); color: var(--green);
       }
-      .tl-badge.future { background: #f3f4f6; color: #6b7280; }
+      .tl-badge.future { background: var(--t-surface-2); color: var(--t-muted); }
 
       .about-faq { margin-bottom: 16px; }
       .about-faq h2 { font-size: 22px; font-weight: 700; margin: 0 0 16px; }
@@ -2036,28 +2349,29 @@ export function viewCasesPage() {
   return `
     <style>
       .cases-hero {
-        background: linear-gradient(135deg, rgba(29,191,115,.1) 0%, transparent 60%);
-        border-radius: 16px; padding: 52px 44px; margin-bottom: 28px;
+        background: linear-gradient(135deg, var(--green-l) 0%, rgba(14,165,233,.06) 55%, transparent 100%);
+        border: 1px solid var(--t-line);
+        border-radius: 18px; padding: 48px 44px; margin-bottom: 28px;
         position: relative; overflow: hidden;
       }
       .cases-hero::before {
         content: ''; position: absolute; right: -50px; top: -50px;
         width: 200px; height: 200px; border-radius: 50%;
-        background: radial-gradient(circle, rgba(29,191,115,.12), transparent 70%);
+        background: radial-gradient(circle, var(--green-l), transparent 70%);
       }
-      .cases-hero h1 { margin: 0 0 10px; font-size: 32px; font-weight: 800; letter-spacing: -.3px; }
-      .cases-hero p  { margin: 0; font-size: 15px; color: var(--gray); max-width: 640px; line-height: 1.6; }
+      .cases-hero h1 { margin: 0 0 10px; font-size: 32px; font-weight: 800; letter-spacing: -.3px; color: var(--t-text); }
+      .cases-hero p  { margin: 0; font-size: 15px; color: var(--t-muted); max-width: 640px; line-height: 1.6; }
 
       .cases-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; margin-bottom: 28px; }
       .case-card {
-        background: var(--card-bg,#fff); border: 1px solid var(--line);
-        border-radius: 14px; overflow: hidden;
-        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+        background: var(--t-surface); border: 1px solid var(--t-line);
+        border-radius: 16px; overflow: hidden; box-shadow: var(--shadow);
+        transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
         display: flex; flex-direction: column;
       }
       .case-card:hover {
         transform: translateY(-4px); border-color: var(--green);
-        box-shadow: 0 12px 32px rgba(29,191,115,.12);
+        box-shadow: var(--shadow-md);
       }
       .case-card-top {
         padding: 24px 22px 16px; display: flex; flex-direction: column; gap: 10px;
@@ -2066,17 +2380,17 @@ export function viewCasesPage() {
         display: inline-block; align-self: flex-start;
         font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
         padding: 3px 12px; border-radius: 6px;
-        background: rgba(29,191,115,.12); color: var(--green);
+        background: var(--green-l); color: var(--green);
       }
-      .case-card h3 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; }
-      .case-card .case-meta { font-size: 13px; color: var(--gray); margin: 0; }
+      .case-card h3 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; color: var(--t-text); }
+      .case-card .case-meta { font-size: 13px; color: var(--t-muted); margin: 0; }
       .case-card .case-stats {
         display: flex; gap: 18px; margin: 6px 0 0;
-        font-size: 14px; color: var(--gray);
+        font-size: 14px; color: var(--t-muted);
       }
       .case-card .case-stats b { color: var(--green); font-size: 18px; display: block; }
       .case-card details {
-        border-top: 1px solid var(--line); margin-top: auto;
+        border-top: 1px solid var(--t-line); margin-top: auto;
         transition: border-color .2s;
       }
       .case-card details summary {
@@ -2090,7 +2404,7 @@ export function viewCasesPage() {
       }
       .case-card details[open] summary::after { content: '−'; }
       .case-card .case-detail-body {
-        padding: 0 22px 18px; font-size: 13px; color: var(--gray); line-height: 1.55;
+        padding: 0 22px 18px; font-size: 13px; color: var(--t-muted); line-height: 1.55;
       }
       .case-card .case-detail-body p { margin: 0 0 8px; }
       .case-card .case-detail-body ul { margin: 4px 0 8px; padding-left: 18px; }
@@ -2247,12 +2561,12 @@ export function viewTermsPage() {
       }
       .legal-hero {
         grid-column: 1 / -1;
-        background: linear-gradient(135deg, rgba(29,191,115,.08) 0%, rgba(0,230,118,.03) 50%, transparent 80%);
+        background: linear-gradient(135deg, var(--green-l) 0%, rgba(14,165,233,.06) 55%, var(--t-surface) 100%);
         border-radius: 18px;
-        padding: 44px 48px;
+        padding: 40px 44px;
         position: relative;
         overflow: hidden;
-        border: 1px solid rgba(29,191,115,.1);
+        border: 1px solid var(--t-line);
       }
       .legal-hero::before {
         content: '';
@@ -2262,18 +2576,18 @@ export function viewTermsPage() {
         width: 240px;
         height: 240px;
         border-radius: 50%;
-        background: radial-gradient(circle, rgba(0,230,118,.1), transparent 70%);
+        background: radial-gradient(circle, var(--green-l), transparent 70%);
         pointer-events: none;
       }
       .legal-hero .legal-badge {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: rgba(0,230,118,.12);
-        color: #00E676;
-        border: 1px solid rgba(0,230,118,.25);
-        padding: 4px 14px;
-        border-radius: 20px;
+        background: var(--green-l);
+        color: var(--green);
+        border: 1px solid rgba(13,148,136,.25);
+        padding: 4px 12px;
+        border-radius: 8px;
         font-size: 11px;
         font-weight: 700;
         letter-spacing: .5px;
@@ -2282,14 +2596,15 @@ export function viewTermsPage() {
       }
       .legal-hero h1 {
         margin: 0 0 10px;
-        font-size: 34px;
+        font-size: 32px;
         font-weight: 800;
-        letter-spacing: -.5px;
+        letter-spacing: -.4px;
         line-height: 1.2;
+        color: var(--t-text);
       }
       .legal-hero .legal-date {
         font-size: 13px;
-        color: var(--t-muted, #888);
+        color: var(--t-muted);
         margin: 0;
       }
       .legal-sidebar {
@@ -2298,12 +2613,11 @@ export function viewTermsPage() {
         display: flex;
         flex-direction: column;
         gap: 6px;
-        padding: 16px;
-        background: rgba(18, 18, 22, 0.5);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border-radius: 14px;
-        border: 1px solid rgba(255,255,255,.06);
+        padding: 14px;
+        background: var(--t-surface);
+        border-radius: 16px;
+        border: 1px solid var(--t-line);
+        box-shadow: var(--shadow);
       }
       .legal-sidebar-item {
         display: flex;
@@ -2311,22 +2625,21 @@ export function viewTermsPage() {
         gap: 10px;
         padding: 10px 14px;
         border-radius: 10px;
-        color: var(--t-text, #e0e0e0);
+        color: var(--t-text);
         font-size: 13px;
         font-weight: 500;
-        transition: all .25s ease;
+        transition: all .2s ease;
         text-decoration: none;
       }
       .legal-sidebar-item:hover {
-        background: rgba(29,191,115,.08);
-        color: var(--green, #1DBF73);
+        background: var(--t-surface-hover);
+        color: var(--green);
         text-decoration: none;
       }
       .legal-sidebar-item.active {
-        background: rgba(0,230,118,.12);
-        color: #00E676;
+        background: var(--green-l);
+        color: var(--green);
         font-weight: 600;
-        box-shadow: 0 0 12px rgba(0,230,118,.08);
       }
       .legal-sidebar-icon {
         font-size: 18px;
@@ -2343,18 +2656,17 @@ export function viewTermsPage() {
         gap: 20px;
       }
       .legal-card {
-        background: rgba(18, 18, 22, 0.55);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255,255,255,.06);
+        background: var(--t-surface);
+        border: 1px solid var(--t-line);
         border-radius: 16px;
         padding: 28px 30px;
-        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+        box-shadow: var(--shadow);
+        transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
       }
       .legal-card:hover {
-        transform: translateY(-3px);
-        border-color: rgba(29,191,115,.15);
-        box-shadow: 0 8px 28px rgba(0,0,0,.15);
+        transform: translateY(-2px);
+        border-color: rgba(13,148,136,.35);
+        box-shadow: var(--shadow-md);
       }
       .legal-card h2 {
         display: flex;
@@ -2363,7 +2675,7 @@ export function viewTermsPage() {
         margin: 0 0 14px;
         font-size: 18px;
         font-weight: 700;
-        color: var(--t-text, #e0e0e0);
+        color: var(--t-text);
       }
       .legal-card h2 .legal-num {
         display: inline-flex;
@@ -2372,8 +2684,8 @@ export function viewTermsPage() {
         width: 28px;
         height: 28px;
         border-radius: 8px;
-        background: rgba(29,191,115,.12);
-        color: var(--green, #1DBF73);
+        background: var(--green-l);
+        color: var(--green);
         font-size: 13px;
         font-weight: 800;
         flex-shrink: 0;
@@ -2382,7 +2694,7 @@ export function viewTermsPage() {
         margin: 0 0 10px;
         font-size: 14px;
         line-height: 1.7;
-        color: var(--t-muted, #888);
+        color: var(--t-muted);
       }
       .legal-card p:last-child { margin-bottom: 0; }
       .legal-card ul {
@@ -2395,42 +2707,41 @@ export function viewTermsPage() {
       }
       .legal-card ul li {
         padding: 10px 14px;
-        background: rgba(255,255,255,.03);
+        background: var(--t-surface-2);
         border-radius: 10px;
         font-size: 13px;
         line-height: 1.5;
-        color: var(--t-muted, #888);
-        border-left: 3px solid rgba(29,191,115,.2);
+        color: var(--t-muted);
+        border-left: 3px solid var(--green);
       }
       .legal-card ul li b {
-        color: var(--t-text, #e0e0e0);
+        color: var(--t-text);
       }
       .legal-card .legal-highlight {
-        background: rgba(255,183,0,.08);
-        border: 1px solid rgba(255,183,0,.15);
+        background: rgba(245,158,11,.1);
+        border: 1px solid rgba(245,158,11,.25);
         border-radius: 10px;
         padding: 14px 18px;
         font-size: 13px;
         line-height: 1.6;
-        color: #ffb700;
+        color: var(--t-text);
         margin-top: 12px;
       }
       .legal-card .legal-highlight strong {
-        color: #ffd700;
+        color: #D97706;
       }
       .legal-footer-note {
         grid-column: 1 / -1;
         text-align: center;
-        padding: 24px;
-        background: rgba(18, 18, 22, 0.35);
-        backdrop-filter: blur(8px);
+        padding: 20px;
+        background: var(--t-surface);
         border-radius: 14px;
-        border: 1px solid rgba(255,255,255,.04);
+        border: 1px solid var(--t-line);
         font-size: 13px;
-        color: var(--t-muted, #666);
+        color: var(--t-muted);
       }
       .legal-footer-note a {
-        color: var(--green, #1DBF73);
+        color: var(--green);
         text-decoration: none;
       }
       .legal-footer-note a:hover {
@@ -2516,45 +2827,45 @@ export function viewTermsPage() {
 export function viewPrivacyPage() {
   return `
     <style>
-      .pp-hero{text-align:center;padding:64px 16px 40px;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(0,230,118,.10) 0%,transparent 70%)}
-      .pp-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,230,118,.12);color:#00E676;border:1px solid rgba(0,230,118,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}
-      .pp-pulse-dot{width:6px;height:6px;border-radius:50%;background:#00E676;display:inline-block;animation:ppPulse 1.5s ease-in-out infinite}
-      @keyframes ppPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,230,118,.4)}50%{opacity:.6;box-shadow:0 0 0 6px rgba(0,230,118,0)}}
-      .pp-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,#fff 0%,#00E676 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-      .pp-hero p{font-size:15px;line-height:1.7;color:var(--t-muted,#888);max-width:620px;margin:0 auto}
+      .pp-hero{text-align:center;padding:56px 16px 36px;position:relative;background:radial-gradient(ellipse at 50% 0%,var(--green-l) 0%,transparent 70%)}
+      .pp-badge{display:inline-flex;align-items:center;gap:6px;background:var(--green-l);color:var(--green);border:1px solid rgba(13,148,136,.25);padding:4px 12px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}
+      .pp-pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;animation:ppPulse 1.5s ease-in-out infinite}
+      @keyframes ppPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 var(--green-l)}50%{opacity:.6;box-shadow:0 0 0 6px transparent}}
+      .pp-hero h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,var(--t-text) 0%,var(--green) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+      .pp-hero p{font-size:15px;line-height:1.7;color:var(--t-muted);max-width:620px;margin:0 auto}
       .pp-wrapper{display:grid;grid-template-columns:240px 1fr;gap:28px;max-width:1200px;margin:0 auto;padding:0 16px 60px;align-items:start}
       .pp-content{display:flex;flex-direction:column;gap:20px}
-      .pp-card{background:rgba(18,18,22,.65);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:28px 30px;transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}
-      .pp-card:hover{transform:translateY(-4px);border-color:rgba(0,230,118,.25);box-shadow:0 10px 30px rgba(0,230,118,.15)}
-      .pp-card h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:18px;font-weight:700;color:var(--t-text,#e0e0e0)}
-      .pp-card p{margin:0 0 10px;font-size:14px;line-height:1.7;color:var(--t-muted,#888)}
+      .pp-card{background:var(--t-surface);border:1px solid var(--t-line);border-radius:20px;padding:28px 30px;box-shadow:var(--shadow);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+      .pp-card:hover{transform:translateY(-3px);border-color:rgba(13,148,136,.35);box-shadow:var(--shadow-md)}
+      .pp-card h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:18px;font-weight:700;color:var(--t-text)}
+      .pp-card p{margin:0 0 10px;font-size:14px;line-height:1.7;color:var(--t-muted)}
       .pp-card p:last-child{margin-bottom:0}
       .pp-card ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-      .pp-card ul li{padding:10px 14px;background:rgba(255,255,255,.03);border-radius:10px;font-size:13px;line-height:1.5;color:var(--t-muted,#888);display:flex;align-items:flex-start;gap:10px}
-      .pp-card ul li::before{content:"✓";color:#00E676;font-weight:800;font-size:15px;flex-shrink:0;margin-top:1px}
-      .pp-card ul li b{color:var(--t-text,#e0e0e0)}
+      .pp-card ul li{padding:10px 14px;background:var(--t-surface-2);border-radius:10px;font-size:13px;line-height:1.5;color:var(--t-muted);display:flex;align-items:flex-start;gap:10px}
+      .pp-card ul li::before{content:"✓";color:var(--green);font-weight:800;font-size:15px;flex-shrink:0;margin-top:1px}
+      .pp-card ul li b{color:var(--t-text)}
       .pp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-      .pp-grid-card{background:rgba(18,18,22,.65);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:28px 24px;text-align:center;transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}
-      .pp-grid-card:hover{transform:translateY(-4px);border-color:rgba(0,230,118,.25);box-shadow:0 10px 30px rgba(0,230,118,.15)}
+      .pp-grid-card{background:var(--t-surface);border:1px solid var(--t-line);border-radius:20px;padding:28px 24px;text-align:center;box-shadow:var(--shadow);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+      .pp-grid-card:hover{transform:translateY(-3px);border-color:rgba(13,148,136,.35);box-shadow:var(--shadow-md)}
       .pp-grid-card .pp-gc-icon{font-size:38px;margin-bottom:14px;display:block}
-      .pp-grid-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0)}
-      .pp-grid-card p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0}
-      .pp-section-title{font-size:20px;font-weight:700;margin:12px 0 18px;color:var(--t-text,#e0e0e0);grid-column:1/-1}
+      .pp-grid-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text)}
+      .pp-grid-card p{font-size:13px;line-height:1.6;color:var(--t-muted);margin:0}
+      .pp-section-title{font-size:20px;font-weight:700;margin:12px 0 18px;color:var(--t-text);grid-column:1/-1}
       .pp-section-title:first-of-type{margin-top:0}
-      .pp-guarantee{background:linear-gradient(135deg,rgba(0,230,118,.08) 0%,rgba(0,230,118,.03) 100%);border:1px solid rgba(0,230,118,.12);border-radius:16px;padding:28px 32px;text-align:center;font-size:16px;font-weight:600;color:var(--t-text,#e0e0e0);line-height:1.5}
+      .pp-guarantee{background:var(--green-l);border:1px solid rgba(13,148,136,.24);border-radius:16px;padding:28px 32px;text-align:center;font-size:16px;font-weight:600;color:var(--t-text);line-height:1.5}
       .pp-guarantee .pp-g-icon{font-size:34px;display:block;margin-bottom:8px}
-      .pp-guarantee .pp-g-sub{font-size:13px;font-weight:400;color:var(--t-muted,#888);margin-top:10px;line-height:1.6}
+      .pp-guarantee .pp-g-sub{font-size:13px;font-weight:400;color:var(--t-muted);margin-top:10px;line-height:1.6}
       .pp-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}
-      .pp-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:12px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.08);background:rgba(18,18,22,.6);backdrop-filter:blur(8px);color:var(--t-text,#e0e0e0);cursor:pointer;transition:all .25s ease;text-decoration:none}
-      .pp-btn:hover{border-color:rgba(0,230,118,.3);background:rgba(0,230,118,.08);color:#00E676;text-decoration:none}
-      .pp-btn.primary{background:#00E676;border-color:#00E676;color:#0a0a0f}
-      .pp-btn.primary:hover{background:#00c866;border-color:#00c866}
-      .pp-footer-note{grid-column:1/-1;text-align:center;padding:24px;background:rgba(18,18,22,.35);backdrop-filter:blur(8px);border-radius:14px;border:1px solid rgba(255,255,255,.04);font-size:13px;color:var(--t-muted,#666)}
-      .pp-footer-note a{color:#00E676;text-decoration:none}
+      .pp-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:12px;font-size:13px;font-weight:600;border:1px solid var(--t-line);background:var(--t-surface-2);color:var(--t-text);cursor:pointer;transition:all .2s ease;text-decoration:none}
+      .pp-btn:hover{border-color:var(--green);background:var(--green-l);color:var(--green);text-decoration:none}
+      .pp-btn.primary{background:var(--cta-bg);border-color:var(--cta-bg);color:var(--cta-fg)}
+      .pp-btn.primary:hover{background:var(--cta-hover);border-color:var(--cta-hover);color:var(--cta-fg)}
+      .pp-footer-note{grid-column:1/-1;text-align:center;padding:20px;background:var(--t-surface);border-radius:14px;border:1px solid var(--t-line);font-size:13px;color:var(--t-muted)}
+      .pp-footer-note a{color:var(--green);text-decoration:none}
       .pp-footer-note a:hover{text-decoration:underline}
-      .pp-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(15,15,20,.95);backdrop-filter:blur(20px);border:1px solid rgba(0,230,118,.2);border-radius:16px;padding:16px 24px;font-size:13px;color:var(--t-text,#e0e0e0);box-shadow:0 8px 32px rgba(0,0,0,.2);z-index:9999;opacity:0;transition:opacity .3s ease;pointer-events:none}
+      .pp-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--t-surface);border:1px solid var(--green);border-radius:14px;padding:14px 22px;font-size:13px;color:var(--t-text);box-shadow:var(--shadow-md);z-index:9999;opacity:0;transition:opacity .3s ease;pointer-events:none}
       .pp-toast.show{opacity:1}
-      .pp-shield-anim{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:16px;background:rgba(0,230,118,.1);font-size:30px;margin-bottom:14px}
+      .pp-shield-anim{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:16px;background:var(--green-l);font-size:30px;margin-bottom:14px}
       @media(max-width:860px){.pp-wrapper{grid-template-columns:1fr}.pp-grid{grid-template-columns:1fr}.pp-hero{padding:40px 16px 24px}.pp-hero h1{font-size:24px}.pp-card,.pp-grid-card{padding:20px 18px}.pp-guarantee{padding:20px 18px;font-size:14px}.pp-actions{flex-direction:column}.pp-btn{width:100%;justify-content:center}}
       @media(max-width:480px){.pp-hero{padding:32px 14px 20px}.pp-hero h1{font-size:20px}.pp-card{padding:16px 14px}}
     </style>
@@ -2704,46 +3015,45 @@ function initAccordionEvents() {
 export function viewHowItWorksPage() {
   return '<div id="hiw-app">' +
     '<style>' +
-    '#hiw-app{--hiw-bg:radial-gradient(ellipse at 50% 0%,rgba(0,230,118,.12) 0%,transparent 70%);--hiw-card-bg:rgba(15,15,20,.75);--hiw-border:rgba(255,255,255,.06);--hiw-neon:hsla(148,100%,45%,1);--hiw-neon-soft:rgba(0,230,118,.12);min-height:100vh;padding-bottom:60px}' +
+    '#hiw-app{--hiw-bg:radial-gradient(ellipse at 50% 0%,var(--green-l) 0%,transparent 70%);--hiw-card-bg:var(--t-surface);--hiw-border:var(--t-line);--hiw-neon:var(--green);--hiw-neon-soft:var(--green-l);min-height:100vh;padding-bottom:60px}' +
     '.hiw-container{max-width:1100px;margin:0 auto;padding:0 16px}' +
-    '.hiw-hero{text-align:center;padding:64px 16px 40px;position:relative;background:var(--hiw-bg)}' +
-    '.hiw-badge{display:inline-flex;align-items:center;gap:6px;background:var(--hiw-neon-soft);color:var(--hiw-neon);border:1px solid rgba(0,230,118,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
-    '.hiw-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 14px;background:linear-gradient(135deg,#fff 0%,var(--hiw-neon) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
-    '.hiw-hero p{font-size:16px;line-height:1.6;color:var(--t-muted,#888);max-width:580px;margin:0 auto 32px}' +
-    '.hiw-toggle-group{display:inline-flex;background:rgba(18,18,22,.6);backdrop-filter:blur(12px);border-radius:60px;padding:3px;border:1px solid var(--hiw-border);margin-bottom:48px}' +
-    '.hiw-toggle-btn{padding:10px 28px;border-radius:60px;font-size:14px;font-weight:600;border:none;background:transparent;color:var(--t-muted,#888);cursor:pointer;transition:all .3s ease;outline:none}' +
-    '.hiw-toggle-btn.active{background:var(--hiw-neon);color:#0a0a0f;box-shadow:0 0 20px rgba(0,230,118,.25)}' +
-    '.hiw-toggle-btn:hover:not(.active){color:var(--t-text,#e0e0e0)}' +
-    '.hiw-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:48px}' +
-    '.hiw-step{background:var(--hiw-card-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--hiw-border);border-radius:20px;padding:28px 22px;text-align:center;transition:all .4s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}' +
-    '.hiw-step:hover{transform:translateY(-6px);border-color:rgba(0,230,118,.4);box-shadow:inset 0 1px 0 0 rgba(255,255,255,.2),0 20px 40px rgba(0,230,118,.2)}' +
-    '.hiw-step::before{content:"";position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at center,rgba(0,230,118,.03),transparent 70%);opacity:0;transition:opacity .6s ease;pointer-events:none}' +
-    '.hiw-step:hover::before{opacity:1}' +
-    '.hiw-step-num{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--hiw-neon-soft);color:var(--hiw-neon);font-size:18px;font-weight:800;margin-bottom:16px;transition:all .3s ease;position:relative}' +
-    '.hiw-step:hover .hiw-step-num{background:rgba(0,230,118,.18);box-shadow:0 0 24px rgba(0,230,118,.15)}' +
-    '.hiw-step-num::after{content:"";position:absolute;inset:-3px;border-radius:16px;border:1px solid rgba(0,230,118,.12);opacity:0;transition:opacity .3s ease}' +
-    '.hiw-step:hover .hiw-step-num::after{opacity:1}' +
-    '.hiw-step-icon{font-size:32px;margin-bottom:12px;display:block}' +
-    '.hiw-step h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0);line-height:1.3}' +
-    '.hiw-step p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0}' +
+    '.hiw-hero{text-align:center;padding:56px 16px 36px;position:relative;background:var(--hiw-bg)}' +
+    '.hiw-badge{display:inline-flex;align-items:center;gap:6px;background:var(--hiw-neon-soft);color:var(--hiw-neon);border:1px solid rgba(13,148,136,.25);padding:4px 12px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.hiw-hero h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 14px;background:linear-gradient(135deg,var(--t-text) 0%,var(--green) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.hiw-hero p{font-size:16px;line-height:1.6;color:var(--t-muted);max-width:580px;margin:0 auto 28px}' +
+    '.hiw-toggle-group{display:inline-flex;background:var(--t-surface);border-radius:14px;padding:4px;border:1px solid var(--hiw-border);margin-bottom:36px;box-shadow:var(--shadow)}' +
+    '.hiw-toggle-btn{padding:10px 24px;border-radius:10px;font-size:14px;font-weight:600;border:none;background:transparent;color:var(--t-muted);cursor:pointer;transition:all .2s ease;outline:none}' +
+    '.hiw-toggle-btn.active{background:var(--cta-bg);color:var(--cta-fg)}' +
+    '.hiw-toggle-btn:hover:not(.active){color:var(--t-text);background:var(--t-surface-2)}' +
+    '.hiw-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:44px}' +
+    '.hiw-step{background:var(--hiw-card-bg);border:1px solid var(--hiw-border);border-radius:18px;padding:26px 20px;text-align:center;box-shadow:var(--shadow);transition:all .25s ease;position:relative;overflow:hidden}' +
+    '.hiw-step:hover{transform:translateY(-4px);border-color:var(--green);box-shadow:var(--shadow-md)}' +
+    '.hiw-step::before{content:"";position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at center,var(--green-l),transparent 70%);opacity:0;transition:opacity .4s ease;pointer-events:none}' +
+    '.hiw-step:hover::before{opacity:.4}' +
+    '.hiw-step-num{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:var(--hiw-neon-soft);color:var(--hiw-neon);font-size:18px;font-weight:800;margin-bottom:14px;transition:all .2s ease;position:relative}' +
+    '.hiw-step:hover .hiw-step-num{background:var(--green);color:var(--cta-fg)}' +
+    '.hiw-step-num::after{display:none}' +
+    '.hiw-step-icon{font-size:30px;margin-bottom:10px;display:block}' +
+    '.hiw-step h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text);line-height:1.3}' +
+    '.hiw-step p{font-size:13px;line-height:1.6;color:var(--t-muted);margin:0}' +
     '.hiw-compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}' +
-    '.hiw-compare-card{background:var(--hiw-card-bg);backdrop-filter:blur(20px);border:1px solid var(--hiw-border);border-radius:20px;padding:28px 24px;transition:all .4s ease}' +
-    '.hiw-compare-card:hover{border-color:rgba(0,230,118,.3);box-shadow:0 12px 32px rgba(0,230,118,.08);transform:translateY(-3px)}' +
-    '.hiw-compare-card.hiw-customer{background:linear-gradient(135deg,rgba(0,230,118,.06),rgba(18,18,22,.8))}' +
-    '.hiw-compare-card h3{font-size:17px;font-weight:700;margin:0 0 6px;color:var(--t-text,#e0e0e0)}' +
+    '.hiw-compare-card{background:var(--hiw-card-bg);border:1px solid var(--hiw-border);border-radius:18px;padding:28px 24px;box-shadow:var(--shadow);transition:all .25s ease}' +
+    '.hiw-compare-card:hover{border-color:var(--green);box-shadow:var(--shadow-md);transform:translateY(-2px)}' +
+    '.hiw-compare-card.hiw-customer{background:linear-gradient(135deg,var(--green-l),var(--t-surface))}' +
+    '.hiw-compare-card h3{font-size:17px;font-weight:700;margin:0 0 6px;color:var(--t-text)}' +
     '.hiw-compare-card .hiw-role-badge{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:3px 10px;border-radius:6px;margin-bottom:10px}' +
-    '.hiw-customer .hiw-role-badge{background:rgba(0,230,118,.12);color:var(--hiw-neon)}' +
-    '.hiw-freelancer .hiw-role-badge{background:rgba(99,102,241,.12);color:#818cf8}' +
-    '.hiw-compare-card.hiw-freelancer{background:linear-gradient(135deg,rgba(99,102,241,.06),rgba(18,18,22,.8))}' +
+    '.hiw-customer .hiw-role-badge{background:var(--green-l);color:var(--green)}' +
+    '.hiw-freelancer .hiw-role-badge{background:rgba(14,165,233,.12);color:var(--ice-cyan)}' +
+    '.hiw-compare-card.hiw-freelancer{background:linear-gradient(135deg,rgba(14,165,233,.08),var(--t-surface))}' +
     '.hiw-compare-card ul{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:8px}' +
-    '.hiw-compare-card ul li{padding:10px 14px;background:rgba(255,255,255,.03);border-radius:10px;font-size:13px;line-height:1.5;color:var(--t-muted,#888);display:flex;align-items:center;gap:8px}' +
+    '.hiw-compare-card ul li{padding:10px 14px;background:var(--t-surface-2);border-radius:10px;font-size:13px;line-height:1.5;color:var(--t-muted);display:flex;align-items:center;gap:8px}' +
     '.hiw-compare-card ul li::before{content:"✨";font-size:14px}' +
-    '.hiw-compare-card ul li b{color:var(--t-text,#e0e0e0)}' +
+    '.hiw-compare-card ul li b{color:var(--t-text)}' +
     '.hiw-cta{text-align:center;padding:48px 16px}' +
-    '.hiw-cta h2{font-size:28px;font-weight:800;margin:0 0 10px;background:linear-gradient(135deg,#fff 0%,var(--hiw-neon) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
-    '.hiw-cta p{color:var(--t-muted,#888);margin:0 0 24px;font-size:15px}' +
-    '.hiw-cta .hiw-cta-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border-radius:60px;font-size:15px;font-weight:700;border:none;background:var(--hiw-neon);color:#0a0a0f;cursor:pointer;transition:all .3s ease;text-decoration:none;box-shadow:0 4px 24px rgba(0,230,118,.3)}' +
-    '.hiw-cta .hiw-cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,230,118,.4)}' +
+    '.hiw-cta h2{font-size:28px;font-weight:800;margin:0 0 10px;color:var(--t-text)}' +
+    '.hiw-cta p{color:var(--t-muted);margin:0 0 24px;font-size:15px}' +
+    '.hiw-cta .hiw-cta-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border-radius:12px;font-size:15px;font-weight:700;border:none;background:var(--cta-bg);color:var(--cta-fg);cursor:pointer;transition:all .2s ease;text-decoration:none;box-shadow:var(--shadow)}' +
+    '.hiw-cta .hiw-cta-btn:hover{transform:translateY(-2px);background:var(--cta-hover);box-shadow:var(--shadow-md)}' +
     '@media(max-width:900px){.hiw-steps{grid-template-columns:repeat(2,1fr)}.hiw-compare{grid-template-columns:1fr}}' +
     '@media(max-width:500px){.hiw-steps{grid-template-columns:1fr}.hiw-hero{padding:40px 16px 24px}.hiw-step{padding:20px 16px}.hiw-compare-card{padding:20px 16px}}' +
     '</style>' +
@@ -2776,39 +3086,39 @@ export function viewFaqPage() {
   return '<div id="faq-app">' +
     '<style>' +
     '#faq-app{min-height:100vh;padding-bottom:60px}' +
-    '.faq-hero{text-align:center;padding:64px 16px 40px;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(99,102,241,.10) 0%,transparent 70%)}' +
-    '.faq-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(99,102,241,.12);color:#818cf8;border:1px solid rgba(99,102,241,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
-    '.faq-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 14px;background:linear-gradient(135deg,#fff 0%,#818cf8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
-    '.faq-hero p{font-size:16px;line-height:1.6;color:var(--t-muted,#888);max-width:560px;margin:0 auto}' +
+    '.faq-hero{text-align:center;padding:56px 16px 36px;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(14,165,233,.1) 0%,transparent 70%)}' +
+    '.faq-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(14,165,233,.12);color:var(--ice-cyan);border:1px solid rgba(14,165,233,.24);padding:4px 12px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.faq-hero h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 14px;background:linear-gradient(135deg,var(--t-text) 0%,var(--green) 60%,var(--ice-cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.faq-hero p{font-size:16px;line-height:1.6;color:var(--t-muted);max-width:560px;margin:0 auto}' +
     '.faq-container{max-width:820px;margin:0 auto;padding:0 16px}' +
     '.faq-search-wrap{position:relative;margin-bottom:24px}' +
-    '.faq-search-wrap .faq-search-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:18px;opacity:.5;pointer-events:none}' +
-    '.faq-search{width:100%;padding:16px 18px 16px 50px;border-radius:60px;border:1px solid rgba(255,255,255,.06);background:rgba(15,15,20,.6);backdrop-filter:blur(12px);color:var(--t-text,#e0e0e0);font-size:14px;outline:none;transition:all .3s ease;box-sizing:border-box}' +
-    '.faq-search::placeholder{color:var(--t-muted,#555)}' +
-    '.faq-search:focus{border-color:rgba(129,140,248,.3);box-shadow:0 0 0 3px rgba(129,140,248,.08)}' +
-    '.faq-chip-group{display:flex;gap:8px;margin-bottom:32px;flex-wrap:wrap}' +
-    '.faq-chip{padding:8px 18px;border-radius:60px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.06);background:rgba(15,15,20,.4);color:var(--t-muted,#888);cursor:pointer;transition:all .25s ease;outline:none;white-space:nowrap}' +
-    '.faq-chip:hover{border-color:rgba(129,140,248,.2);color:var(--t-text,#e0e0e0)}' +
-    '.faq-chip.active{background:rgba(129,140,248,.12);border-color:rgba(129,140,248,.25);color:#818cf8}' +
+    '.faq-search-wrap .faq-search-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:18px;opacity:.6;pointer-events:none}' +
+    '.faq-search{width:100%;padding:15px 18px 15px 50px;border-radius:14px;border:1px solid var(--t-line);background:var(--t-surface);color:var(--t-text);font-size:14px;outline:none;transition:all .2s ease;box-sizing:border-box;box-shadow:var(--shadow)}' +
+    '.faq-search::placeholder{color:var(--t-muted)}' +
+    '.faq-search:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-l)}' +
+    '.faq-chip-group{display:flex;gap:8px;margin-bottom:28px;flex-wrap:wrap}' +
+    '.faq-chip{padding:8px 16px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid var(--t-line);background:var(--t-surface);color:var(--t-muted);cursor:pointer;transition:all .2s ease;outline:none;white-space:nowrap}' +
+    '.faq-chip:hover{border-color:var(--green);color:var(--t-text)}' +
+    '.faq-chip.active{background:var(--green-l);border-color:var(--green);color:var(--green)}' +
     '.faq-list{display:flex;flex-direction:column;gap:12px}' +
-    '.faq-accordion{background:rgba(15,15,20,.65);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.06);border-radius:16px;overflow:hidden;transition:all .3s ease}' +
-    '.faq-accordion:hover{border-color:rgba(129,140,248,.15);box-shadow:0 4px 16px rgba(0,0,0,.12)}' +
-    '.faq-accordion.open{border-color:rgba(129,140,248,.2)}' +
-    '.faq-accordion .faq-q{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:none;border:none;color:var(--t-text,#e0e0e0);font-size:14px;font-weight:600;cursor:pointer;text-align:left;transition:all .3s ease;outline:none;line-height:1.4}' +
-    '.faq-accordion:hover .faq-q{color:#fff}' +
-    '.faq-accordion .faq-arrow{flex-shrink:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.04);font-size:14px;transition:all .3s ease;color:var(--t-muted,#666)}' +
-    '.faq-accordion.open .faq-arrow{transform:rotate(180deg);background:rgba(129,140,248,.12);color:#818cf8}' +
+    '.faq-accordion{background:var(--t-surface);border:1px solid var(--t-line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);transition:all .25s ease}' +
+    '.faq-accordion:hover{border-color:rgba(13,148,136,.35);box-shadow:var(--shadow-md)}' +
+    '.faq-accordion.open{border-color:var(--green)}' +
+    '.faq-accordion .faq-q{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:none;border:none;color:var(--t-text);font-size:14px;font-weight:600;cursor:pointer;text-align:left;transition:all .2s ease;outline:none;line-height:1.4}' +
+    '.faq-accordion:hover .faq-q{color:var(--green)}' +
+    '.faq-accordion .faq-arrow{flex-shrink:0;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--t-surface-2);font-size:12px;transition:all .25s ease;color:var(--t-muted)}' +
+    '.faq-accordion.open .faq-arrow{transform:rotate(180deg);background:var(--green-l);color:var(--green)}' +
     '.faq-accordion .faq-body{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.22,1,.36,1),opacity .3s ease,padding .3s ease;opacity:0;padding:0 22px}' +
     '.faq-accordion.open .faq-body{max-height:400px;opacity:1;padding:0 22px 20px}' +
-    '.faq-accordion .faq-body-inner{font-size:13px;line-height:1.7;color:var(--t-muted,#888)}' +
-    '.faq-accordion .faq-body-inner a{color:var(--hiw-neon,#1DBF73);text-decoration:none}' +
+    '.faq-accordion .faq-body-inner{font-size:13px;line-height:1.7;color:var(--t-muted)}' +
+    '.faq-accordion .faq-body-inner a{color:var(--green);text-decoration:none}' +
     '.faq-accordion .faq-body-inner a:hover{text-decoration:underline}' +
-    '.faq-accordion .faq-tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:2px 8px;border-radius:4px;margin-left:12px;opacity:.7}' +
-    '.faq-tag-safety{background:rgba(0,230,118,.1);color:#00E676}' +
-    '.faq-tag-payment{background:rgba(251,191,36,.1);color:#fbbf24}' +
-    '.faq-tag-orders{background:rgba(99,102,241,.1);color:#818cf8}' +
-    '.faq-tag-account{background:rgba(236,72,153,.1);color:#ec4899}' +
-    '.faq-empty{text-align:center;padding:48px 16px;color:var(--t-muted,#666);font-size:15px}' +
+    '.faq-accordion .faq-tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:2px 8px;border-radius:6px;margin-left:10px}' +
+    '.faq-tag-safety{background:var(--green-l);color:var(--green)}' +
+    '.faq-tag-payment{background:rgba(245,158,11,.14);color:#D97706}' +
+    '.faq-tag-orders{background:rgba(14,165,233,.14);color:var(--ice-cyan)}' +
+    '.faq-tag-account{background:rgba(139,92,246,.14);color:#8B5CF6}' +
+    '.faq-empty{text-align:center;padding:48px 16px;color:var(--t-muted);font-size:15px}' +
     '.faq-empty .faq-empty-icon{font-size:48px;margin-bottom:12px;display:block}' +
     '@media(max-width:500px){.faq-hero{padding:40px 16px 24px}.faq-accordion .faq-q{padding:14px 16px;font-size:13px}.faq-chip{padding:6px 14px;font-size:12px}.faq-search{padding:14px 14px 14px 44px;font-size:13px}}' +
     '</style>' +
@@ -2878,45 +3188,44 @@ document.addEventListener('DOMContentLoaded', function() {
 export function viewForClientsPage() {
   return '<div id="fc-app">' +
     '<style>' +
-    '#fc-app{--fc-bg:radial-gradient(ellipse at 50% 0%,rgba(0,230,118,.10) 0%,transparent 70%);--fc-card:rgba(15,15,20,.75);--fc-border:rgba(255,255,255,.06);--fc-neon:#00E676;--fc-neon2:#00B0FF;min-height:100vh;padding-bottom:60px}' +
+    '#fc-app{--fc-bg:radial-gradient(ellipse at 50% 0%,var(--green-l) 0%,transparent 70%);--fc-card:var(--t-surface);--fc-border:var(--t-line);--fc-neon:var(--green);--fc-neon2:var(--ice-cyan);min-height:100vh;padding-bottom:60px}' +
     '.fc-container{max-width:1100px;margin:0 auto;padding:0 16px}' +
-    '.fc-hero{text-align:center;padding:64px 16px 40px;position:relative;background:var(--fc-bg)}' +
-    '.fc-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,230,118,.12);color:var(--fc-neon);border:1px solid rgba(0,230,118,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.fc-hero{text-align:center;padding:56px 16px 36px;position:relative;background:var(--fc-bg)}' +
+    '.fc-badge{display:inline-flex;align-items:center;gap:6px;background:var(--green-l);color:var(--fc-neon);border:1px solid rgba(13,148,136,.25);padding:4px 12px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
     '.fc-pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--fc-neon);display:inline-block;animation:fcPulse 1.5s ease-in-out infinite}' +
-    '@keyframes fcPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,230,118,.4)}50%{opacity:.6;box-shadow:0 0 0 6px rgba(0,230,118,0)}}' +
-    '.fc-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,#fff 0%,var(--fc-neon) 50%,var(--fc-neon2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
-    '.fc-hero p{font-size:16px;line-height:1.7;color:var(--t-muted,#888);max-width:620px;margin:0 auto 32px}' +
-    '.fc-cta-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 34px;border-radius:60px;font-size:15px;font-weight:700;border:none;background:linear-gradient(135deg,var(--fc-neon),var(--fc-neon2));color:#0a0a0f;cursor:pointer;transition:all .3s ease;text-decoration:none;box-shadow:0 4px 28px rgba(0,230,118,.3)}' +
-    '.fc-cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(0,230,118,.45)}' +
-    '.fc-section-title{font-size:22px;font-weight:800;margin:48px 0 4px;text-align:center;letter-spacing:-.3px}' +
-    '.fc-section-sub{text-align:center;color:var(--t-muted,#888);font-size:14px;margin:0 0 32px}' +
+    '@keyframes fcPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 var(--green-l)}50%{opacity:.6;box-shadow:0 0 0 6px transparent}}' +
+    '.fc-hero h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,var(--t-text) 0%,var(--fc-neon) 55%,var(--fc-neon2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.fc-hero p{font-size:16px;line-height:1.7;color:var(--t-muted);max-width:620px;margin:0 auto 28px}' +
+    '.fc-cta-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border-radius:12px;font-size:15px;font-weight:700;border:none;background:var(--cta-bg);color:var(--cta-fg);cursor:pointer;transition:all .2s ease;text-decoration:none;box-shadow:var(--shadow)}' +
+    '.fc-cta-btn:hover{transform:translateY(-2px);background:var(--cta-hover);box-shadow:var(--shadow-md)}' +
+    '.fc-section-title{font-size:22px;font-weight:800;margin:48px 0 4px;text-align:center;letter-spacing:-.3px;color:var(--t-text)}' +
+    '.fc-section-sub{text-align:center;color:var(--t-muted);font-size:14px;margin:0 0 28px}' +
     '.fc-compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:32px 0}' +
-    '.fc-compare-card{background:var(--fc-card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--fc-border);border-radius:20px;padding:28px 24px;transition:all .4s ease}' +
-    '.fc-compare-card:hover{transform:translateY(-4px);box-shadow:0 16px 40px rgba(0,0,0,.18)}' +
-    '.fc-compare-card.fc-old{border-color:rgba(255,77,77,.15)}' +
-    '.fc-compare-card.fc-old:hover{border-color:rgba(255,77,77,.3)}' +
-    '.fc-compare-card.fc-old .fc-compare-head{color:#ff4d4d}' +
-    '.fc-compare-card.fc-shilot{border-color:rgba(0,230,118,.15);background:linear-gradient(135deg,rgba(0,230,118,.06),rgba(15,15,20,.8))}' +
-    '.fc-compare-card.fc-shilot:hover{border-color:rgba(0,230,118,.35)}' +
+    '.fc-compare-card{background:var(--fc-card);border:1px solid var(--fc-border);border-radius:18px;padding:28px 24px;box-shadow:var(--shadow);transition:all .25s ease}' +
+    '.fc-compare-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}' +
+    '.fc-compare-card.fc-old{border-color:rgba(239,68,68,.25)}' +
+    '.fc-compare-card.fc-old:hover{border-color:rgba(239,68,68,.45)}' +
+    '.fc-compare-card.fc-old .fc-compare-head{color:#EF4444}' +
+    '.fc-compare-card.fc-shilot{border-color:rgba(13,148,136,.3);background:linear-gradient(135deg,var(--green-l),var(--t-surface))}' +
+    '.fc-compare-card.fc-shilot:hover{border-color:var(--green)}' +
     '.fc-compare-card.fc-shilot .fc-compare-head{color:var(--fc-neon)}' +
     '.fc-compare-head{font-size:17px;font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:8px}' +
-    '.fc-compare-sub{font-size:12px;color:var(--t-muted,#666);margin:0 0 16px}' +
+    '.fc-compare-sub{font-size:12px;color:var(--t-muted);margin:0 0 16px}' +
     '.fc-compare-card ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}' +
-    '.fc-compare-card ul li{padding:10px 14px;background:rgba(255,255,255,.03);border-radius:10px;font-size:13px;line-height:1.5;color:var(--t-muted,#888);display:flex;align-items:center;gap:10px}' +
-    '.fc-compare-card ul li b{color:var(--t-text,#e0e0e0)}' +
+    '.fc-compare-card ul li{padding:10px 14px;background:var(--t-surface-2);border-radius:10px;font-size:13px;line-height:1.5;color:var(--t-muted);display:flex;align-items:center;gap:10px}' +
+    '.fc-compare-card ul li b{color:var(--t-text)}' +
     '.fc-compare-card.fc-old ul li::before{content:"❌";font-size:13px}' +
     '.fc-compare-card.fc-shilot ul li::before{content:"✅";font-size:13px}' +
     '.fc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 48px}' +
-    '.fc-card{background:var(--fc-card);backdrop-filter:blur(20px);border:1px solid var(--fc-border);border-radius:20px;padding:28px 22px;text-align:center;transition:all .4s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}' +
-    '.fc-card:hover{transform:translateY(-6px);border-color:rgba(0,230,118,.35);box-shadow:inset 0 1px 0 0 rgba(255,255,255,.15),0 20px 40px rgba(0,230,118,.15)}' +
-    '.fc-card::before{content:"";position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at center,rgba(0,230,118,.03),transparent 70%);opacity:0;transition:opacity .6s ease;pointer-events:none}' +
-    '.fc-card:hover::before{opacity:1}' +
-    '.fc-card-icon{font-size:36px;margin-bottom:14px;display:block}' +
-    '.fc-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0)}' +
-    '.fc-card p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0}' +
+    '.fc-card{background:var(--fc-card);border:1px solid var(--fc-border);border-radius:18px;padding:26px 20px;text-align:center;box-shadow:var(--shadow);transition:all .25s ease;position:relative;overflow:hidden}' +
+    '.fc-card:hover{transform:translateY(-4px);border-color:var(--green);box-shadow:var(--shadow-md)}' +
+    '.fc-card::before{display:none}' +
+    '.fc-card-icon{font-size:34px;margin-bottom:12px;display:block}' +
+    '.fc-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text)}' +
+    '.fc-card p{font-size:13px;line-height:1.6;color:var(--t-muted);margin:0}' +
     '.fc-cta-section{text-align:center;padding:40px 16px 48px}' +
-    '.fc-cta-section h2{font-size:28px;font-weight:800;margin:0 0 10px;background:linear-gradient(135deg,#fff 0%,var(--fc-neon) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
-    '.fc-cta-section p{color:var(--t-muted,#888);margin:0 0 24px;font-size:15px}' +
+    '.fc-cta-section h2{font-size:28px;font-weight:800;margin:0 0 10px;color:var(--t-text)}' +
+    '.fc-cta-section p{color:var(--t-muted);margin:0 0 24px;font-size:15px}' +
     '@media(max-width:900px){.fc-compare,.fc-grid{grid-template-columns:repeat(2,1fr)}}' +
     '@media(max-width:500px){.fc-hero{padding:40px 16px 24px}.fc-compare,.fc-grid{grid-template-columns:1fr}.fc-card{padding:20px 16px}.fc-compare-card{padding:20px 16px}}' +
     '</style>' +
@@ -2935,47 +3244,46 @@ export function viewForClientsPage() {
 export function viewForFreelancersPage() {
   return '<div id="ff-app">' +
     '<style>' +
-    '#ff-app{--ff-bg:radial-gradient(ellipse at 50% 0%,rgba(0,176,255,.10) 0%,transparent 70%);--ff-card:rgba(15,15,20,.75);--ff-border:rgba(255,255,255,.06);--ff-neon:#00B0FF;--ff-accent:#00E676;min-height:100vh;padding-bottom:60px}' +
+    '#ff-app{--ff-bg:radial-gradient(ellipse at 50% 0%,rgba(14,165,233,.1) 0%,transparent 70%);--ff-card:var(--t-surface);--ff-border:var(--t-line);--ff-neon:var(--ice-cyan);--ff-accent:var(--green);min-height:100vh;padding-bottom:60px}' +
     '.ff-container{max-width:1100px;margin:0 auto;padding:0 16px}' +
-    '.ff-hero{text-align:center;padding:64px 16px 40px;position:relative;background:var(--ff-bg)}' +
-    '.ff-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,176,255,.12);color:var(--ff-neon);border:1px solid rgba(0,176,255,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
-    '.ff-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,#fff 0%,var(--ff-neon) 50%,var(--ff-accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
-    '.ff-hero p{font-size:16px;line-height:1.7;color:var(--t-muted,#888);max-width:620px;margin:0 auto 32px}' +
-    '.ff-cta-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 34px;border-radius:60px;font-size:15px;font-weight:700;border:none;background:linear-gradient(135deg,var(--ff-neon),var(--ff-accent));color:#0a0a0f;cursor:pointer;transition:all .3s ease;text-decoration:none;box-shadow:0 4px 28px rgba(0,176,255,.3)}' +
-    '.ff-cta-btn:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(0,176,255,.45)}' +
-    '.ff-section-title{font-size:22px;font-weight:800;margin:48px 0 4px;text-align:center;letter-spacing:-.3px}' +
-    '.ff-section-sub{text-align:center;color:var(--t-muted,#888);font-size:14px;margin:0 0 32px}' +
-    '.ff-calc{background:var(--ff-card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--ff-border);border-radius:24px;padding:32px 28px;margin:32px 0;transition:all .4s ease}' +
-    '.ff-calc:hover{border-color:rgba(0,176,255,.2);box-shadow:0 12px 40px rgba(0,0,0,.15)}' +
-    '.ff-calc h3{font-size:17px;font-weight:700;margin:0 0 24px;text-align:center}' +
+    '.ff-hero{text-align:center;padding:56px 16px 36px;position:relative;background:var(--ff-bg)}' +
+    '.ff-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(14,165,233,.12);color:var(--ff-neon);border:1px solid rgba(14,165,233,.25);padding:4px 12px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.ff-hero h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,var(--t-text) 0%,var(--ff-neon) 50%,var(--ff-accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.ff-hero p{font-size:16px;line-height:1.7;color:var(--t-muted);max-width:620px;margin:0 auto 28px}' +
+    '.ff-cta-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border-radius:12px;font-size:15px;font-weight:700;border:none;background:var(--cta-bg);color:var(--cta-fg);cursor:pointer;transition:all .2s ease;text-decoration:none;box-shadow:var(--shadow)}' +
+    '.ff-cta-btn:hover{transform:translateY(-2px);background:var(--cta-hover);box-shadow:var(--shadow-md)}' +
+    '.ff-section-title{font-size:22px;font-weight:800;margin:48px 0 4px;text-align:center;letter-spacing:-.3px;color:var(--t-text)}' +
+    '.ff-section-sub{text-align:center;color:var(--t-muted);font-size:14px;margin:0 0 28px}' +
+    '.ff-calc{background:var(--ff-card);border:1px solid var(--ff-border);border-radius:20px;padding:32px 28px;margin:32px 0;box-shadow:var(--shadow);transition:all .25s ease}' +
+    '.ff-calc:hover{border-color:rgba(13,148,136,.35);box-shadow:var(--shadow-md)}' +
+    '.ff-calc h3{font-size:17px;font-weight:700;margin:0 0 24px;text-align:center;color:var(--t-text)}' +
     '.ff-calc-row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}' +
-    '.ff-calc-label{font-size:14px;font-weight:600;min-width:200px;color:var(--t-text,#e0e0e0)}' +
+    '.ff-calc-label{font-size:14px;font-weight:600;min-width:200px;color:var(--t-text)}' +
     '.ff-calc-input{flex:1;min-width:200px}' +
-    '.ff-calc-input input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.1);outline:none;cursor:pointer;transition:background .3s ease}' +
-    '.ff-calc-input input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--ff-neon),var(--ff-accent));cursor:pointer;box-shadow:0 0 16px rgba(0,176,255,.3);transition:box-shadow .3s ease}' +
-    '.ff-calc-input input[type="range"]::-webkit-slider-thumb:hover{box-shadow:0 0 24px rgba(0,176,255,.5)}' +
-    '.ff-calc-input input[type="range"]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--ff-neon),var(--ff-accent));cursor:pointer;border:none;box-shadow:0 0 16px rgba(0,176,255,.3)}' +
-    '.ff-calc-val{font-size:28px;font-weight:800;background:linear-gradient(135deg,var(--ff-neon),var(--ff-accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;min-width:130px;text-align:right}' +
+    '.ff-calc-input input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:var(--t-line);outline:none;cursor:pointer;transition:background .3s ease}' +
+    '.ff-calc-input input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:var(--green);cursor:pointer;box-shadow:var(--shadow);transition:transform .2s ease}' +
+    '.ff-calc-input input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.12)}' +
+    '.ff-calc-input input[type="range"]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--green);cursor:pointer;border:none;box-shadow:var(--shadow)}' +
+    '.ff-calc-val{font-size:28px;font-weight:800;color:var(--green);min-width:130px;text-align:right}' +
     '.ff-calc-results{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}' +
-    '.ff-calc-result-card{border-radius:16px;padding:20px 22px;text-align:center;transition:all .3s ease}' +
-    '.ff-calc-result-card.ff-loss{background:rgba(255,77,77,.08);border:1px solid rgba(255,77,77,.15)}' +
-    '.ff-calc-result-card.ff-loss .ff-calc-rc-num{color:#ff4d4d}' +
-    '.ff-calc-result-card.ff-gain{background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.15)}' +
+    '.ff-calc-result-card{border-radius:16px;padding:20px 22px;text-align:center;transition:all .25s ease}' +
+    '.ff-calc-result-card.ff-loss{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.22)}' +
+    '.ff-calc-result-card.ff-loss .ff-calc-rc-num{color:#EF4444}' +
+    '.ff-calc-result-card.ff-gain{background:var(--green-l);border:1px solid rgba(13,148,136,.25)}' +
     '.ff-calc-result-card.ff-gain .ff-calc-rc-num{color:var(--ff-accent)}' +
-    '.ff-calc-rc-label{font-size:12px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;color:var(--t-muted,#888);margin-bottom:6px}' +
-    '.ff-calc-rc-num{font-size:32px;font-weight:800}' +
-    '.ff-calc-rc-sub{font-size:12px;color:var(--t-muted,#666);margin-top:6px}' +
+    '.ff-calc-rc-label{font-size:12px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;color:var(--t-muted);margin-bottom:6px}' +
+    '.ff-calc-rc-num{font-size:30px;font-weight:800}' +
+    '.ff-calc-rc-sub{font-size:12px;color:var(--t-muted);margin-top:6px}' +
     '.ff-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 48px}' +
-    '.ff-card{background:var(--ff-card);backdrop-filter:blur(20px);border:1px solid var(--ff-border);border-radius:20px;padding:28px 22px;text-align:center;transition:all .4s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}' +
-    '.ff-card:hover{transform:translateY(-6px);border-color:rgba(0,176,255,.35);box-shadow:inset 0 1px 0 0 rgba(255,255,255,.15),0 20px 40px rgba(0,176,255,.15)}' +
-    '.ff-card::before{content:"";position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at center,rgba(0,176,255,.03),transparent 70%);opacity:0;transition:opacity .6s ease;pointer-events:none}' +
-    '.ff-card:hover::before{opacity:1}' +
-    '.ff-card-icon{font-size:36px;margin-bottom:14px;display:block}' +
-    '.ff-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0)}' +
-    '.ff-card p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0}' +
+    '.ff-card{background:var(--ff-card);border:1px solid var(--ff-border);border-radius:18px;padding:26px 20px;text-align:center;box-shadow:var(--shadow);transition:all .25s ease;position:relative;overflow:hidden}' +
+    '.ff-card:hover{transform:translateY(-4px);border-color:var(--green);box-shadow:var(--shadow-md)}' +
+    '.ff-card::before{display:none}' +
+    '.ff-card-icon{font-size:34px;margin-bottom:12px;display:block}' +
+    '.ff-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text)}' +
+    '.ff-card p{font-size:13px;line-height:1.6;color:var(--t-muted);margin:0}' +
     '.ff-cta-section{text-align:center;padding:40px 16px 48px}' +
-    '.ff-cta-section h2{font-size:28px;font-weight:800;margin:0 0 10px;background:linear-gradient(135deg,#fff 0%,var(--ff-neon) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
-    '.ff-cta-section p{color:var(--t-muted,#888);margin:0 0 24px;font-size:15px}' +
+    '.ff-cta-section h2{font-size:28px;font-weight:800;margin:0 0 10px;color:var(--t-text)}' +
+    '.ff-cta-section p{color:var(--t-muted);margin:0 0 24px;font-size:15px}' +
     '@media(max-width:900px){.ff-grid{grid-template-columns:repeat(2,1fr)}}' +
     '@media(max-width:500px){.ff-hero{padding:40px 16px 24px}.ff-grid{grid-template-columns:1fr}.ff-card{padding:20px 16px}.ff-calc{padding:20px 16px}.ff-calc-row{flex-direction:column;align-items:stretch;gap:12px}.ff-calc-val{text-align:left;min-width:auto}.ff-calc-results{grid-template-columns:1fr}}' +
     '</style>' +
@@ -3019,63 +3327,63 @@ export function viewBlogPage() {
     tags:['🔥 Главное','3 мин чтения','2026 год'],
     desc:'Рассказываем, почему мы отказались от комиссий на старте, как работает Таверна проектов и что ждет платформу в ближайшем будущем.',
     date:'26 июля 2026',
-    gradient:'linear-gradient(135deg,#00E676,#00B0FF)'
+    gradient:'linear-gradient(135deg,var(--green),var(--ice-cyan))'
   }
   var ARTICLES = [
-    { cat:'guides-f', title:'Как получать первые заказы без опыта и отзывов', date:'24 июля 2026', read:'4 мин', gradient:'linear-gradient(135deg,#a78bfa,#6366f1)',
+    { cat:'guides-f', title:'Как получать первые заказы без опыта и отзывов', date:'24 июля 2026', read:'4 мин', gradient:'linear-gradient(135deg,#0EA5E9,#0D9488)',
       body:'<p>Начинающим фрилансерам всегда сложно сделать первый шаг. Кажется, что без портфолио и отзывов никто не доверит заказ. На самом деле, стратегия "нулевого старта" проще, чем вы думаете.</p><p><b>1. Заполните профиль под ключ.</b> Укажите навыки, добавьте хотя бы 2-3 примера работ (даже учебных), напишите подробное описание. Используйте ключевые слова, по которым вас будут искать.</p><p><b>2. Откликайтесь первыми.</b> В Таверне ShiLOT задания сортируются по дате. Чем раньше вы откликнетесь, тем выше шанс, что заказчик прочитает ваше предложение. Пишите индивидуально — не копируйте шаблоны.</p><p><b>3. Предложите минимальный объём.</b> Возьмите небольшую часть работы бесплатно или за символическую плату — создайте прототип, напишите структуру, сделайте набросок. Это покажет ваш уровень и завоюет доверие.</p><p><b>4. Соберите первые отзывы.</b> После каждого выполненного заказа просите заказчика оставить отзыв. Даже 2-3 положительных отзыва кардинально меняют восприятие вашего профиля.</p><p><b>5. Используйте программу Амбассадоров.</b> Активные пользователи получают бонусы и продвижение профиля. Подробнее — на странице Карьера.</p><p>Помните: каждый топ-фрилансер когда-то начинал с нуля. ShiLOT даёт вам равные возможности — пользуйтесь!</p>' },
-    { cat:'all', title:'Защита данных и безопасное общение в чате ShiLOT', date:'20 июля 2026', read:'3 мин', gradient:'linear-gradient(135deg,#34d399,#059669)',
+    { cat:'all', title:'Защита данных и безопасное общение в чате ShiLOT', date:'20 июля 2026', read:'3 мин', gradient:'linear-gradient(135deg,#10B981,#0F766E)',
       body:'<p>Безопасность данных — наш главный приоритет. Мы построили платформу на стеке Supabase с RLS-политиками, которые гарантируют, что каждый пользователь видит только свои данные.</p><p><b>Шифрование передачи.</b> Все соединения защищены протоколом TLS 1.3. Realtime-чат использует WebSocket с end-to-end шифрованием.</p><p><b>RLS-политики.</b> Даже администратор платформы не имеет прямого доступа к содержимому приватных сообщений — только к метаданным (кто, когда, кому).</p><p><b>Safe Deal.</b> Средства резервируются на платформе и перечисляются исполнителю только после подтверждения заказчиком. Никаких предоплат напрямую.</p><p><b>Советы пользователям:</b> Не переходите в сторонние мессенджеры — это лишает вас защиты платформы. Не передавайте пароли и коды подтверждения. В случае подозрительной активности — немедленно пишите в поддержку.</p>' },
-    { cat:'all', title:'Программа Амбассадоров: Зарабатывайте на контенте', date:'15 июля 2026', read:'5 мин', gradient:'linear-gradient(135deg,#fbbf24,#f59e0b)',
+    { cat:'all', title:'Программа Амбассадоров: Зарабатывайте на контенте', date:'15 июля 2026', read:'5 мин', gradient:'linear-gradient(135deg,#0284C7,#0D9488)',
       body:'<p>Программа Амбассадоров ShiLOT — это возможность для активных пользователей монетизировать свой контент и влиять на развитие платформы.</p><p><b>Кто может стать Амбассадором?</b> Любой пользователь с активным профилем и желанием помогать сообществу. Мы ищем авторов контента, модераторов, организаторов мероприятий и просто активных участников.</p><p><b>Что нужно делать?</b> Публиковать полезный контент о фрилансе в соцсетях, помогать новичкам в чатах, участвовать в тестировании новых функций, давать обратную связь команде ShiLOT.</p><p><b>Что вы получаете?</b> Ранний доступ к новым функциям, расширенные привилегии на платформе, бонусы и промокоды, доступ к закрытому чату Амбассадоров с командой ShiLOT, мерч и сувениры.</p><p>Подать заявку можно на странице <a href="/careers" data-link>Карьера</a>. Мы рассматриваем все заявки в течение 7 дней.</p>' }
   ]
 
   return '<div id="blog-app">' +
     '<style>' +
-    '#blog-app{--blog-card:rgba(15,15,20,.7);--blog-border:rgba(255,255,255,.06);min-height:100vh;padding-bottom:60px}' +
+    '#blog-app{--blog-card:var(--t-surface);--blog-border:var(--t-line);min-height:100vh;padding-bottom:60px}' +
     '.blog-container{max-width:1100px;margin:0 auto;padding:0 16px}' +
-    '.blog-hero{text-align:center;padding:64px 16px 40px;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(0,230,118,.10) 0%,transparent 70%)}' +
-    '.blog-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,230,118,.12);color:#00E676;border:1px solid rgba(0,230,118,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
-    '.blog-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,#fff 0%,#00E676 50%,#00B0FF 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
-    '.blog-hero p{font-size:16px;line-height:1.6;color:var(--t-muted,#888);max-width:560px;margin:0 auto}' +
+    '.blog-hero{text-align:center;padding:56px 16px 36px;position:relative;background:radial-gradient(ellipse at 50% 0%,var(--green-l) 0%,transparent 70%)}' +
+    '.blog-badge{display:inline-flex;align-items:center;gap:6px;background:var(--green-l);color:var(--green);border:1px solid rgba(13,148,136,.25);padding:4px 12px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.blog-hero h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,var(--t-text) 0%,var(--green) 55%,var(--ice-cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.blog-hero p{font-size:16px;line-height:1.6;color:var(--t-muted);max-width:560px;margin:0 auto}' +
     '.blog-chips{display:flex;gap:8px;margin:28px 0 32px;flex-wrap:wrap;justify-content:center}' +
-    '.blog-chip{padding:8px 18px;border-radius:60px;font-size:13px;font-weight:600;border:1px solid var(--blog-border);background:rgba(15,15,20,.4);color:var(--t-muted,#888);cursor:pointer;transition:all .25s ease;outline:none}' +
-    '.blog-chip:hover{border-color:rgba(0,230,118,.2);color:var(--t-text,#e0e0e0)}' +
-    '.blog-chip.active{background:rgba(0,230,118,.12);border-color:rgba(0,230,118,.25);color:#00E676}' +
-    '.blog-featured{display:block;border-radius:20px;overflow:hidden;margin-bottom:32px;text-decoration:none;transition:all .4s ease}' +
-    '.blog-featured:hover{transform:translateY(-4px);box-shadow:0 20px 48px rgba(0,230,118,.15)}' +
+    '.blog-chip{padding:8px 16px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid var(--blog-border);background:var(--t-surface);color:var(--t-muted);cursor:pointer;transition:all .2s ease;outline:none}' +
+    '.blog-chip:hover{border-color:var(--green);color:var(--t-text)}' +
+    '.blog-chip.active{background:var(--green-l);border-color:var(--green);color:var(--green)}' +
+    '.blog-featured{display:block;border-radius:20px;overflow:hidden;margin-bottom:32px;text-decoration:none;box-shadow:var(--shadow);transition:all .25s ease}' +
+    '.blog-featured:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);text-decoration:none}' +
     '.blog-featured-inner{display:grid;grid-template-columns:1fr 1fr;min-height:280px}' +
     '.blog-featured-visual{background:' + FEATURED.gradient + ';display:flex;align-items:center;justify-content:center;padding:32px;position:relative;overflow:hidden}' +
-    '.blog-featured-visual::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 70%,rgba(255,255,255,.1),transparent 60%)}' +
+    '.blog-featured-visual::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 70%,rgba(255,255,255,.15),transparent 60%)}' +
     '.blog-featured-visual span{font-size:72px;position:relative;z-index:1}' +
-    '.blog-featured-body{background:var(--blog-card);backdrop-filter:blur(20px);border:1px solid var(--blog-border);border-left:none;padding:32px 28px;display:flex;flex-direction:column;justify-content:center}' +
+    '.blog-featured-body{background:var(--blog-card);border:1px solid var(--blog-border);border-left:none;padding:32px 28px;display:flex;flex-direction:column;justify-content:center}' +
     '.blog-featured .blog-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}' +
-    '.blog-featured .blog-tags span{padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;background:rgba(0,230,118,.08);color:#00E676}' +
-    '.blog-featured h2{font-size:20px;font-weight:700;margin:0 0 10px;color:var(--t-text,#e0e0e0);line-height:1.3}' +
-    '.blog-featured p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0 0 14px}' +
-    '.blog-featured .blog-date{font-size:12px;color:var(--t-muted,#555)}' +
+    '.blog-featured .blog-tags span{padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;background:var(--green-l);color:var(--green)}' +
+    '.blog-featured h2{font-size:20px;font-weight:700;margin:0 0 10px;color:var(--t-text);line-height:1.3}' +
+    '.blog-featured p{font-size:13px;line-height:1.6;color:var(--t-muted);margin:0 0 14px}' +
+    '.blog-featured .blog-date{font-size:12px;color:var(--t-muted)}' +
     '.blog-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:48px}' +
-    '.blog-card{background:var(--blog-card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--blog-border);border-radius:18px;overflow:hidden;transition:all .4s cubic-bezier(.22,1,.36,1);cursor:pointer}' +
-    '.blog-card:hover{transform:translateY(-6px);border-color:rgba(0,230,118,.3);box-shadow:0 16px 40px rgba(0,0,0,.18)}' +
+    '.blog-card{background:var(--blog-card);border:1px solid var(--blog-border);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);transition:all .25s ease;cursor:pointer}' +
+    '.blog-card:hover{transform:translateY(-4px);border-color:var(--green);box-shadow:var(--shadow-md)}' +
     '.blog-card-visual{height:140px;display:flex;align-items:center;justify-content:center;font-size:44px;position:relative;overflow:hidden}' +
     '.blog-card-body{padding:20px 18px}' +
-    '.blog-card .blog-cat-tag{display:inline-block;padding:2px 10px;border-radius:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px}' +
-    '.blog-card h3{font-size:14px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0);line-height:1.3}' +
-    '.blog-card .blog-meta{font-size:11px;color:var(--t-muted,#555);margin-bottom:12px}' +
-    '.blog-card .blog-read-btn{padding:8px 16px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid var(--blog-border);background:rgba(255,255,255,.03);color:var(--t-muted,#888);cursor:pointer;transition:all .25s ease}' +
-    '.blog-card:hover .blog-read-btn{border-color:rgba(0,230,118,.2);color:#00E676}' +
-    '#blogModal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}' +
+    '.blog-card .blog-cat-tag{display:inline-block;padding:2px 10px;border-radius:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;background:var(--green-l)!important;color:var(--green)!important}' +
+    '.blog-card h3{font-size:14px;font-weight:700;margin:0 0 8px;color:var(--t-text);line-height:1.3}' +
+    '.blog-card .blog-meta{font-size:11px;color:var(--t-muted);margin-bottom:12px}' +
+    '.blog-card .blog-read-btn{padding:8px 16px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid var(--blog-border);background:var(--t-surface-2);color:var(--t-text);cursor:pointer;transition:all .2s ease}' +
+    '.blog-card:hover .blog-read-btn{border-color:var(--green);color:var(--green);background:var(--green-l)}' +
+    '#blogModal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}' +
     '#blogModal.open{display:flex}' +
-    '#blogModal .blog-modal-inner{background:rgba(15,15,20,.95);backdrop-filter:blur(24px);border:1px solid var(--blog-border);border-radius:24px;max-width:640px;width:100%;max-height:80vh;overflow-y:auto;padding:36px 32px;position:relative}' +
-    '#blogModal .blog-modal-close{position:absolute;top:16px;right:18px;width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.05);color:var(--t-muted,#888);font-size:18px;cursor:pointer;transition:all .25s ease;display:flex;align-items:center;justify-content:center}' +
-    '#blogModal .blog-modal-close:hover{background:rgba(255,255,255,.1);color:#fff}' +
-    '#blogModal .blog-modal-cat{display:inline-block;padding:2px 10px;border-radius:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:12px}' +
-    '#blogModal h2{font-size:22px;font-weight:800;margin:0 0 12px;color:var(--t-text,#e0e0e0);line-height:1.25}' +
-    '#blogModal .blog-modal-meta{font-size:12px;color:var(--t-muted,#555);margin-bottom:20px}' +
-    '#blogModal .blog-modal-body{font-size:14px;line-height:1.8;color:var(--t-muted,#888)}' +
+    '#blogModal .blog-modal-inner{background:var(--t-surface);border:1px solid var(--blog-border);border-radius:20px;max-width:640px;width:100%;max-height:80vh;overflow-y:auto;padding:36px 32px;position:relative;box-shadow:var(--shadow-md)}' +
+    '#blogModal .blog-modal-close{position:absolute;top:16px;right:18px;width:36px;height:36px;border-radius:50%;border:1px solid var(--t-line);background:var(--t-surface-2);color:var(--t-muted);font-size:16px;cursor:pointer;transition:all .2s ease;display:flex;align-items:center;justify-content:center}' +
+    '#blogModal .blog-modal-close:hover{background:var(--t-surface-hover);color:var(--t-text)}' +
+    '#blogModal .blog-modal-cat{display:inline-block;padding:3px 10px;border-radius:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:12px;background:var(--green-l);color:var(--green)}' +
+    '#blogModal h2{font-size:22px;font-weight:800;margin:0 0 12px;color:var(--t-text);line-height:1.25}' +
+    '#blogModal .blog-modal-meta{font-size:12px;color:var(--t-muted);margin-bottom:20px}' +
+    '#blogModal .blog-modal-body{font-size:14px;line-height:1.8;color:var(--t-muted)}' +
     '#blogModal .blog-modal-body p{margin:0 0 14px}' +
-    '#blogModal .blog-modal-body b{color:var(--t-text,#e0e0e0)}' +
-    '.blog-empty{text-align:center;padding:48px 16px;color:var(--t-muted,#666);font-size:15px;grid-column:1/-1}' +
+    '#blogModal .blog-modal-body b{color:var(--t-text)}' +
+    '.blog-empty{text-align:center;padding:48px 16px;color:var(--t-muted);font-size:15px;grid-column:1/-1}' +
     '@media(max-width:860px){.blog-featured-inner{grid-template-columns:1fr}.blog-featured-visual{min-height:160px}.blog-grid{grid-template-columns:repeat(2,1fr)}}' +
     '@media(max-width:500px){.blog-hero{padding:40px 16px 24px}.blog-grid{grid-template-columns:1fr}.blog-featured-body{padding:24px 18px}.blog-featured h2{font-size:17px}#blogModal .blog-modal-inner{padding:24px 18px}}' +
     '</style>' +
@@ -3135,54 +3443,53 @@ document.addEventListener('click', function(e) {
 export function viewMobilePage() {
   return '<div id="mobile-app">' +
     '<style>' +
-    '#mobile-app{--mb-card:rgba(15,15,20,.7);--mb-border:rgba(255,255,255,.06);--mb-neon:#818cf8;--mb-accent:#00E676;min-height:100vh;padding-bottom:60px}' +
+    '#mobile-app{--mb-card:var(--t-surface);--mb-border:var(--t-line);--mb-neon:var(--ice-cyan);--mb-accent:var(--green);min-height:100vh;padding-bottom:60px}' +
     '.mb-container{max-width:960px;margin:0 auto;padding:0 16px}' +
-    '.mb-hero{text-align:center;padding:64px 16px 40px;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(129,140,248,.10) 0%,transparent 70%)}' +
-    '.mb-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(129,140,248,.12);color:var(--mb-neon);border:1px solid rgba(129,140,248,.2);padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
+    '.mb-hero{text-align:center;padding:56px 16px 36px;position:relative;background:radial-gradient(ellipse at 50% 0%,rgba(14,165,233,.1) 0%,transparent 70%)}' +
+    '.mb-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(14,165,233,.12);color:var(--mb-neon);border:1px solid rgba(14,165,233,.25);padding:4px 12px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px}' +
     '.mb-pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--mb-neon);display:inline-block;animation:mbPulse 1.5s ease-in-out infinite}' +
-    '@keyframes mbPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(129,140,248,.4)}50%{opacity:.6;box-shadow:0 0 0 6px rgba(129,140,248,0)}}' +
-    '.mb-hero h1{font-size:clamp(28px,5vw,48px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,#fff 0%,var(--mb-neon) 50%,var(--mb-accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
-    '.mb-hero p{font-size:16px;line-height:1.7;color:var(--t-muted,#888);max-width:560px;margin:0 auto 32px}' +
-    '.mb-install-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 34px;border-radius:60px;font-size:15px;font-weight:700;border:none;background:linear-gradient(135deg,var(--mb-neon),var(--mb-accent));color:#0a0a0f;cursor:pointer;transition:all .3s ease;text-decoration:none;box-shadow:0 4px 28px rgba(129,140,248,.3)}' +
-    '.mb-install-btn:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(129,140,248,.45)}' +
+    '@keyframes mbPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(14,165,233,.35)}50%{opacity:.6;box-shadow:0 0 0 6px transparent}}' +
+    '.mb-hero h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin:0 0 16px;background:linear-gradient(135deg,var(--t-text) 0%,var(--mb-neon) 50%,var(--mb-accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}' +
+    '.mb-hero p{font-size:16px;line-height:1.7;color:var(--t-muted);max-width:560px;margin:0 auto 28px}' +
+    '.mb-install-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border-radius:12px;font-size:15px;font-weight:700;border:none;background:var(--cta-bg);color:var(--cta-fg);cursor:pointer;transition:all .2s ease;text-decoration:none;box-shadow:var(--shadow)}' +
+    '.mb-install-btn:hover{transform:translateY(-2px);background:var(--cta-hover);box-shadow:var(--shadow-md)}' +
     '.mb-install-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}' +
-    '.mb-mockup{display:flex;justify-content:center;margin:40px 0 16px;position:relative}' +
-    '.mb-mockup-frame{width:220px;height:440px;border-radius:40px;border:3px solid rgba(255,255,255,.08);background:rgba(15,15,20,.9);backdrop-filter:blur(20px);position:relative;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.04)}' +
-    '.mb-mockup-frame::before{content:"";position:absolute;top:0;left:0;right:0;height:28px;background:rgba(0,0,0,.3)}' +
-    '.mb-mockup-frame::after{content:"•";position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:8px;color:rgba(255,255,255,.2);letter-spacing:4px}' +
-    '.mb-mockup-screen{position:absolute;inset:28px 8px 48px;border-radius:20px;background:linear-gradient(180deg,rgba(0,230,118,.04),rgba(129,140,248,.04));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}' +
-    '.mb-mockup-screen .mb-logo-text{font-size:22px;font-weight:800;background:linear-gradient(135deg,#fff 0%,var(--mb-neon) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px}' +
-    '.mb-mockup-screen .mb-logo-sub{font-size:10px;color:var(--t-muted,#555)}' +
-    '.mb-mockup-screen .mb-notif{background:rgba(129,140,248,.08);border-radius:10px;padding:8px 12px;margin-top:12px;width:100%;font-size:10px;color:var(--t-muted,#888);border-left:2px solid var(--mb-neon)}' +
-    '.mb-section-title{font-size:20px;font-weight:700;margin:48px 0 4px;text-align:center;letter-spacing:-.3px}' +
-    '.mb-section-sub{text-align:center;color:var(--t-muted,#888);font-size:14px;margin:0 0 28px}' +
+    '.mb-mockup{display:flex;justify-content:center;margin:36px 0 20px;position:relative}' +
+    '.mb-mockup-frame{width:220px;height:420px;border-radius:36px;border:3px solid var(--t-line);background:var(--t-surface);position:relative;overflow:hidden;box-shadow:var(--shadow-md)}' +
+    '.mb-mockup-frame::before{content:"";position:absolute;top:0;left:0;right:0;height:26px;background:var(--t-surface-2)}' +
+    '.mb-mockup-frame::after{content:"•";position:absolute;top:5px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--t-muted);letter-spacing:4px}' +
+    '.mb-mockup-screen{position:absolute;inset:26px 8px 36px;border-radius:18px;background:linear-gradient(180deg,var(--green-l),rgba(14,165,233,.08));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}' +
+    '.mb-mockup-screen .mb-logo-text{font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--t-text) 0%,var(--green) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px}' +
+    '.mb-mockup-screen .mb-logo-sub{font-size:11px;color:var(--t-muted)}' +
+    '.mb-mockup-screen .mb-notif{background:var(--t-surface);border-radius:10px;padding:8px 12px;margin-top:12px;width:100%;font-size:10px;color:var(--t-text);border-left:2px solid var(--green);box-shadow:var(--shadow)}' +
+    '.mb-section-title{font-size:20px;font-weight:700;margin:48px 0 4px;text-align:center;letter-spacing:-.3px;color:var(--t-text)}' +
+    '.mb-section-sub{text-align:center;color:var(--t-muted);font-size:14px;margin:0 0 28px}' +
     '.mb-tabs{display:flex;gap:8px;margin-bottom:24px;justify-content:center}' +
-    '.mb-tab{padding:10px 24px;border-radius:60px;font-size:13px;font-weight:600;border:1px solid var(--mb-border);background:rgba(15,15,20,.4);color:var(--t-muted,#888);cursor:pointer;transition:all .25s ease;outline:none;display:flex;align-items:center;gap:8px}' +
-    '.mb-tab:hover{border-color:rgba(129,140,248,.2);color:var(--t-text,#e0e0e0)}' +
-    '.mb-tab.active{background:rgba(129,140,248,.12);border-color:rgba(129,140,248,.25);color:var(--mb-neon)}' +
+    '.mb-tab{padding:10px 22px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid var(--mb-border);background:var(--t-surface);color:var(--t-muted);cursor:pointer;transition:all .2s ease;outline:none;display:flex;align-items:center;gap:8px}' +
+    '.mb-tab:hover{border-color:var(--green);color:var(--t-text)}' +
+    '.mb-tab.active{background:var(--green-l);border-color:var(--green);color:var(--green)}' +
     '.mb-steps{display:flex;flex-direction:column;gap:12px;margin-bottom:40px}' +
-    '.mb-step{display:flex;align-items:center;gap:16px;background:var(--mb-card);backdrop-filter:blur(16px);border:1px solid var(--mb-border);border-radius:16px;padding:18px 20px;transition:all .3s ease}' +
-    '.mb-step:hover{border-color:rgba(129,140,248,.15);transform:translateX(4px)}' +
-    '.mb-step-num{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:rgba(129,140,248,.1);color:var(--mb-neon);font-size:15px;font-weight:800;flex-shrink:0}' +
+    '.mb-step{display:flex;align-items:center;gap:16px;background:var(--mb-card);border:1px solid var(--mb-border);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow);transition:all .2s ease}' +
+    '.mb-step:hover{border-color:var(--green);transform:translateX(4px)}' +
+    '.mb-step-num{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--green-l);color:var(--green);font-size:15px;font-weight:800;flex-shrink:0}' +
     '.mb-step-body{flex:1}' +
-    '.mb-step-body .mb-step-title{font-size:14px;font-weight:600;color:var(--t-text,#e0e0e0);margin-bottom:2px}' +
-    '.mb-step-body .mb-step-desc{font-size:12px;color:var(--t-muted,#888);line-height:1.4}' +
+    '.mb-step-body .mb-step-title{font-size:14px;font-weight:600;color:var(--t-text);margin-bottom:2px}' +
+    '.mb-step-body .mb-step-desc{font-size:12px;color:var(--t-muted);line-height:1.4}' +
     '.mb-step-icon{font-size:28px;flex-shrink:0}' +
     '.mb-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 48px}' +
-    '.mb-card{background:var(--mb-card);backdrop-filter:blur(20px);border:1px solid var(--mb-border);border-radius:20px;padding:28px 22px;text-align:center;transition:all .4s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}' +
-    '.mb-card:hover{transform:translateY(-6px);border-color:rgba(129,140,248,.35);box-shadow:inset 0 1px 0 0 rgba(255,255,255,.15),0 20px 40px rgba(129,140,248,.15)}' +
-    '.mb-card::before{content:"";position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at center,rgba(129,140,248,.03),transparent 70%);opacity:0;transition:opacity .6s ease;pointer-events:none}' +
-    '.mb-card:hover::before{opacity:1}' +
-    '.mb-card-icon{font-size:36px;margin-bottom:14px;display:block}' +
-    '.mb-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text,#e0e0e0)}' +
-    '.mb-card p{font-size:13px;line-height:1.6;color:var(--t-muted,#888);margin:0}' +
+    '.mb-card{background:var(--mb-card);border:1px solid var(--mb-border);border-radius:18px;padding:26px 20px;text-align:center;box-shadow:var(--shadow);transition:all .25s ease;position:relative;overflow:hidden}' +
+    '.mb-card:hover{transform:translateY(-4px);border-color:var(--green);box-shadow:var(--shadow-md)}' +
+    '.mb-card::before{display:none}' +
+    '.mb-card-icon{font-size:34px;margin-bottom:12px;display:block}' +
+    '.mb-card h3{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--t-text)}' +
+    '.mb-card p{font-size:13px;line-height:1.6;color:var(--t-muted);margin:0}' +
     '.mb-cta{text-align:center;padding:32px 16px 48px}' +
-    '.mb-cta h2{font-size:24px;font-weight:800;margin:0 0 8px}' +
-    '.mb-cta p{color:var(--t-muted,#888);margin:0 0 24px;font-size:14px}' +
-    '.mb-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(15,15,20,.95);backdrop-filter:blur(20px);border:1px solid rgba(129,140,248,.2);border-radius:16px;padding:16px 24px;font-size:13px;color:var(--t-text,#e0e0e0);box-shadow:0 8px 32px rgba(0,0,0,.2);z-index:9999;opacity:0;transition:opacity .3s ease;pointer-events:none}' +
+    '.mb-cta h2{font-size:24px;font-weight:800;margin:0 0 8px;color:var(--t-text)}' +
+    '.mb-cta p{color:var(--t-muted);margin:0 0 24px;font-size:14px}' +
+    '.mb-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--t-surface);border:1px solid var(--green);border-radius:14px;padding:14px 22px;font-size:13px;color:var(--t-text);box-shadow:var(--shadow-md);z-index:9999;opacity:0;transition:opacity .3s ease;pointer-events:none}' +
     '.mb-toast.show{opacity:1}' +
     '@media(max-width:860px){.mb-grid{grid-template-columns:repeat(2,1fr)}.mb-mockup-frame{width:180px;height:360px}}' +
-    '@media(max-width:500px){.mb-hero{padding:40px 16px 24px}.mb-grid{grid-template-columns:1fr}.mb-card{padding:20px 16px}.mb-mockup-frame{width:160px;height:320px}.mb-mockup-frame{border-radius:28px}.mb-step{padding:14px 16px}}' +
+    '@media(max-width:500px){.mb-hero{padding:40px 16px 24px}.mb-grid{grid-template-columns:1fr}.mb-card{padding:20px 16px}.mb-mockup-frame{width:160px;height:320px;border-radius:28px}.mb-step{padding:14px 16px}}' +
     '</style>' +
     '<div class="mb-hero"><div class="mb-badge"><span class="mb-pulse-dot"></span> PWA APPLICATION</div><h1>ShiLOT всегда под рукой на твоем телефоне 📱</h1><p>Установите официальное PWA-приложение без App Store и Google Play за 10 секунд. Работает на iOS, Android, Windows и macOS.</p><div class="mb-mockup"><div class="mb-mockup-frame"><div class="mb-mockup-screen"><div class="mb-logo-text">ShiLOT</div><div class="mb-logo-sub">Фриланс 0%</div><div class="mb-notif">💬 Новый отклик на заказ</div></div></div></div>' +
     '<button class="mb-install-btn" id="mbInstallBtn" onclick="window.__MB_INSTALL()">📲 Установить приложение</button><div style="margin-top:10px;font-size:12px;color:var(--t-muted,#555)">или откройте меню браузера → «Добавить на главный экран»</div></div>' +
@@ -3245,22 +3552,22 @@ document.addEventListener('DOMContentLoaded', function() {
 
 export function viewSupportPage() {
   return '<div class="container" style="min-height:60vh;display:flex;align-items:center;justify-content:center;padding:60px 16px">' +
-    '<div style="text-align:center;max-width:520px;background:rgba(15,15,20,.7);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:48px 36px">' +
-    '<div style="font-size:56px;margin-bottom:16px">🎧</div>' +
-    '<h1 style="font-size:28px;font-weight:800;margin:0 0 12px;background:linear-gradient(135deg,#fff 0%,#fbbf24 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Служба поддержки</h1>' +
-    '<p style="font-size:15px;line-height:1.7;color:var(--t-muted,#888);margin:0 0 20px">Напишите нам на почту, и мы ответим в ближайшее время.</p>' +
-    '<a href="mailto:support@shilot.dev" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:60px;font-size:14px;font-weight:600;border:none;background:rgba(251,191,36,.12);color:#fbbf24;cursor:pointer;transition:all .3s ease;text-decoration:none">✉️ support@shilot.dev</a>' +
-    '<div style="margin-top:16px"><a href="/" data-link style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:60px;font-size:13px;font-weight:500;color:var(--t-muted,#666);cursor:pointer;transition:all .3s ease;text-decoration:none">← На главную</a></div></div></div>'
+    '<div style="text-align:center;max-width:520px;background:var(--t-surface);border:1px solid var(--t-line);border-radius:20px;padding:44px 34px;box-shadow:var(--shadow-md)">' +
+    '<div style="font-size:52px;margin-bottom:16px">🎧</div>' +
+    '<h1 style="font-size:28px;font-weight:800;margin:0 0 12px;color:var(--t-text)">Служба поддержки</h1>' +
+    '<p style="font-size:15px;line-height:1.7;color:var(--t-muted);margin:0 0 22px">Напишите нам на почту, и мы ответим в ближайшее время.</p>' +
+    '<a href="mailto:support@shilot.dev" class="btn-primary" style="display:inline-flex;align-items:center;gap:8px;padding:12px 26px;border-radius:12px;font-size:14px;font-weight:600;text-decoration:none">✉️ support@shilot.dev</a>' +
+    '<div style="margin-top:16px"><a href="/" data-link class="btn-ghost" style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;font-size:13px;text-decoration:none">← На главную</a></div></div></div>'
 }
 
 export function viewCommunityPage() {
   return '<div class="container" style="min-height:60vh;display:flex;align-items:center;justify-content:center;padding:60px 16px">' +
-    '<div style="text-align:center;max-width:560px;background:rgba(15,15,20,.7);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:48px 36px">' +
-    '<div style="font-size:56px;margin-bottom:16px">🌐</div>' +
-    '<h1 style="font-size:28px;font-weight:800;margin:0 0 12px;background:linear-gradient(135deg,#fff 0%,#a78bfa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Сообщество ShiLOT</h1>' +
-    '<p style="font-size:15px;line-height:1.7;color:var(--t-muted,#888);margin:0 0 12px">Присоединяйтесь к нашему сообществу фрилансеров и заказчиков. Делитесь опытом, находите партнёров и участвуйте в жизни платформы.</p>' +
-    '<p style="font-size:13px;line-height:1.6;color:var(--t-muted,#666);margin:0 0 28px">Страница сообщества находится в разработке. Следите за обновлениями!</p>' +
-    '<a href="/" data-link style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:60px;font-size:14px;font-weight:600;border:none;background:rgba(167,139,250,.12);color:#a78bfa;cursor:pointer;transition:all .3s ease;text-decoration:none">← На главную</a></div></div>'
+    '<div style="text-align:center;max-width:560px;background:var(--t-surface);border:1px solid var(--t-line);border-radius:20px;padding:44px 34px;box-shadow:var(--shadow-md)">' +
+    '<div style="font-size:52px;margin-bottom:16px">🌐</div>' +
+    '<h1 style="font-size:28px;font-weight:800;margin:0 0 12px;color:var(--t-text)">Сообщество ShiLOT</h1>' +
+    '<p style="font-size:15px;line-height:1.7;color:var(--t-muted);margin:0 0 12px">Присоединяйтесь к нашему сообществу фрилансеров и заказчиков. Делитесь опытом, находите партнёров и участвуйте в жизни платформы.</p>' +
+    '<p style="font-size:13px;line-height:1.6;color:var(--t-muted);margin:0 0 26px">Страница сообщества находится в разработке. Следите за обновлениями!</p>' +
+    '<a href="/" data-link class="btn-primary" style="display:inline-flex;align-items:center;gap:8px;padding:12px 26px;border-radius:12px;font-size:14px;font-weight:600;text-decoration:none">← На главную</a></div></div>'
 }
 
 export function viewMyTasks(){
@@ -3312,7 +3619,7 @@ export function viewBookmarks(){
       <div style="margin-top:8px">${freelancers.map(x => {
         const p = x.item;
         return `<div class="card flat" style="display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:8px">
-          ${aviHTML(p)}<div style="flex:1"><a href="/profile/${p.id}" data-link style="font-weight:600;color:#1f2937">${esc(p.name)}</a>
+          ${aviHTML(p)}<div style="flex:1"><a href="/profile/${p.id}" data-link style="font-weight:600;color:var(--t-text)">${esc(p.name)}</a>
           <div class="muted small">${esc(p.specialization || (p.role==='client'?'Заказчик':'Фрилансер'))}</div></div>
           <button class="btn-bookmark on" data-bookmark="freelancer|${p.id}" title="Убрать из избранного">★</button>
         </div>`;
@@ -3419,7 +3726,7 @@ export function renderChatMessagesBody(msgs, me){
       if (m.text.startsWith('[VOICE_MSG]:')){
         textHtml = '<audio src="'+esc(safeUrl(m.text.replace('[VOICE_MSG]:','')))+'" controls class="chat-audio-player"></audio>';
       } else if (m.text.startsWith('[IMAGE_MSG]:')){
-        textHtml = '<img src="'+esc(safeUrl(m.text.replace('[IMAGE_MSG]:','')))+'" class="chat-image-attachment" onclick="window.open(this.src)" alt="\u0412\u043B\u043E\u0436\u0435\u043D\u043D\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435" loading="lazy" decoding="async">';
+        textHtml = '<img src="'+esc(safeUrl(m.text.replace('[IMAGE_MSG]:','')))+'" class="chat-image-attachment" onclick="window._openLightbox&&window._openLightbox([this.src],0)" alt="\u0412\u043B\u043E\u0436\u0435\u043D\u043D\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435" loading="lazy" decoding="async">';
       } else {
         textHtml = '<span class="msg-text">' + esc(m.text) + '</span>';
       }
@@ -3737,7 +4044,7 @@ function serviceCard(s){
       '</div>'+
       '<div class="row" style="gap:8px">'+aviHTML(f)+
         '<div style="font-size:12px">'+
-          '<div style="font-weight:600;color:#1f2937">'+esc(f ? f?.name : 'Фрилансер')+'</div>'+
+          '<div style="font-weight:600;color:var(--t-text)">'+esc(f ? f?.name : 'Фрилансер')+'</div>'+
           '<div class="muted">★ '+(m.ratingAvg||'—')+' · '+m.reviewsCount+' '+reviewsWord(m.reviewsCount)+'</div>'+
         '</div>'+
       '</div>'+
@@ -3758,7 +4065,7 @@ function proposalCard(p){
     aviHTML(f)+
     '<div style="flex:1"><div class="between"><a href="/profile/'+(f?.id || p?.freelancerId || '')+'" data-link><b>'+esc(f ? f?.name : 'Фрилансер')+'</b></a><span class="muted small">'+fmtDateTime(p?.createdAt)+'</span></div>'+
     '<div style="margin-top:4px">'+esc(p?.coverLetter||p?.description||'')+'</div>'+
-    '<div class="row" style="gap:14px;margin-top:6px;color:#374151"><span><b>'+fmtMoney(p?.amount||p?.price)+'</b></span></div></div>'+
+    '<div class="row" style="gap:14px;margin-top:6px;color:var(--t-text)"><span><b>'+fmtMoney(p?.amount||p?.price)+'</b></span></div></div>'+
     '</div></div>';
 }
 function orderCard(o){
@@ -3775,12 +4082,12 @@ function orderCard(o){
     completed:'Завершён', cancelled:'Отменён', disputed:'Спор',
   };
   var statusColor = {
-    created:'#fef3c7,#92400e', paid_escrow:'#d1fae5,#065f46',
-    in_progress:'#e5e7eb,#374151', under_review:'#f3e8ff,#6b21a8',
-    completed:'#d1fae5,#065f46', cancelled:'#fee2e2,#991b1c',
-    disputed:'#fef3c7,#b45309',
+    created:'rgba(245,158,11,.14),#D97706', paid_escrow:'var(--green-l),var(--green)',
+    in_progress:'var(--t-surface-2),var(--t-muted)', under_review:'rgba(139,92,246,.14),#7C3AED',
+    completed:'var(--green-l),var(--green)', cancelled:'rgba(239,68,68,.14),#EF4444',
+    disputed:'rgba(245,158,11,.16),#D97706',
   };
-  var sc = (statusColor[o.status]||'#e6e9ee,#1f2937').split(',');
+  var sc = (statusColor[o.status]||'var(--t-surface-2),var(--t-text)').split(',');
   return '<div class="list-card" style="margin-bottom:10px">'+
     aviHTML(other)+
     '<div class="body"><div class="title">'+esc(o.title)+'</div>'+
@@ -3804,7 +4111,7 @@ function portfolioItemHTML(p){
   var more = imgs.length > 1 ? imgs.length - 1 : 0;
   return '<div class="portfolio-item">'+
     '<div class="p-cover">'+
-    (cover ? '<img src="'+esc(cover)+'" alt="'+esc(p.title)+'" loading="lazy" decoding="async">' : '<div style="height:180px;background:#e6e9ee;display:flex;align-items:center;justify-content:center;color:#9aa0a6">Нет изображения</div>')+
+    (cover ? '<img src="'+esc(cover)+'" alt="'+esc(p.title)+'" loading="lazy" decoding="async">' : '<div style="height:180px;background:var(--t-surface-2);display:flex;align-items:center;justify-content:center;color:var(--t-muted)">Нет изображения</div>')+
     (imgs.length > 1 ? '<span class="p-count">📷 '+imgs.length+'</span>' : '')+
     '</div>'+
     '<div class="p-info"><div class="p-title">'+esc(p.title)+'</div>'+
@@ -3889,7 +4196,7 @@ export function viewAdminJobs(){
         '<div style="flex:1"><div style="font-weight:600">'+esc(t.title)+'</div>'+
         '<div class="small muted">'+esc(u?u.name:'—')+' · '+fmtDateTime(t.createdAt)+'</div>'+
         '<div class="row" style="gap:8px;margin-top:4px"><span class="chip">'+esc(catName(t.category))+'</span>'+
-        '<span class="chip" style="background:'+(t.moderationStatus==='pending'?'#fef3c7':t.moderationStatus==='approved'?'#d1fae5':'#fee2e2')+'">'+
+        '<span class="chip" style="background:'+(t.moderationStatus==='pending'?'rgba(245,158,11,.14);color:#D97706':t.moderationStatus==='approved'?'var(--green-l);color:var(--green)':'rgba(239,68,68,.14);color:#EF4444')+'">'+
         (t.moderationStatus==='pending'?'На проверке':t.moderationStatus==='approved'?'Одобрено':'Отклонено')+'</span></div></div>'+
         '<div class="row" style="gap:6px;flex-wrap:wrap">'+
         (t.moderationStatus !== 'approved' ? '<button class="btn-primary btn-sm" data-moderate-job="'+t.id+'|approved">Одобрить</button>' : '')+
@@ -3952,7 +4259,7 @@ export function viewAdminServices(){
         '<div style="flex:1"><div style="font-weight:600">'+esc(s.title)+'</div>'+
         '<div class="small muted">'+esc(f?f.name:'—')+' · '+fmtDateTime(s.createdAt)+'</div>'+
         '<div class="row" style="gap:8px;margin-top:4px"><span class="chip">'+esc(catName(s.category))+'</span>'+
-        '<span class="chip" style="background:'+(s.moderationStatus==='pending'?'#fef3c7':s.moderationStatus==='approved'?'#d1fae5':'#fee2e2')+'">'+
+        '<span class="chip" style="background:'+(s.moderationStatus==='pending'?'rgba(245,158,11,.14);color:#D97706':s.moderationStatus==='approved'?'var(--green-l);color:var(--green)':'rgba(239,68,68,.14);color:#EF4444')+'">'+
         (s.moderationStatus==='pending'?'На проверке':s.moderationStatus==='approved'?'Одобрено':'Отклонено')+'</span></div></div>'+
         '<div class="row" style="gap:6px;flex-wrap:wrap">'+
         (s.moderationStatus !== 'approved' ? '<button class="btn-primary btn-sm" data-moderate-service="'+s.id+'|approved">Одобрить</button>' : '')+
@@ -3966,7 +4273,7 @@ export function viewAdminUsers(){
   var html = '<div class="container"><div class="page-title"><h1>Пользователи</h1><a class="btn-ghost" href="/admin" data-link>← Назад</a></div>'+
     '<div id="adminUsersWrap" class="admin-table-wrapper"><table class="admin-table">'+
     '<thead><tr><th>Пользователь</th><th>Роль</th><th>Статус</th><th>Баланс</th><th>Действия</th></tr></thead>'+
-    '<tbody id="adminUsersBody"><tr><td colspan="5" style="text-align:center;padding:40px;color:#6b7280">Загрузка…</td></tr></tbody></table></div></div>';
+    '<tbody id="adminUsersBody"><tr><td colspan="5" style="text-align:center;padding:40px;color:var(--t-muted)">Загрузка…</td></tr></tbody></table></div></div>';
   App.getAdminProfiles().then(function(users){
     var tbody = document.getElementById('adminUsersBody');
     if (!tbody) return;
@@ -4012,21 +4319,21 @@ export function viewAdminDisputes(){
       var freelancer = App.user(o.freelancerId);
       var opener = App.user(d.openedBy);
       var isOpen = d.status === 'open';
-      return '<div class="card flat" style="margin-bottom:12px;padding:16px;border-left:4px solid '+(isOpen?'#b45309':'#1DBF73')+'">'+
+      return '<div class="card flat" style="margin-bottom:12px;padding:16px;border-left:4px solid '+(isOpen?'#D97706':'var(--green)')+'">'+
         '<div class="between" style="gap:12px;flex-wrap:wrap"><div style="flex:1">'+
         '<div style="font-weight:600">'+esc(o.title)+'</div>'+
         '<div class="small muted">Заказчик: '+esc(client?client.name:'—')+' · Исполнитель: '+esc(freelancer?freelancer.name:'—')+'</div>'+
         '<div class="small muted">Сумма заказа: '+fmtMoney(o.price)+' · Эскроу: '+fmtMoney(o.escrowAmount||o.price)+'</div>'+
         '<div class="small muted">Спор открыл: '+esc(opener?opener.name:'—')+' · '+fmtDateTime(d.createdAt)+'</div>'+
-        '<div style="margin:6px 0;padding:8px;background:#fef3c7;border-radius:6px;font-size:13px;color:#92400e"><strong>Причина спора:</strong> '+esc(d.reason||'Не указана')+'</div>'+
-        (d.adminDecision ? '<div style="margin:4px 0;padding:6px 8px;background:#d1fae5;border-radius:6px;font-size:12px;color:#065f46"><strong>Решение:</strong> '+esc(d.adminDecision)+'</div>' : '')+
-        (isOpen ? '' : '<div style="margin-top:4px"><span class="chip" style="background:#d1fae5;color:#065f46">Разрешён '+fmtDateTime(d.resolvedAt)+'</span></div>')+
+        '<div style="margin:6px 0;padding:8px 10px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.25);border-radius:8px;font-size:13px;color:#D97706"><strong>Причина спора:</strong> '+esc(d.reason||'Не указана')+'</div>'+
+        (d.adminDecision ? '<div style="margin:4px 0;padding:8px 10px;background:var(--green-l);border-radius:8px;font-size:12px;color:var(--green)"><strong>Решение:</strong> '+esc(d.adminDecision)+'</div>' : '')+
+        (isOpen ? '' : '<div style="margin-top:4px"><span class="chip" style="background:var(--green-l);color:var(--green)">Разрешён '+fmtDateTime(d.resolvedAt)+'</span></div>')+
         '</div>'+
         (isOpen ? '<div class="row" style="gap:8px;flex-wrap:wrap;flex-direction:column;min-width:200px">'+
           '<div class="small" style="font-weight:600;margin-bottom:4px">Распределение эскроу:</div>'+
           '<div class="form-row" style="margin:0"><label class="small">Заказчику</label><input class="input" type="number" id="cs_'+d.id+'" value="'+o.price+'" min="0" max="'+o.price+'" style="width:100%"></div>'+
           '<div class="form-row" style="margin:0"><label class="small">Исполнителю</label><input class="input" type="number" id="fs_'+d.id+'" value="0" min="0" max="'+o.price+'" style="width:100%"></div>'+
-          '<button class="btn-primary btn-sm" data-resolve-dispute="'+d.id+'" style="margin-top:6px;background:#b45309">⚖ Разрешить спор</button>'+
+          '<button class="btn-primary btn-sm" data-resolve-dispute="'+d.id+'" style="margin-top:6px">⚖ Разрешить спор</button>'+
           '</div>' : '')+
         '</div></div>';
     }).join('') : emptyState('Нет споров'))+
@@ -4241,10 +4548,50 @@ export function refreshAutoCloseBanners(){
 }
 
 /* ---------- form modals ---------- */
-export function openTaskForm(){
+export function openCreateActionModal(prefillTitle){
+  var me = App.me();
+  if (!me){ window.showRegister ? window.showRegister() : requireAuth(); return; }
+  openModal(
+    '<button class="close" data-close aria-label="Закрыть">&times;</button>' +
+    '<h2>Что вы хотите разместить?</h2>' +
+    '<p class="sub">Выберите формат публикации на ShiLOT</p>' +
+    '<div class="role-options-list">' +
+      '<button class="role-option" type="button" data-create-pick="tavern">' +
+        '<span class="role-opt-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>' +
+        '<span><span class="role-opt-title">Проект в Таверне</span><span class="role-opt-desc">Открытый конкурс с откликами исполнителей и 0% комиссией</span></span>' +
+      '</button>' +
+      '<button class="role-option" type="button" data-create-pick="task">' +
+        '<span class="role-opt-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>' +
+        '<span><span class="role-opt-title">Новое задание</span><span class="role-opt-desc">Публикация задачи в ленте с фиксированным бюджетом</span></span>' +
+      '</button>' +
+      '<button class="role-option" type="button" data-create-pick="service">' +
+        '<span class="role-opt-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>' +
+        '<span><span class="role-opt-title">Готовая услуга</span><span class="role-opt-desc">' + (me.role==='freelancer' ? 'Карточка услуги на витрине с мгновенным заказом' : 'Доступно для аккаунтов в роли «Фрилансер»') + '</span></span>' +
+      '</button>' +
+    '</div>'
+  );
+  $('#modalRoot [data-close]').onclick = closeModal;
+  $$('#modalRoot [data-create-pick]').forEach(function(btn){
+    btn.onclick = function(){
+      var pick = btn.dataset.createPick;
+      closeModal();
+      if (pick === 'tavern'){ openTavernCreateModal(prefillTitle); }
+      else if (pick === 'task'){ openTaskForm(prefillTitle); }
+      else if (pick === 'service'){
+        if (me.role !== 'freelancer'){
+          toast('Услуги добавляют фрилансеры. Переключите роль в профиле.','error');
+          return;
+        }
+        openServiceForm(prefillTitle);
+      }
+    };
+  });
+}
+
+export function openTaskForm(prefillTitle){
   openModal('<button class="close" data-close>&times;</button><h2>Новое задание</h2>'+
     '<p class="sub">Заполните детали — задание появится в общем списке мгновенно.</p>'+
-    '<form id="taskForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" placeholder="Например, лендинг для онлайн-курса"><div class="err" data-err="title"></div></div>'+
+    '<form id="taskForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" value="'+esc(prefillTitle||'')+'" placeholder="Например, лендинг для онлайн-курса"><div class="err" data-err="title"></div></div>'+
     '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" required minlength="20" placeholder="Опишите задачу: что нужно сделать, ссылки, дедлайн..."></textarea><div class="err" data-err="description"></div></div>'+
     '<div class="row-2"><div class="form-row"><label>Категория</label><select class="select" name="category" required>'+
     CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+
@@ -4269,10 +4616,10 @@ export function openTaskForm(){
     closeModal(); toast('Задание опубликовано','success'); navigate('/tavern'); render();
   });
 }
-export function openServiceForm(){
+export function openServiceForm(prefillTitle){
   openModal('<button class="close" data-close>&times;</button><h2>Новая услуга</h2>'+
     '<p class="sub">Опишите свою услугу — она появится на витрине.</p>'+
-    '<form id="svcForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" placeholder="Например, дизайн лендинга в Figma"><div class="err" data-err="title"></div></div>'+
+    '<form id="svcForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Название</label><input class="input" name="title" required maxlength="120" value="'+esc(prefillTitle||'')+'" placeholder="Например, дизайн лендинга в Figma"><div class="err" data-err="title"></div></div>'+
     '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" required minlength="20" placeholder="Что входит в услугу, сроки, формат сдачи..."></textarea><div class="err" data-err="description"></div></div>'+
     '<div class="row-2"><div class="form-row"><label>Категория</label><select class="select" name="category" required>'+
     CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+
@@ -4330,11 +4677,11 @@ export function openOrderForm(serviceId){
   if (me && (me.id === s?.freelancerId || me.id === s?.userId)){ toast('Нельзя заказать собственную услугу','error'); return; }
   var balance = me ? (me.balance || 0) : 0;
   var enough = balance >= (s?.price || 0);
-  openModal('<button class="close" data-close>&times;</button><h2>Оформление заказа</h2>'+
+  openModal('<button class="close" data-close aria-label="Закрыть">&times;</button><h2>Оформление заказа</h2>'+
     '<p class="sub">'+esc(s?.title)+' · '+fmtMoney(s?.price)+'</p>'+
-    '<div style="background:var(--bg2);padding:14px;border-radius:8px;margin:12px 0;font-size:13px">'+
-    '<p><strong>🛡️ Safe Deal</strong></p><p style="color:var(--gray)">Средства будут зарезервированы на платформе и переведутся исполнителю только после вашего подтверждения. При отмене — полный возврат.</p>'+
-    '<hr style="margin:8px 0;border:none;border-top:1px solid var(--line)"><p>Ваш баланс: <b style="color:'+(enough?'var(--green)':'#ef4444')+'">'+fmtMoney(balance)+'</b>'+
+    '<div class="modal-info-box">'+
+    '<p style="margin:0 0 4px"><strong>Safe Deal · Эскроу-защита</strong></p><p style="margin:0;color:var(--t-muted)">Средства будут зарезервированы на платформе и переведутся исполнителю только после вашего подтверждения. При отмене — полный возврат.</p>'+
+    '<hr style="margin:10px 0;border:none;border-top:1px solid var(--t-line)"><p style="margin:0">Ваш баланс: <b style="color:'+(enough?'var(--green)':'#ef4444')+'">'+fmtMoney(balance)+'</b>'+
     (!enough ? '<br><span style="color:#ef4444">Недостаточно средств — пополните баланс на '+fmtMoney((s?.price || 0) - balance)+'</span>' : '')+'</p></div>'+
     '<form id="ordForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Комментарий к заказу (необязательно)</label><textarea class="textarea" name="message" placeholder="Что важно учесть исполнителю..."></textarea></div>'+
     '<button class="btn-primary btn-block btn-lg" type="submit" '+(enough?'':'disabled')+'>'+(enough?'Оплатить через Safe Deal':'Недостаточно средств')+'</button>'+
@@ -4372,7 +4719,7 @@ export function openReviewForm(orderId, targetRole){
     '<button class="btn-primary btn-block btn-lg" type="submit">Опубликовать отзыв</button></form>');
   $('#modalRoot [data-close]').onclick = closeModal;
   var pick = $('#starPick');
-  var update = function(n){ $$('span', pick).forEach(function(s){ s.style.color = Number(s.dataset.n) <= n ? 'var(--yellow)' : '#e6e9ee'; }); };
+  var update = function(n){ $$('span', pick).forEach(function(s){ s.style.color = Number(s.dataset.n) <= n ? 'var(--yellow)' : 'var(--t-line)'; }); };
   update(5);
   pick.onclick = function(e){ var s = e.target.closest('span'); if(!s) return; chosen = Number(s.dataset.n); $('input[name=rating]').value = chosen; update(chosen); };
   $('#revForm').addEventListener('submit', async function(e){
@@ -4395,12 +4742,12 @@ export function openDisputeModal(orderId){
   if (o.status !== 'paid_escrow' && o.status !== 'in_progress' && o.status !== 'under_review'){
     toast('Оспорить можно только активный заказ','error'); return;
   }
-  openModal('<button class="close" data-close>&times;</button><h2>⚠ Открыть спор</h2>'+
+  openModal('<button class="close" data-close aria-label="Закрыть">&times;</button><h2>Открыть спор</h2>'+
     '<p class="sub">Заказ «'+esc(o.title)+'» на сумму '+fmtMoney(o.price)+'</p>'+
-    '<div style="background:#fef3c7;padding:14px;border-radius:8px;margin:12px 0;font-size:13px;color:#92400e">'+
+    '<div class="modal-warn-box">'+
     '<strong>Что происходит при открытии спора:</strong><br>• Средства замораживаются в эскроу до разрешения<br>• Заказ переходит в статус «Спор»<br>• Администрация рассмотрит ситуацию и примет решение<br>• Работа приостанавливается до завершения спора</div>'+
     '<div class="form-row"><label>Опишите причину спора</label><textarea class="textarea" id="disputeReason" required minlength="20" placeholder="Подробно опишите, в чём проблема. Минимум 20 символов."></textarea><div class="err" id="disputeErr"></div></div>'+
-    '<button class="btn-primary btn-block btn-lg" id="submitDispute" style="background:#b45309">Открыть спор</button>');
+    '<button class="btn-danger btn-block btn-lg" id="submitDispute">Открыть спор</button>');
   $('#modalRoot [data-close]').onclick = closeModal;
   $('#submitDispute').onclick = async function(){
     var reason = $('#disputeReason').value.trim();
@@ -4498,14 +4845,14 @@ export async function openPaymentModal(orderId){
   if (o.status !== 'created'){ toast('Заказ уже оплачен или обрабатывается','info'); return; }
   var balance = me ? (me.balance || 0) : 0;
   var enough = balance >= o.price;
-  openModal('<button class="close" data-close>&times;</button><h2>🛡️ Оплата через Safe Deal</h2>'+
+  openModal('<button class="close" data-close aria-label="Закрыть">&times;</button><h2>Оплата через Safe Deal</h2>'+
     '<p class="sub">'+esc(o.title)+' — <b>'+fmtMoney(o.price)+'</b></p>'+
-    '<div style="background:var(--bg2);padding:16px;border-radius:8px;margin:12px 0">'+
-    '<p><strong>🛡️ Безопасная сделка (эскроу)</strong></p>'+
-    '<p style="font-size:13px;color:var(--gray)">Средства резервируются на платформе и переводятся исполнителю <b>только после подтверждения</b> вами получения работы.</p>'+
-    '<hr style="margin:12px 0;border:none;border-top:1px solid var(--line)">'+
-    '<p><strong>Ваш баланс:</strong> <span style="font-size:18px;font-weight:700;color:'+(enough?'var(--green)':'#ef4444')+'">'+fmtMoney(balance)+'</span></p>'+
-    (enough ? '<p style="font-size:13px;color:var(--green)">✅ Достаточно для оплаты</p>' : '<p style="font-size:13px;color:#ef4444">❌ Недостаточно средств</p>')+
+    '<div class="modal-info-box">'+
+    '<p style="margin:0 0 4px"><strong>Безопасная сделка (эскроу)</strong></p>'+
+    '<p style="margin:0;color:var(--t-muted)">Средства резервируются на платформе и переводятся исполнителю <b>только после подтверждения</b> вами получения работы.</p>'+
+    '<hr style="margin:10px 0;border:none;border-top:1px solid var(--t-line)">'+
+    '<p style="margin:0 0 4px"><strong>Ваш баланс:</strong> <span style="font-size:18px;font-weight:700;color:'+(enough?'var(--green)':'#ef4444')+'">'+fmtMoney(balance)+'</span></p>'+
+    (enough ? '<p style="margin:0;font-size:13px;color:var(--green)">Достаточно для оплаты</p>' : '<p style="margin:0;font-size:13px;color:#ef4444">Недостаточно средств</p>')+
     '</div>'+
     '<div class="tabs" style="margin:12px 0">'+
     '<button class="tab active" data-pay-tab="balance">Баланс</button>'+
@@ -4516,16 +4863,16 @@ export async function openPaymentModal(orderId){
     (!enough ? '<button class="btn-outline btn-block" id="depositPayBtn" style="margin-top:8px">Пополнить и оплатить</button>' : '')+
     '</div>'+
     '<div data-pay-section="paygate" style="display:none">'+
-    '<p style="font-size:13px;color:var(--gray)">Сумма: <b>'+fmtMoney(o.price)+'</b> · Конвертация по курсу 90 ₽/USD · Итоговая сумма в USDC будет рассчитана сервером</p>'+
-    '<div id="paygateInfo" style="background:#f0fdf4;padding:16px;border-radius:8px;margin:12px 0;text-align:center;display:none">'+
-    '<p style="font-size:14px;font-weight:600;margin-bottom:8px">Отправьте USDC на этот адрес:</p>'+
-    '<div id="paygateWallet" style="font-size:13px;background:var(--bg);padding:10px;border-radius:6px;word-break:break-all;font-family:monospace;user-select:all;cursor:text"></div>'+
-    '<div id="paygateQrWrap" style="display:none;justify-content:center;align-items:center;width:100%;margin:16px 0"><img id="paygateQr" style="margin:0 auto;display:block;border-radius:12px;background:#fff;padding:8px;width:180px;height:180px;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code" loading="lazy" decoding="async"></div>'+
-    '<div style="margin:8px 0"><button id="paygateCopyBtn" class="wallet-chip" type="button" title="Копировать адрес">📋 Копировать</button></div>'+
+    '<p style="font-size:13px;color:var(--t-muted)">Сумма: <b>'+fmtMoney(o.price)+'</b> · Конвертация по курсу 90 ₽/USD · Итоговая сумма в USDC будет рассчитана сервером</p>'+
+    '<div id="paygateInfo" class="modal-info-box" style="text-align:center;display:none">'+
+    '<p style="font-size:14px;font-weight:600;margin:0 0 8px">Отправьте USDC на этот адрес:</p>'+
+    '<div id="paygateWallet" style="font-size:13px;background:var(--t-surface);border:1px solid var(--t-line);padding:10px;border-radius:8px;word-break:break-all;font-family:monospace;user-select:all;cursor:text"></div>'+
+    '<div id="paygateQrWrap" style="display:none;justify-content:center;align-items:center;width:100%;margin:16px 0"><img id="pgQrPayImg" style="display:none"><img id="paygateQr" style="margin:0 auto;display:block;border-radius:14px;background:#fff;padding:10px;width:180px;height:180px;border:1px solid var(--t-line);box-shadow:var(--shadow-md)" alt="QR Code" loading="lazy" decoding="async"></div>'+
+    '<div style="margin:8px 0"><button id="paygateCopyBtn" class="wallet-chip" type="button" title="Копировать адрес">Копировать</button></div>'+
     '<p class="muted small" id="paygateAmountLine">Сеть: <b>Polygon</b> · Только USDC</p>'+
     '<p class="muted small" id="paygateExpiry" style="margin-top:4px"></p></div>'+
-    '<button class="btn-primary btn-block" id="paygateStartBtn">💳 Оплатить USDC</button>'+
-    '<button class="btn-outline btn-block" id="paygateCheckBtn" style="display:none;margin-top:8px">🔄 Проверить оплату</button>'+
+    '<button class="btn-primary btn-block" id="paygateStartBtn">Оплатить USDC</button>'+
+    '<button class="btn-outline btn-block" id="paygateCheckBtn" style="display:none;margin-top:8px">Проверить оплату</button>'+
     '</div>');
   $('#modalRoot [data-close]').onclick = closeModal;
   $$('[data-pay-tab]').forEach(function(tab){
@@ -4681,10 +5028,10 @@ export function openPortfolioModal(){
       var url = URL.createObjectURL(file);
       var t = document.createElement('div');
       t.className = 'pf-thumb';
-      t.style.cssText = 'position:relative;width:80px;height:80px;border-radius:6px;overflow:hidden;background:#e6e9ee;flex:0 0 auto';
+      t.style.cssText = 'position:relative;width:80px;height:80px;border-radius:8px;overflow:hidden;background:var(--t-surface-2);border:1px solid var(--t-line);flex:0 0 auto';
       t.innerHTML = '<img src="'+url+'" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async">'+
-        '<button type="button" data-rm="'+idx+'" aria-label="Удалить" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1">×</button>'+
-        (idx===0?'<span style="position:absolute;bottom:2px;left:2px;background:rgba(29,191,115,.95);color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600">COVER</span>':'');
+        '<button type="button" data-rm="'+idx+'" aria-label="Удалить" style="position:absolute;top:2px;right:2px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(15,23,42,.72);color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1">×</button>'+
+        (idx===0?'<span style="position:absolute;bottom:2px;left:2px;background:var(--cta-bg);color:var(--cta-fg);font-size:9px;padding:1px 5px;border-radius:4px;font-weight:700">COVER</span>':'');
       wrap.appendChild(t);
     });
     wrap.querySelectorAll('[data-rm]').forEach(function(b){ b.onclick = function(){ pendingFiles.splice(Number(b.dataset.rm), 1); renderPreviews(); }; });
@@ -4749,47 +5096,172 @@ export async function openChatWith(userId){
 
 /* ---------- bindAfterRender ---------- */
 export function bindAfterRender(route, param, params){
-  if (route === 'home' || route === 'register' || !document.querySelector('.landing-hero')){
-    try { updateCategoryCounters();
-    var join = $('#ctaJoin'); if (join) join.onclick = function(){ showRegister(); };
-    if (!window._landingObs){
-      window._landingObs = new IntersectionObserver(function(entries){
-        entries.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('active'); window._landingObs.unobserve(e.target); } });
-      }, { threshold: 0.15 });
-    }
-    document.querySelectorAll('.reveal').forEach(function(el){ window._landingObs.observe(el); });
-    document.querySelectorAll('.counter-val').forEach(function(el){
-      var target = Number(el.dataset.target);
-      if (target === 0) el.textContent = '0';
-      var obs = new IntersectionObserver(function(entry){
-        if (!entry[0].isIntersecting) return;
-        obs.disconnect();
-        var duration = 1500, steps = 40;
-        var increment = target / steps;
-        var current = 0, step = 0;
-        var timer = setInterval(function(){
-          step++; current = Math.min(target, Math.round(increment * step));
-          el.textContent = current.toLocaleString();
-          if (current >= target) clearInterval(timer);
-        }, duration / steps);
-      }, { threshold: 0.5 });
-      obs.observe(el);
-    });
-    window._parallaxHandler = window._parallaxHandler || function(){
-      var bg = document.querySelector('.parallax-bg');
-      if (bg) bg.style.transform = 'translateY(' + (window.scrollY * 0.3) + 'px)';
-    };
-    window.addEventListener('scroll', window._parallaxHandler, { passive: true });
-    document.querySelectorAll('.category-card').forEach(function(card){
-      card.addEventListener('mousemove', function(e){
-        var rect = card.getBoundingClientRect();
-        var x = e.clientX - rect.left, y = e.clientY - rect.top;
-        var cx = rect.width / 2, cy = rect.height / 2;
-        var dx = (x - cx) / cx, dy = (y - cy) / cy;
-        card.style.transform = 'perspective(600px) rotateX(' + (-dy * 6) + 'deg) rotateY(' + (dx * 6) + 'deg) scale(1.05)';
-      });
-      card.addEventListener('mouseleave', function(){ card.style.transform = 'perspective(600px) rotateX(0) rotateY(0) scale(1)'; });
-    });
+  if (route === 'home' || route === 'register'){
+    try {
+      updateCategoryCounters();
+
+      /* Guest Welcome Page bindings */
+      if (document.querySelector('.guest-welcome-page')){
+        document.querySelectorAll('[data-guest-theme]').forEach(function(btn){
+          btn.onclick = function(){
+            if (typeof window._applyTheme === 'function') window._applyTheme(btn.dataset.guestTheme);
+          };
+        });
+        var loginPane = $('#guestLoginPane');
+        var regPane = $('#guestRegisterPane');
+        $('#switchToGuestReg')?.addEventListener('click', function(){
+          if (loginPane) loginPane.setAttribute('hidden', '');
+          if (regPane) regPane.removeAttribute('hidden');
+        });
+        $('#switchToGuestLogin')?.addEventListener('click', function(){
+          if (regPane) regPane.setAttribute('hidden', '');
+          if (loginPane) loginPane.removeAttribute('hidden');
+        });
+        $('#guestForgotLink')?.addEventListener('click', function(){
+          if (typeof window.showForgotPassword === 'function') window.showForgotPassword();
+        });
+        $('#guestDemoFill')?.addEventListener('click', function(){
+          var form = $('#guestLoginForm');
+          if (!form) return;
+          var em = form.querySelector('input[name="email"]');
+          var pw = form.querySelector('input[name="password"]');
+          if (em) em.value = 'demo@mail.ru';
+          if (pw) pw.value = '123456';
+          em?.focus();
+        });
+        var startGoogle = async function(){
+          try {
+            var r = await sb.auth.signInWithOAuth({
+              provider: 'google',
+              options: { redirectTo: window.location.origin + window.location.pathname }
+            });
+            if (r && r.error) toast(r.error.message || 'Ошибка входа через Google', 'error');
+          } catch(err){
+            toast('Ошибка входа через Google: ' + (err.message || 'попробуйте ещё раз'), 'error');
+          }
+        };
+        $('#guestGoogleBtn')?.addEventListener('click', startGoogle);
+        $('#guestGoogleRegBtn')?.addEventListener('click', startGoogle);
+
+        var rolePicker = $('[data-guest-role-picker]');
+        if (rolePicker){
+          rolePicker.addEventListener('click', function(e){
+            var c = e.target.closest('.guest-role-chip'); if (!c) return;
+            $$('.guest-role-chip', rolePicker).forEach(function(x){ x.classList.remove('active'); });
+            c.classList.add('active');
+            var hiddenRole = rolePicker.querySelector('input[name="role"]');
+            if (hiddenRole) hiddenRole.value = c.dataset.role;
+          });
+        }
+
+        $('#guestLoginForm')?.addEventListener('submit', async function(e){
+          e.preventDefault();
+          var fd = new FormData(e.target);
+          var email = (fd.get('email')||'').toString().trim();
+          var password = (fd.get('password')||'').toString();
+          var btn = e.target.querySelector('button[type="submit"]');
+          clearErrors(e.target);
+          if (!email) return setErr(e.target, 'email', 'Введите email');
+          if (password.length < 6) return setErr(e.target, 'password', 'Минимум 6 символов');
+          var oldText = btn.textContent;
+          btn.disabled = true; btn.textContent = 'Входим…';
+          try {
+            var res = await App.login(email, password);
+            if (!res.ok){ setErr(e.target, 'password', res.err || 'Неверный email или пароль'); return; }
+            toast('Добро пожаловать, ' + (res.user?.name || '') + '!', 'success');
+            window.renderTopActions();
+            window.render();
+          } catch(err){
+            setErr(e.target, 'password', (err && err.message) || 'Ошибка входа');
+          } finally {
+            if (btn && btn.isConnected){ btn.disabled = false; btn.textContent = oldText; }
+          }
+        });
+
+        $('#guestRegisterForm')?.addEventListener('submit', async function(e){
+          e.preventDefault();
+          var fd = new FormData(e.target);
+          var data = {
+            name: (fd.get('name')||'').toString().trim(),
+            email: (fd.get('email')||'').toString().trim(),
+            password: (fd.get('password')||'').toString(),
+            role: (fd.get('role')||'freelancer').toString(),
+          };
+          var btn = e.target.querySelector('button[type="submit"]');
+          clearErrors(e.target);
+          var errs = validateForm({
+            name: { required:true, label:'Имя', minLen:2 },
+            email: { required:true, label:'Email', fieldType:'email' },
+            password: { required:true, label:'Пароль', minLen:6 },
+          }, data);
+          if (errs){ applyFieldErrors(e.target, errs); return; }
+          var oldText = btn.textContent;
+          btn.disabled = true; btn.textContent = 'Создаём…';
+          try {
+            var res = await App.register(data);
+            if (!res || !res.ok){ setErr(e.target, 'email', (res && res.err) || 'Не удалось создать аккаунт'); return; }
+            toast('Аккаунт создан. Добро пожаловать!', 'success');
+            window.renderTopActions();
+            window.render();
+          } catch(err){
+            setErr(e.target, 'email', (err && err.message) || 'Не удалось создать аккаунт');
+          } finally {
+            if (btn && btn.isConnected){ btn.disabled = false; btn.textContent = oldText; }
+          }
+        });
+      }
+
+      /* 3-Column Contra Home Workspace bindings */
+      if (document.querySelector('.contra-home-wrap')){
+        var me = App.me();
+        document.querySelectorAll('[data-contra-tab]').forEach(function(btn){
+          btn.onclick = function(){
+            var key = btn.dataset.contraTab;
+            App.state._homeFeedTab = key;
+            document.querySelectorAll('[data-contra-tab]').forEach(function(b){
+              var active = b === btn;
+              b.classList.toggle('active', active);
+              b.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            var feedEl = document.getElementById('homeDiscoveryFeed');
+            if (feedEl){
+              feedEl.innerHTML = renderHomeFeedHTML(key, App.me());
+              bindContraCardMenus();
+            }
+          };
+        });
+
+        var composerInput = document.getElementById('homeComposerInput');
+        var getComposerText = function(){ return (composerInput && composerInput.value || '').trim(); };
+        document.getElementById('homeComposerSubmit')?.addEventListener('click', function(){
+          openCreateActionModal(getComposerText());
+        });
+        composerInput?.addEventListener('keydown', function(e){
+          if (e.key === 'Enter'){ e.preventDefault(); openCreateActionModal(getComposerText()); }
+        });
+        document.querySelectorAll('[data-composer-kind]').forEach(function(btn){
+          btn.onclick = function(){
+            var kind = btn.dataset.composerKind;
+            var txt = getComposerText();
+            if (!App.me()){ window.showRegister ? window.showRegister() : requireAuth(); return; }
+            if (kind === 'tavern') openTavernCreateModal(txt);
+            else if (kind === 'task') openTaskForm(txt);
+            else if (kind === 'service'){
+              if (App.me()?.role !== 'freelancer'){ toast('Услуги добавляют фрилансеры. Переключите роль в профиле.','error'); return; }
+              openServiceForm(txt);
+            }
+          };
+        });
+        document.getElementById('railConnectsBtn')?.addEventListener('click', function(){
+          if (!App.me()){ window.showRegister ? window.showRegister() : requireAuth(); return; }
+          showQuestsModal();
+        });
+        document.getElementById('railQuestsBtn')?.addEventListener('click', function(){
+          if (!App.me()){ window.showLogin ? window.showLogin() : requireAuth(); return; }
+          showQuestsModal();
+        });
+        bindContraCardMenus();
+      }
     } catch(_) {}
   }
   if (route === 'task'){
@@ -4960,14 +5432,14 @@ export function bindAfterRender(route, param, params){
 
           function txStatusBadge(status, type){
             var map = {
-              pending:   { bg:'#fef3c7', fg:'#92400e', label:'Ожидает' },
-              paid:      { bg:'#d1fae5', fg:'#065f46', label:'Зачислено' },
-              completed: { bg:'#d1fae5', fg:'#065f46', label:'Выплачен' },
-              rejected:  { bg:'#fee2e2', fg:'#991b1c', label:'Отклонён' },
-              failed:    { bg:'#fee2e2', fg:'#991b1c', label:'Ошибка' },
-              expired:   { bg:'#e5e7eb', fg:'#374151', label:'Истёк' },
+              pending:   { bg:'rgba(245,158,11,.14)', fg:'#D97706', label:'Ожидает' },
+              paid:      { bg:'var(--green-l)', fg:'var(--green)', label:'Зачислено' },
+              completed: { bg:'var(--green-l)', fg:'var(--green)', label:'Выплачен' },
+              rejected:  { bg:'rgba(239,68,68,.14)', fg:'#EF4444', label:'Отклонён' },
+              failed:    { bg:'rgba(239,68,68,.14)', fg:'#EF4444', label:'Ошибка' },
+              expired:   { bg:'var(--t-surface-2)', fg:'var(--t-muted)', label:'Истёк' },
             };
-            var m = map[status||'pending']||{ bg:'#e6e9ee', fg:'#1f2937', label:status };
+            var m = map[status||'pending']||{ bg:'var(--t-surface-2)', fg:'var(--t-text)', label:status };
             return '<span class="status-badge" style="background:'+m.bg+';color:'+m.fg+';padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap">'+m.label+'</span>';
           }
 
@@ -4980,12 +5452,12 @@ export function bindAfterRender(route, param, params){
           var html = '';
 
           if (pendingTx.length){
-            html += '<div class="card" style="border-left:3px solid #f5b700;background:rgba(245,183,0,.04);margin-bottom:16px">'+
-              '<h3 style="margin:0 0 10px;font-size:14px;font-weight:600;color:#92400e">📌 Активные заявки ('+pendingTx.length+')</h3>';
+            html += '<div class="card" style="border-left:3px solid #D97706;background:rgba(245,158,11,.08);margin-bottom:16px">'+
+              '<h3 style="margin:0 0 10px;font-size:14px;font-weight:600;color:#D97706">📌 Активные заявки ('+pendingTx.length+')</h3>';
             pendingTx.forEach(function(t){
               var icon = t.type === 'deposit' ? '↓' : '↑';
               var sign = t.amount > 0 ? '+'+fmtMoney(t.amount) : fmtMoney(Math.abs(t.amount));
-              html += '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--t-line,rgba(0,0,0,.06));font-size:13px">'+
+              html += '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--t-line);font-size:13px">'+
                 '<span>'+icon+' '+sign+'</span><span>'+fmtDateTime(t.createdAt)+'</span><span>'+txStatusBadge(t.status)+'</span></div>';
             });
             html += '</div>';
@@ -5002,7 +5474,7 @@ export function bindAfterRender(route, param, params){
           } else {
             html += '<div id="txList">'+allTx.map(function(t){
               var icon = t.type === 'deposit' ? '↓' : '↑';
-              var color = t.type === 'deposit' ? 'var(--green,#1DBF73)' : 'var(--gray,#6B7280)';
+              var color = t.type === 'deposit' ? 'var(--green)' : 'var(--t-muted)';
               var sign = t.amount > 0 ? '+'+fmtMoney(t.amount) : fmtMoney(Math.abs(t.amount));
               var extra = t.walletAddress ? '<span class="muted small" style="margin-left:8px">'+esc(t.walletAddress.slice(0,10))+'…</span>' : '';
               return '<div class="list-card tx-item" data-tx-type="'+t.type+'">'+
@@ -5160,7 +5632,7 @@ export function bindAfterRender(route, param, params){
             '<div style="flex:1"><div style="font-weight:600">'+fmtMoney(w.amount)+'</div>'+
             '<div class="small muted">'+esc(u?u.name:'—')+' · '+fmtDateTime(w.createdAt)+'</div>'+
             '<div class="small">Кошелёк: '+esc(w.walletAddress)+'</div>'+
-            '<div><span class="chip" style="background:'+(w.status==='pending'?'#fef3c7':w.status==='completed'?'#d1fae5':'#fee2e2')+'">'+(w.status==='pending'?'Ожидает':w.status==='completed'?'Выплачен':'Отклонён')+'</span></div></div>'+
+            '<div><span class="chip" style="background:'+(w.status==='pending'?'rgba(245,158,11,.14);color:#D97706':w.status==='completed'?'var(--green-l);color:var(--green)':'rgba(239,68,68,.14);color:#EF4444')+'">'+(w.status==='pending'?'Ожидает':w.status==='completed'?'Выплачен':'Отклонён')+'</span></div></div>'+
             '<div class="row" style="gap:6px;flex-wrap:wrap">'+
             (w.status === 'pending' ? '<button class="btn-primary btn-sm" data-approve-wd="'+w.id+'">Подтвердить выплату</button><button class="btn-outline btn-sm" data-reject-wd="'+w.id+'">Отклонить</button>' : '')+
             '</div></div></div>';
@@ -5286,14 +5758,15 @@ function openTavernRespondModal(projectId){
     });
   }
 }
-function openTavernCreateModal(){
-  openModal('<div class="tavern-create-modal"><button class="close" data-close>&times;</button><h2>Создать проект</h2>'+
-    '<form id="tavernCreateForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Название</label><input class="input" name="title" required placeholder="Краткое название проекта"></div>'+
+export function openTavernCreateModal(prefillTitle){
+  openModal('<div class="tavern-create-modal"><button class="close" data-close aria-label="Закрыть">&times;</button><h2>Создать проект</h2>'+
+    '<p class="sub">Опишите задачу — фрилансеры Таверны откликнутся с предложениями.</p>'+
+    '<form id="tavernCreateForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Название</label><input class="input" name="title" required value="'+esc(prefillTitle||'')+'" placeholder="Краткое название проекта"></div>'+
     '<div class="form-row"><label>Описание</label><textarea class="textarea" name="description" required minlength="20" placeholder="Подробно опишите задачу, требования и условия..."></textarea></div>'+
-    '<div class="form-row"><label>Категория</label><select class="select" name="category" required style="background:var(--t-surface-2,#181818);color:var(--t-text,#fff);border:1px solid var(--t-line,#2a2a2a)"><option value="" style="background:#121212;color:#fff">Выберите категорию</option>'+
-    CATS.map(function(c){ return '<option value="'+c.id+'" style="background:#121212;color:#fff">'+esc(c.name)+'</option>'; }).join('')+'</select></div>'+
+    '<div class="form-row"><label>Категория</label><select class="select" name="category" required><option value="">Выберите категорию</option>'+
+    CATS.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join('')+'</select></div>'+
     '<div class="form-row"><label>Бюджет (₽)</label><input class="input" name="budget" type="number" min="0" placeholder="Например: 5000"></div>'+
-    '<div class="form-row" style="text-align:right"><button class="btn-primary" type="submit">Опубликовать</button></div></form></div>');
+    '<div class="form-row" style="text-align:right"><button class="btn-primary btn-block btn-lg" type="submit">Опубликовать</button></div></form></div>');
   var form = $('#tavernCreateForm');
   if (form){
     form.addEventListener('submit', async function(e){
@@ -5311,4 +5784,37 @@ function openTavernCreateModal(){
       } catch(err){ btn.disabled = false; btn.textContent = 'Опубликовать'; toast('Ошибка: ' + (err.message||'Не удалось создать проект'),'error'); }
     });
   }
+}
+
+function bindContraCardMenus(){
+  $$('[data-menu-btn]').forEach(function(btn){
+    btn.onclick = function(e){
+      e.stopPropagation();
+      var id = btn.dataset.menuBtn;
+      $$('.contra-dropdown.open').forEach(function(m){ if (m.dataset.menu !== id) m.classList.remove('open'); });
+      document.querySelector('[data-menu="'+id+'"]')?.classList.toggle('open');
+    };
+  });
+  if (!window._contraMenuBound){
+    window._contraMenuBound = true;
+    document.addEventListener('click', function(e){
+      if (!e.target.closest('.contra-card-menu')){
+        $$('.contra-dropdown.open').forEach(function(m){ m.classList.remove('open'); });
+      }
+    });
+  }
+  $$('[data-report]').forEach(function(btn){
+    btn.onclick = async function(e){
+      e.stopPropagation();
+      var pid = btn.dataset.report;
+      var reason = prompt('Укажите причину жалобы:');
+      if (!reason || !reason.trim()) return;
+      try {
+        await App.fileComplaint('tavern_project', pid, reason.trim());
+        toast('Жалоба отправлена', 'success');
+      } catch(err) {
+        toast('Ошибка: ' + esc(err.message), 'error');
+      }
+    };
+  });
 }

@@ -1,9 +1,9 @@
-import { sb } from './config.min.js?v=32'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce, formatCountdown } from './utils.min.js?v=32'
-import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, compressAndConvertImage } from './api.min.js?v=32'
-import { ChatController } from './chat-controller.min.js?v=32'
-import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openRespondForm, openOrderForm, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, viewTermsPage, viewPrivacyPage, viewHowItWorksPage, viewFaqPage, viewForClientsPage, viewForFreelancersPage, viewBlogPage, viewMobilePage, viewSupportPage, viewCommunityPage, view404, renderChatMessages, openChatWith } from './ui.min.js?v=32'
-import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.min.js?v=32'
+import { sb, PLATFORM_COMMISSION } from './config.min.js?v=36'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce, formatCountdown } from './utils.min.js?v=36'
+import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, compressAndConvertImage } from './api.min.js?v=36'
+import { ChatController } from './chat-controller.min.js?v=36'
+import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openTavernCreateModal, openCreateActionModal, openRespondForm, openOrderForm, openPaymentModal, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, viewTermsPage, viewPrivacyPage, viewHowItWorksPage, viewFaqPage, viewForClientsPage, viewForFreelancersPage, viewBlogPage, viewMobilePage, viewSupportPage, viewCommunityPage, view404, renderChatMessages, openChatWith } from './ui.min.js?v=36'
+import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.min.js?v=36'
 
 function captureReferralCode() {
     let ref = null;
@@ -103,6 +103,7 @@ function updateMessageBadge(){
   }
   set(document.getElementById('msgBadge'))
   set(document.getElementById('bnMsgBadge'))
+  set(document.getElementById('sideMsgBadge'))
 }
 
 let _markAllReadTimer = null
@@ -188,12 +189,14 @@ function clearUnread(){ App.state.unread = 0; updateMessageBadge() }
 function parsePath(){
   var p = location.pathname
   if (typeof _spaBase !== 'undefined' && p.startsWith(_spaBase)) p = p.slice(_spaBase.length)
-  p = p.replace(/^\/+/,'').replace(/\/$/,'') || 'home'
-  const parts = p.split('/')
+  p = p.replace(/^\/+/,'').replace(/\/$/,'')
+  const isRoot = p === ''
+  const normalized = p || 'home'
+  const parts = normalized.split('/')
   const route = parts[0] || 'home'
   const param = parts[1] || ''
   const params = Object.fromEntries(new URLSearchParams(location.search))
-  return { route, param, params }
+  return { route, param, params, isRoot }
 }
 
 var ROUTE_META = {
@@ -246,11 +249,13 @@ function navigate(path, opts){
 }
 
 function render(){
-  const { route, param, params } = parsePath()
+  const { route, param, params, isRoot } = parsePath()
   setPageMeta(route)
   try { if (typeof window.ym === 'function') window.ym(110543133, 'hit', window.location.href) } catch(_){}
   setActiveNav(route)
   try { renderTopActions() } catch(_){}
+  const isGuestRoot = !App.me() && route === 'home' && isRoot
+  document.body.classList.toggle('auth-landing-mode', isGuestRoot)
   document.body.classList.toggle('is-offer', route === 'offer')
   document.body.classList.toggle('in-chat', route === 'messages')
   document.body.classList.toggle('chat-open', route === 'messages' && !!params.chat)
@@ -265,7 +270,7 @@ function render(){
   let html = ''
   try {
     switch (route){
-      case 'home':     html = viewHome(); break
+      case 'home':     html = viewHome({ isGuestRoot }); break
       case 'tavern':   html = viewTavern(params); break
       case 'task':     html = viewTask(param); break
       case 'services': html = viewServices(params); break
@@ -386,12 +391,43 @@ function switchMeTab(tab){
 }
 
 function setActiveNav(route){
-  $$('.nav a').forEach(a => a.classList.toggle('active', a.dataset.route === route))
+  const params = parsePath().params || {}
+  const isGaming = route === 'services' && params.cat === 'gaming'
+  $$('.sidebar-nav a, .nav a').forEach(a => a.classList.toggle('active', a.dataset.route === route && !(route === 'services' && isGaming)))
+  $$('.sidebar-subnav a').forEach(a => {
+    const href = a.getAttribute('href') || ''
+    if (href.includes('cat=gaming')) a.classList.toggle('active', isGaming)
+    else a.classList.toggle('active', a.dataset.route === route)
+  })
   $$('#bottomNav a[data-bn-route]').forEach(a => a.classList.toggle('active', a.dataset.bnRoute === route))
+}
+
+function updateSidebarCta(me){
+  const sideBtn = document.getElementById('sidebarCreateBtn')
+  if (sideBtn) {
+    sideBtn.onclick = () => {
+      if (!App.me()) { showRegister(); return }
+      openCreateActionModal()
+    }
+  }
+  const balBtn = document.getElementById('sideBalanceBtn')
+  const balVal = document.getElementById('sideBalanceValue')
+  const connBtn = document.getElementById('sideConnectsBtn')
+  const connVal = document.getElementById('sideConnectsValue')
+  const questsBtn = document.getElementById('sideQuestsBtn')
+  const adminLink = document.getElementById('sideAdminLink')
+
+  if (balVal) balVal.textContent = me ? `${fmtAmount(me.balance)} ₽` : '0 ₽'
+  if (connVal) connVal.textContent = me ? String(me.connectsRemaining ?? 50) : '50'
+  if (adminLink) adminLink.classList.toggle('hidden', !(me && me.isAdmin))
+  if (balBtn) balBtn.onclick = () => { if (!App.me()) return showLogin(); showDepositModal('crypto') }
+  if (connBtn) connBtn.onclick = () => { if (!App.me()) return showLogin(); showQuestsModal() }
+  if (questsBtn) questsBtn.onclick = () => { if (!App.me()) return showLogin(); showQuestsModal() }
 }
 
 function renderTopActions(){
   const me = App.me(); const root = $('#topActions')
+  updateSidebarCta(me)
   if (!me){
     root.innerHTML = `
       <button class="btn-ghost" id="openLogin">Войти</button>
@@ -405,21 +441,24 @@ function renderTopActions(){
   const statusDotClass = curStatus === 'free' ? 'free' : curStatus === 'busy' ? 'busy' : 'dota'
   root.innerHTML = `
     <a class="nav-chat" href="/messages" data-link aria-label="Сообщения" id="msgIcon">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
       <span>Чат</span>
       <span class="chat-pill" id="msgBadge" data-zero="true">0</span>
     </a>
     <div class="notif-wrap">
       <button class="notif-toggle" id="notifToggle" type="button" aria-label="Уведомления">
-        🔔
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span class="notif-badge" id="notifBadge" data-zero="true">0</span>
       </button>
       <div class="notif-dropdown" id="notifDropdown"></div>
     </div>
     ${me.role === 'freelancer' ? `<div class="connects-widget" title="Коннекты">
-      <span class="connects-icon">⚡</span>
+      <svg class="connects-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
       <span class="connects-count" id="connectsCount">${me.connectsRemaining ?? 50}</span>
     </div>` : ''}
-    <button class="quests-trigger" id="questsTrigger" onclick="showQuestsModal()" title="Ежедневные квесты" aria-label="Квесты">🎯</button>
+    <button class="quests-trigger" id="questsTrigger" onclick="showQuestsModal()" title="Ежедневные квесты" aria-label="Квесты">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+    </button>
     <button class="balance-widget" id="balanceTrigger" type="button">
       <span class="coin" aria-hidden="true">₽</span>
       <span class="amount" id="balanceAmount">${fmtAmount(me.balance)}<span class="cur"> ₽</span></span>
@@ -428,7 +467,7 @@ function renderTopActions(){
       <button class="user-trigger" id="userTrigger">
         ${aviHTML(me)}
         <span style="font-weight:500">${esc(me.name.split(' ')[0]||'я')}</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="#6B7280"><path d="M7 10l5 5 5-5z"/></svg>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>
       </button>
       <div class="dropdown" id="userDropdown">
         <a href="/mytasks" data-link>Мои задания</a>
@@ -519,15 +558,15 @@ function showDepositModal(tab){
   const activeTab = tab || 'crypto'
   const USDC_RATE = window._paygateRate || 90
   const tabs = [
-    { key:'crypto',  label:'Криптовалюта', icon:'₿' },
-    { key:'withdraw', label:'Вывести', icon:'📤' },
+    { key:'crypto',  label:'Криптовалюта', icon:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-4v3h4.5a1.5 1.5 0 0 1 0 3H9.5"/><path d="M12 6v2m0 8v2"/></svg>' },
+    { key:'withdraw', label:'Вывести', icon:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="5 12 12 5 19 12"/></svg>' },
   ]
   const tabHtml = tabs.map(t =>
-    `<button type="button" class="wallet-tab ${t.key === activeTab ? 'active' : ''}" data-tab="${t.key}">${t.icon} ${t.label}</button>`
+    `<button type="button" class="wallet-tab ${t.key === activeTab ? 'active' : ''}" data-tab="${t.key}">${t.icon}<span>${t.label}</span></button>`
   ).join('')
   const titleText = activeTab === 'withdraw' ? 'Вывод средств' : 'Пополнение баланса'
   openModal(`
-    <button class="close" data-close>&times;</button>
+    <button class="close" data-close aria-label="Закрыть">&times;</button>
     <h2 id="walletModalTitle">${titleText}</h2>
     <p class="sub">Баланс: <b>${fmtAmount(me.balance)} ₽</b></p>
     <div id="walletResumeContainer"></div>
@@ -557,7 +596,7 @@ function showDepositModal(tab){
         <button class="wallet-btn wallet-btn-secondary" type="submit" data-mode="${activeTab === 'crypto' ? 'crypto' : 'withdraw'}" id="walletSubmit">
           ${activeTab === 'crypto' ? 'Пополнить' : 'Отправить запрос'}
         </button>
-        ${activeTab === 'withdraw' ? '<p style="margin:12px 0 0;font-size:12px;color:var(--gray);text-align:center;line-height:1.5">🕐 Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.</p>' : ''}
+        ${activeTab === 'withdraw' ? '<p style="margin:12px 0 0;font-size:12px;color:var(--t-muted);text-align:center;line-height:1.5">Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.</p>' : ''}
       </div>
     </form>
     <div class="wallet-recent" id="walletRecent" style="margin-top:16px"></div>
@@ -567,15 +606,15 @@ function showDepositModal(tab){
         <div class="skel skel-addr-bar"></div>
       </div>
       <div id="pgContent" style="display:none">
-        <div id="pgQrWrap" style="display:none;justify-content:center;align-items:center;width:100%;margin:16px 0"><img id="pgQr" style="margin:0 auto;display:block;border-radius:12px;background:#fff;padding:8px;width:180px;height:180px;box-shadow:0 4px 20px rgba(0,0,0,0.4)" alt="QR Code"></div>
-        <p id="pgAddressLabel" style="font-size:13px;color:var(--gray);margin-bottom:4px">Отправьте USDC на этот адрес (Polygon):</p>
+        <div id="pgQrWrap" style="display:none;justify-content:center;align-items:center;width:100%;margin:16px 0"><img id="pgQr" style="margin:0 auto;display:block;border-radius:14px;background:#fff;padding:10px;width:180px;height:180px;border:1px solid var(--t-line);box-shadow:var(--shadow-md)" alt="QR Code"></div>
+        <p id="pgAddressLabel" style="font-size:13px;color:var(--t-muted);margin-bottom:6px">Отправьте USDC на этот адрес (Polygon):</p>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-          <input class="input" id="pgAddress" readonly style="flex:1;font-family:monospace;font-size:13px;background:var(--bg2);cursor:text;user-select:all">
-          <button class="wallet-chip" id="pgCopyBtn" type="button" title="Копировать" disabled>📋</button>
+          <input class="input" id="pgAddress" readonly style="flex:1;font-family:monospace;font-size:13px;background:var(--t-surface-2);cursor:text;user-select:all">
+          <button class="wallet-chip" id="pgCopyBtn" type="button" title="Копировать" disabled>Копировать</button>
         </div>
-        <p style="font-size:12px;color:var(--gray);line-height:1.5" id="pgAmountLine">Сумма: — USDC · Сеть: Polygon</p>
-        <p style="font-size:12px;color:var(--gray);line-height:1.5" id="pgExpiryLine"></p>
-        <p style="font-size:12px;color:var(--gray);text-align:center;line-height:1.5;margin-top:8px">💡 После отправки средства поступят на баланс автоматически в течение нескольких минут.</p>
+        <p style="font-size:12px;color:var(--t-muted);line-height:1.5" id="pgAmountLine">Сумма: — USDC · Сеть: Polygon</p>
+        <p style="font-size:12px;color:var(--t-muted);line-height:1.5" id="pgExpiryLine"></p>
+        <p style="font-size:12px;color:var(--t-muted);text-align:center;line-height:1.5;margin-top:8px">После отправки средства поступят на баланс автоматически в течение нескольких минут.</p>
       </div>
     </div>
   `, 'wallet-modal')
@@ -644,8 +683,8 @@ function showDepositModal(tab){
       const footerHint = section.querySelector('p:last-child')
       if (isWd && !footerHint){
         const p = document.createElement('p')
-        p.style.cssText = 'margin:12px 0 0;font-size:12px;color:var(--gray);text-align:center;line-height:1.5'
-        p.textContent = '🕐 Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.'
+        p.style.cssText = 'margin:12px 0 0;font-size:12px;color:var(--t-muted);text-align:center;line-height:1.5'
+        p.textContent = 'Заявки на вывод обрабатываются администратором вручную в течение 24 часов. Минимальная сумма вывода — 1000 ₽.'
         submitBtn.after(p)
       } else if (!isWd && footerHint && footerHint.matches('p:last-child')){
         footerHint.remove()
@@ -711,19 +750,19 @@ function showDepositModal(tab){
       const items = isCrypto ? dps.slice(0, 5) : wds.slice(0, 5)
       if (!items.length){ recentDiv.innerHTML = ''; return }
       const title = isCrypto ? 'Пополнения' : 'Выводы'
-      recentDiv.innerHTML = `<div class="wallet-recent-header" style="font-size:12px;font-weight:600;color:var(--t-muted,#6B7280);margin-bottom:8px">📋 Недавние ${title.toLowerCase()}</div>` +
+      recentDiv.innerHTML = `<div class="wallet-recent-header" style="font-size:12px;font-weight:700;color:var(--t-muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Недавние ${title.toLowerCase()}</div>` +
         items.map(t => {
           const icon = isCrypto ? '↓' : '↑'
-          const color = isCrypto ? 'var(--green,#1DBF73)' : 'var(--gray,#6B7280)'
+          const color = isCrypto ? 'var(--green)' : 'var(--t-muted)'
           const sign = fmtMoney(t.amount)
-          const statusMap = { pending:'⏳', paid:'✅', completed:'✅', rejected:'❌', failed:'❌', expired:'⌛' }
-          return `<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--t-line,rgba(0,0,0,.06));font-size:12px">
-            <span style="color:${color}">${icon} ${sign}</span>
-            <span style="color:var(--t-muted,#6B7280);font-size:11px">${fmtDateTime(t.createdAt)}</span>
-            <span>${statusMap[t.status]||'—'}</span>
+          const statusMap = { pending:'Ожидает', paid:'Зачислено', completed:'Выплачен', rejected:'Отклонён', failed:'Ошибка', expired:'Истёк' }
+          return `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--t-line);font-size:12px">
+            <span style="color:${color};font-weight:600">${icon} ${sign}</span>
+            <span style="color:var(--t-muted);font-size:11px">${fmtDateTime(t.createdAt)}</span>
+            <span style="color:var(--t-text);font-weight:500">${statusMap[t.status]||'—'}</span>
           </div>`
         }).join('') +
-        `<div style="text-align:center;margin-top:6px"><a href="/me?tab=transactions" data-link style="font-size:11px;color:var(--green,#1DBF73)">Смотреть всё →</a></div>`
+        `<div style="text-align:center;margin-top:8px"><a href="/me?tab=transactions" data-link style="font-size:12px;font-weight:600;color:var(--green)">Смотреть всё →</a></div>`
     } catch(_){ recentDiv.innerHTML = '' }
   }
   loadRecentOps()
@@ -920,9 +959,9 @@ function showDepositModal(tab){
 
 const THEME_KEYS = ['light','dark','auto']
 const THEME_META = {
-  light:  { color:'#1DBF73' },
-  dark:   { color:'#0e1015' },
-  auto:   { color:'#1DBF73' },
+  light:  { color:'#F4F7FB' },
+  dark:   { color:'#090F1A' },
+  auto:   { color:'#0D9488' },
 }
 
 function resolveSystemTheme(){
@@ -935,19 +974,45 @@ function applyTheme(theme){
   document.documentElement.setAttribute('data-theme', resolved)
   try { localStorage.setItem('shilot_theme', theme) } catch(_){}
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', (THEME_META[theme] && THEME_META[theme].color) || '#1DBF73')
+  if (meta) meta.setAttribute('content', (THEME_META[resolved] && THEME_META[resolved].color) || '#0D9488')
   document.querySelectorAll('.theme-dropdown .opt').forEach(el => {
     el.classList.toggle('active', el.dataset.themeKey === theme)
   })
+  document.querySelectorAll('[data-guest-theme]').forEach(el => {
+    el.classList.toggle('active', el.dataset.guestTheme === theme)
+  })
+  const sideThemeBtn = document.getElementById('sideThemeBtn')
+  if (sideThemeBtn){
+    const isDark = resolved === 'dark'
+    sideThemeBtn.setAttribute('aria-label', isDark ? 'Включить светлую тему' : 'Включить тёмную тему')
+    sideThemeBtn.setAttribute('title', isDark ? 'Включить светлую тему' : 'Включить тёмную тему')
+    sideThemeBtn.innerHTML = isDark
+      ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+  }
+}
+window._applyTheme = applyTheme
+window._getTheme = () => {
+  try {
+    const t = localStorage.getItem('shilot_theme')
+    return THEME_KEYS.indexOf(t) >= 0 ? t : 'light'
+  } catch(_) { return 'light' }
 }
 
 function initTheme(){
   let saved = null
   try { saved = localStorage.getItem('shilot_theme') } catch(_){}
   if (THEME_KEYS.indexOf(saved) < 0){
-    saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    saved = 'light'
   }
   applyTheme(saved)
+  const sideThemeBtn = document.getElementById('sideThemeBtn')
+  if (sideThemeBtn){
+    sideThemeBtn.addEventListener('click', () => {
+      const curResolved = document.documentElement.getAttribute('data-theme') || 'light'
+      applyTheme(curResolved === 'dark' ? 'light' : 'dark')
+    })
+  }
   const btn = document.getElementById('themeToggle')
   const dd  = document.getElementById('themeDropdown')
   if (!btn || !dd) return
@@ -1061,8 +1126,12 @@ window.requireAuth = requireAuth
 window.loginPrompt = loginPrompt
 window.openTaskForm = openTaskForm
 window.openServiceForm = openServiceForm
+window.openTavernCreateModal = openTavernCreateModal
+window.openCreateActionModal = openCreateActionModal
 window.openRespondForm = openRespondForm
 window.openOrderForm = openOrderForm
+window.openPaymentModal = openPaymentModal
+window.showDepositModal = showDepositModal
 window.openReviewForm = openReviewForm
 window.openDisputeModal = openDisputeModal
 window.openEditProfile = openEditProfile
@@ -1078,6 +1147,7 @@ App.init()
     try { renderTopActions() } catch(_){}
     try { render() } catch(_){}
     try { applyBottomNav() } catch(_){}
+    document.body.classList.remove('app-booting')
     window._appRendered = true
     const loader = document.getElementById('init-loader')
     if (loader) { loader.style.display = 'none' }
@@ -1087,6 +1157,7 @@ App.init()
   })
   .catch(err => {
     console.error('App.init fatal error:', err)
+    document.body.classList.remove('app-booting')
     const app = document.getElementById('app')
     if (app) { app.innerHTML = '<div class="container" style="padding:60px 0;text-align:center;color:#ef4444">Ошибка загрузки: ' + esc(err.message||String(err)) + '</div>' }
     window._appRendered = true
