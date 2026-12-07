@@ -5,10 +5,16 @@ import { dirname, join } from 'path'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SW_PATH = join(__dirname, 'docs', 'sw.js')
 const JS_DIR = join(__dirname, 'docs', 'js')
+const CSS_DIR = join(__dirname, 'docs', 'css')
 
 const jsFiles = readdirSync(JS_DIR)
   .filter(f => f.endsWith('.js'))
   .map(f => './js/' + f)
+  .sort()
+
+const cssFiles = readdirSync(CSS_DIR)
+  .filter(f => f.endsWith('.css'))
+  .map(f => './css/' + f)
   .sort()
 
 const staticFiles = [
@@ -20,7 +26,7 @@ const staticFiles = [
   './manifest.json'
 ]
 
-const precache = [...staticFiles, ...jsFiles]
+const precache = [...staticFiles, ...cssFiles, ...jsFiles]
 
 let sw = readFileSync(SW_PATH, 'utf-8')
 
@@ -42,4 +48,4 @@ sw = sw.replace(
 )
 
 writeFileSync(SW_PATH, sw, 'utf-8')
-console.log('Updated sw.js: cache bumped, PRECACHE includes', jsFiles.length, 'JS files')
+console.log('Updated sw.js: cache bumped, PRECACHE includes', cssFiles.length, 'CSS and', jsFiles.length, 'JS files')

@@ -274,7 +274,7 @@ serve(async (req) => {
       if (order_id && existing.order_id !== order_id) {
         return error(safeErr(requestId, "IDEMPOTENCY_CONFLICT", "Idempotency key already used for a different order", 409))
       }
-      if (existing.source_amount !== rawAmount) {
+      if (rawAmount !== undefined && rawAmount !== null && Number(existing.source_amount) !== Number(rawAmount)) {
         return error(safeErr(requestId, "IDEMPOTENCY_CONFLICT", "Idempotency key already used for a different amount", 409))
       }
       return sendJson({
@@ -451,12 +451,7 @@ serve(async (req) => {
       message,
       stack: stack?.split("\n").slice(0, 10).join("\\n"),
     }))
-    return sendJson({
-      error: "INTERNAL_ERROR",
-      message: message,
-      errorName: errName,
-      request_id: requestId,
-    }, 500, requestId)
+    return error(safeErr(requestId, "INTERNAL_ERROR", "Internal server error", 500))
   }
 })
 

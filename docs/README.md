@@ -1,37 +1,33 @@
 # ShiLOT
 
-Single-file freelance marketplace SPA with a real Supabase backend (auth, Postgres + RLS, Realtime, Storage). Built as one self-contained `index.html` so it can be served from GitHub Pages without a build step.
+Фриланс-маркетплейс на модульном ES-стеке (Vanilla ESM + CSS + Service Worker) с бэкендом на Supabase (Auth, Postgres + RLS, Realtime, Storage, Edge Functions).
 
 **Live:** https://dzektomas059-ctrl.github.io/shilot-freelance/
 
-## What's inside `index.html`
+## Архитектура проекта
 
-- Auth (Supabase email + password), automatic profile sync, online status
-- Биржа заданий with category / budget / search filters and «+ Разместить задание»
-- Услуги (kworks) catalog with creation form
-- Realtime chat backed by `messages` table with RLS
-- Profile pages, личный кабинет, отзывы (1–5 stars)
-- **`#offer/:taskId` — «Предложить услугу»**: contenteditable description (50–2000 chars, XSS-sanitised), title, price, deadline, optional ≤50 MB video uploaded to `portfolio_videos`, then proposal inserted into `proposals`
+- `docs/index.html` — точка входа SPA (подключает `css/bundle.css?v=37` и `js/app.min.js?v=37`, управляет `APP_VERSION`)
+- `docs/js/` — исходные ES-модули (`config.js`, `utils.js`, `api.js`, `auth.js`, `realtime.js`, `chat-controller.js`, `ui.js`, `app.js`) и их минифицированные версии (`*.min.js`)
+- `docs/css/styles.css` — исходные стили и минифицированный бандл `docs/css/bundle.css`
+- `docs/sw.js` — Service Worker с `PRECACHE` (обновляется через `node update-sw-precache.js`)
+- `supabase/migrations/` — SQL-миграции схемы, RLS-политик, триггеров и RPC
+- `supabase/functions/` — Deno Edge Functions (`paygate-create-payment`, `paygate-webhook`, `_shared/cors.ts`)
 
-## Database
+## Основные возможности
 
-SQL files in this repo seed the project's database:
+- Авторизация (Supabase Email + Password, Google OAuth, демо-вход), синхронизация профилей и статусы
+- Биржа заданий, каталог услуг (`Услуги`), Таверна проектов с коннектами и квестами
+- Realtime-чат (`messages`) с вложениями (изображения, файлы, голосовые), редактированием и удалением
+- Профили, портфолио, отзывы (1–5 звёзд), безопасная сделка / PayGate-кошелёк и админ-панель
+- `#offer/:taskId` — форма отклика с загрузкой видео в `portfolio_videos`
 
-- `schema.sql` — core tables (profiles, jobs, services, applications, orders, chats, messages, reviews)
-- `rls.sql` — row-level security policies
-- `proposals.sql` — `proposals` table + RLS
-- `proposals_storage.sql` — `portfolio_videos` storage bucket policies
-
-## Local development
+## Локальная разработка и сборка
 
 ```bash
-python3 -m http.server 8766
-# open http://localhost:8766/index.html
+npm install
+npm run dev          # Vite dev-сервер (порт 3000, root: docs)
+npm run lint         # проверка синтаксиса JS (docs/js/*.js и docs/sw.js)
+npm run build        # обновление PRECACHE в sw.js + сборка в ../dist
 ```
 
-## Demo accounts (password `123456`)
-
-- `demo@mail.ru` — Анна Петрова, freelancer
-- `dev@mail.ru` — Дмитрий Ковалёв, freelancer
-- `copy@mail.ru` — Мария Орлова, freelancer
-- `client@mail.ru` — Иван Соколов, client
+После редактирования исходников в `docs/js/*.js` или `docs/css/styles.css` пересоберите минифицированные файлы (`*.min.js`, `css/bundle.css`) через `esbuild`, обновите `APP_VERSION` / `?v=...` в `docs/index.html` и запустите `npm run update-sw`.

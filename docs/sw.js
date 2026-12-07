@@ -1,4 +1,4 @@
-var CACHE = 'shilot-v51'
+var CACHE = 'shilot-v52'
 var PRECACHE = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ var PRECACHE = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './manifest.json',
+  './css/bundle.css',
+  './css/styles.css',
   './js/api.js',
   './js/api.min.js',
   './js/app.js',
@@ -117,8 +119,8 @@ self.addEventListener('push', function(event) {
   }
   event.waitUntil(
     self.registration.showNotification(data.title, {
-      body: data.body, icon: '/icons/icon-192.png',
-      badge: '/icons/favicon.png?v=2', data: data.link || '/'
+      body: data.body, icon: './icons/icon-192.png',
+      badge: './icons/favicon.png?v=2', data: data.link || '/'
     })
   )
 })

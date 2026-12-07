@@ -1,4 +1,4 @@
-import { sb } from './config.min.js?v=36'
+import { sb } from './config.min.js?v=37'
 
 export class RealtimeManager {
   constructor(handlers = {}) {
@@ -75,8 +75,8 @@ export class RealtimeManager {
     try {
       const ch = sb.channel('chat:' + chatId)
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => this._callChat('message', p, gen, chatId))
-      ch.on('broadcast', { event: 'typing' }, function (payload) {
-        try { window.dispatchEvent(new CustomEvent('chat:typing', { detail: payload })) } catch(_){}
+      ch.on('broadcast', { event: 'typing' }, function (msg) {
+        try { window.dispatchEvent(new CustomEvent('chat:typing', { detail: msg?.payload || msg })) } catch(_){}
       })
       ch.subscribe((status) => {
         if (status === 'SUBSCRIBED') { this._recovering = false; if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null } }
@@ -168,7 +168,7 @@ export class RealtimeManager {
         .then(({ data }) => {
           if (data && data.length) {
             const msgs = (window.App && window.App.state && window.App.state.messages) || []
-            if (!msgs.find(m => m.id === data[0].id)) {
+            if (!msgs.find(m => String(m.id) === String(data[0].id))) {
               if (window.App && window.App.fetchMessages) window.App.fetchMessages(cid)
             }
           }

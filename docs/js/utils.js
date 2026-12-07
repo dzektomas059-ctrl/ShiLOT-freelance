@@ -29,17 +29,20 @@ export const fmtDateTime = ts => {
   catch(_) { return '' }
 }
 export const initials = name => String(name||'?').trim().split(/\s+/).map(p => (p && p[0]) ? p[0] : '').slice(0,2).join('').toUpperCase() || '?'
-export const plural = (n, forms) => {
-  n = Math.abs(n) % 100; const n1 = n % 10
-  if (n > 10 && n < 20) return forms[2]
-  if (n1 > 1 && n1 < 5) return forms[1]
-  if (n1 === 1) return forms[0]
-  return forms[2]
+export const plural = (n, forms, f2, f3) => {
+  const arr = Array.isArray(forms)
+    ? forms
+    : (typeof forms === 'string' ? [forms, f2 ?? forms, f3 ?? f2 ?? forms] : ['', '', ''])
+  n = Math.abs(Number(n) || 0) % 100; const n1 = n % 10
+  if (n > 10 && n < 20) return arr[2] ?? arr[0] ?? ''
+  if (n1 > 1 && n1 < 5) return arr[1] ?? arr[0] ?? ''
+  if (n1 === 1) return arr[0] ?? ''
+  return arr[2] ?? arr[0] ?? ''
 }
 export const reviewsWord = n => plural(n, ['отзыв','отзыва','отзывов'])
 export const ordersWord  = n => plural(n, ['заказ','заказа','заказов'])
 export const colorFor = seed => {
-  const palette = ['#1DBF73','#ef4444','#f59e0b','#a855f7','#ec4899','#14b8a6','#84cc16','#eab308','#374151','#6b7280']
+  const palette = ['#0D9488','#ef4444','#f59e0b','#a855f7','#ec4899','#14b8a6','#84cc16','#eab308','#374151','#6b7280']
   let h = 0; for (const c of String(seed||'')) h = (h*31 + c.charCodeAt(0))>>>0
   return palette[h % palette.length]
 }

@@ -1,6 +1,6 @@
-import { sb, SUPABASE_URL, PAYGATE_WALLET, PLATFORM_COMMISSION } from './config.min.js?v=36'
-import { RealtimeManager } from './realtime.min.js?v=36'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, safeUrl, rateLimit, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts } from './utils.min.js?v=36'
+import { sb, SUPABASE_URL, PAYGATE_WALLET, PLATFORM_COMMISSION } from './config.min.js?v=37'
+import { RealtimeManager } from './realtime.min.js?v=37'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, safeUrl, rateLimit, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts } from './utils.min.js?v=37'
 
 /* cross-module helpers accessed via window to avoid circular imports */
 
@@ -161,10 +161,10 @@ export const fromDispute = d => d && ({
 })
 export function upsertById(arr, item){
   if (!Array.isArray(arr) || !item || !item.id) return
-  const i = arr.findIndex(x => x && x?.id === item?.id)
+  const i = arr.findIndex(x => x && String(x?.id) === String(item?.id))
   if (i >= 0) arr[i] = item; else arr.unshift(item)
 }
-export const removeById = (arr, id) => Array.isArray(arr) ? arr.filter(x => x && x?.id !== id) : []
+export const removeById = (arr, id) => Array.isArray(arr) ? arr.filter(x => x && String(x?.id) !== String(id)) : []
 
 export async function ensureBucket(name){
   // Бакеты (avatars/covers/portfolio/portfolio_videos) создаются один раз через
@@ -256,7 +256,7 @@ export function applyFieldErrors(formEl, errors){
 /* ----- connects ----- */
 export async function checkConnects(userId){
   const me = App.me()
-  if (!me || me.id !== userId) {
+  if (!me || String(me.id) !== String(userId)) {
     const { data: profile, error } = await sb.from('profiles').select('connects_remaining').eq('id', userId).single()
     if (error || !profile) return { ok: false, err: 'Ошибка проверки коннектов' }
     const connects = profile.connects_remaining ?? 50
@@ -277,7 +277,7 @@ export async function spendConnect(userId, currentConnects){
   const newConnects = Math.max(0, (currentConnects||50) - 1)
   await sb.from('profiles').update({ connects_remaining: newConnects }).eq('id', userId)
   const me = App.me()
-  if (me && me.id === userId) me.connectsRemaining = newConnects
+  if (me && String(me.id) === String(userId)) me.connectsRemaining = newConnects
   const widget = document.querySelector('#connectsCount, .connects-count')
   if (widget) widget.textContent = newConnects
   return newConnects
@@ -380,7 +380,7 @@ export async function claimQuestReward(questId){
     const w=document.querySelector('#connectsCount, .connects-count'); if(w)w.textContent=nc
   }
   showQuestsModal()
-  showCustomNotification('Награда получена!','Вы получили +'+q.reward+' коннектов за «'+q.label+'»','success')
+  showCustomNotification('Награда получена!','Вы получили +'+q.reward+' '+plural(q.reward,['коннект','коннекта','коннектов'])+' за «'+q.label+'»','success')
 }
 function timeToMidnight(){
   const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,0)-n
@@ -397,7 +397,7 @@ export function showQuestsModal_impl(){
     qs.map(q=>{
       const pct=Math.round((q.progress/q.target)*100)
       const statusHtml=q.claimed?'<span class="q-badge q-done">✅ Выполнено</span>':(q.progress>=q.target?'<button class="btn-primary btn-sm q-claim-btn" onclick="window.claimQuestReward(\''+q.id+'\')">🎁 Забрать награду</button>':'<span class="q-badge q-progress">В процессе</span>')
-      return '<div class="quest-item"><div class="q-icon">'+q.icon+'</div><div class="q-body"><div class="q-label">'+q.label+'</div><div class="q-bar-wrap"><div class="q-bar"><div class="q-bar-fill" style="width:'+pct+'%"></div></div><span class="q-counter">'+q.progress+'/'+q.target+'</span></div><div class="q-reward">+'+(q.reward)+' коннект'+(q.reward>1?'ов':'')+'</div></div><div class="q-status">'+statusHtml+'</div></div>'
+      return '<div class="quest-item"><div class="q-icon">'+q.icon+'</div><div class="q-body"><div class="q-label">'+q.label+'</div><div class="q-bar-wrap"><div class="q-bar"><div class="q-bar-fill" style="width:'+pct+'%"></div></div><span class="q-counter">'+q.progress+'/'+q.target+'</span></div><div class="q-reward">+'+(q.reward)+' '+plural(q.reward,['коннект','коннекта','коннектов'])+'</div></div><div class="q-status">'+statusHtml+'</div></div>'
     }).join('')+
     '</div><div class="quests-footer">Выполнено: '+totalDone+'/'+totalAll+' · До обновления: <span id="questsTimer">'+formatCountdown(timeToMidnight())+'</span></div></div>')
   $('[data-close]').onclick = closeModal
@@ -590,7 +590,7 @@ export const App = {
     try {
       const uid = this.state.session
       if (!uid) return null
-      const existing = this.state.users.find(u => u && u?.id === uid)
+      const existing = this.state.users.find(u => u && String(u?.id) === String(uid))
       const { data, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle()
       if (!error && data) {
         const p = fromProfile(data)
@@ -718,7 +718,7 @@ export const App = {
   /* ----- auth ----- */
   me(){
     if (!this.state.session) return null
-    var u = this.state.users.find(u => u.id === this.state.session) || null
+    var u = this.state.users.find(u => String(u.id) === String(this.state.session)) || null
     if (!u){
       var cached = this._restoreProfile()
       if (cached){
@@ -991,19 +991,19 @@ export const App = {
   },
   async deleteTask(id){
     const me = this.me(); const t = this.task(id)
-    if (!t || !me || t.clientId !== me.id) return false
+    if (!t || !me || String(t.clientId) !== String(me.id)) return false
     const { error } = await sb.from('jobs').delete().eq('id', id)
     if (error) return false
     this.state.tasks = removeById(this.state.tasks, id)
-    this.state.responses = this.state.responses.filter(r => r.taskId !== id)
+    this.state.responses = this.state.responses.filter(r => String(r.taskId) !== String(id))
     return true
   },
   async respond(taskId, message){
     const me = this.me(); const t = this.task(taskId)
     if (!me || !t) return null
-    if (t.clientId === me.id) return { err: 'Вы не можете откликнуться на своё задание' }
+    if (String(t.clientId) === String(me.id)) return { err: 'Вы не можете откликнуться на своё задание' }
     if (!rateLimit('respond:'+me.id, 3, 10000)) return { err: 'Слишком много откликов. Подождите 10 секунд.' }
-    if (this.state.responses.some(r => r.taskId === taskId && r.freelancerId === me.id)) {
+    if (this.state.responses.some(r => String(r.taskId) === String(taskId) && String(r.freelancerId) === String(me.id))) {
       return { dup:true }
     }
     const cc = await checkConnects(me.id)
@@ -1038,7 +1038,7 @@ export const App = {
   },
   async deleteService(id){
     const me = this.me(); const s = this.service(id)
-    if (!s || !me || s.freelancerId !== me.id) return false
+    if (!s || !me || String(s.freelancerId) !== String(me.id)) return false
     const { error } = await sb.from('services').delete().eq('id', id)
     if (error) return false
     this.state.services = removeById(this.state.services, id)
@@ -1048,10 +1048,10 @@ export const App = {
     const me = this.me(); const s = this.service(serviceId)
     if (!me) return { err: 'Войдите в аккаунт' }
     if (!s) return { err: 'Услуга не найдена' }
-    if (s.freelancerId === me.id) return { self:true }
+    if (String(s.freelancerId) === String(me.id)) return { self:true }
     if (!s.price || s.price < 1) return { err: 'Некорректная цена услуги' }
     if (!rateLimit('order:'+me.id, 3, 10000)) return { err: 'Слишком много заказов. Подождите 10 секунд.' }
-    const existing = this.state.orders.find(o => o.serviceId === serviceId && o.clientId === me.id && (o.status === 'created' || o.status === 'paid_escrow' || o.status === 'in_progress'))
+    const existing = this.state.orders.find(o => String(o.serviceId) === String(serviceId) && String(o.clientId) === String(me.id) && (o.status === 'created' || o.status === 'paid_escrow' || o.status === 'in_progress'))
     if (existing) return { dup:true }
     const { data: ord, error } = await sb.from('orders').insert([{
       service_id: s.id, client_id: me.id, freelancer_id: s.freelancerId,
@@ -1074,7 +1074,7 @@ export const App = {
     const me = this.me(); if (!me) return false
     const oldOrder = this.order(id)
     if (!oldOrder) return false
-    if (oldOrder.clientId !== me.id && oldOrder.freelancerId !== me.id && !this.isAdmin()) return false
+    if (String(oldOrder.clientId) !== String(me.id) && String(oldOrder.freelancerId) !== String(me.id) && !this.isAdmin()) return false
     const validStatuses = ['created','paid_escrow','in_progress','under_review','completed','cancelled','disputed']
     if (!validStatuses.includes(status)) return false
     if (oldOrder.status === 'completed' || oldOrder.status === 'cancelled') return false
@@ -1102,8 +1102,8 @@ export const App = {
       'disputed-cancelled': 'admin',
     }
     const role = who[oldOrder.status + '-' + status] || 'both'
-    if (role === 'client' && oldOrder.clientId !== me.id && !this.isAdmin()) return false
-    if (role === 'freelancer' && oldOrder.freelancerId !== me.id && !this.isAdmin()) return false
+    if (role === 'client' && String(oldOrder.clientId) !== String(me.id) && !this.isAdmin()) return false
+    if (role === 'freelancer' && String(oldOrder.freelancerId) !== String(me.id) && !this.isAdmin()) return false
     const updateData = { status, updated_at: new Date().toISOString() }
     if (status === 'paid_escrow' && paymentProof) updateData.payment_proof = paymentProof
     if (status === 'disputed' && disputeReason) updateData.dispute_reason = disputeReason
@@ -1118,7 +1118,7 @@ export const App = {
       if (error) return false
       const order = fromOrder(data)
       upsertById(this.state.orders, order)
-      const otherId = order.clientId === me.id ? order.freelancerId : order.clientId
+      const otherId = String(order.clientId) === String(me.id) ? order.freelancerId : order.clientId
       const statusLabels = {
         created:'Ожидает оплаты', paid_escrow:'Оплачено (эскроу)',
         in_progress:'В работе', under_review:'На проверке',
@@ -1145,7 +1145,7 @@ export const App = {
   async markOrderDone(orderId){
     const me = this.me(); if (!me) return false
     const o = this.order(orderId); if (!o) return false
-    if (o.freelancerId !== me.id){ toast('Только исполнитель может сдать работу','error'); return false }
+    if (String(o.freelancerId) !== String(me.id)){ toast('Только исполнитель может сдать работу','error'); return false }
     if (o.status !== 'in_progress' && o.status !== 'under_review'){
       toast('Сдать работу можно только для активного заказа','error'); return false
     }
@@ -1217,18 +1217,14 @@ export const App = {
       if (!closed.length) return 0
       closed.forEach(o => upsertById(this.state.orders, o))
       for (const o of closed){
-        const otherId = me && me.id === o.clientId ? o.freelancerId : o.clientId
+        const otherId = me && String(me.id) === String(o.clientId) ? o.freelancerId : o.clientId
         this.createNotification(otherId, 'order',
           '⚡ Заказ авто-закрыт',
           `Заказ «${o.title}» автоматически завершён: клиент не подтвердил в течение ${o.autoCloseDays || 3} дн.`,
           { orderId: o.id },
           '#me?tab=orders')
       }
-      if (closed.length === 1){
-        toast('⚡ 1 заказ авто-закрыт','info')
-      } else {
-        toast(`⚡ ${closed.length} заказов авто-закрыто`,'info')
-      }
+      toast(`⚡ ${closed.length} ${plural(closed.length, ['заказ авто-закрыт','заказа авто-закрыто','заказов авто-закрыто'])}`,'info')
       return closed.length
     } catch(e){
       console.warn('processExpiredOrders exception:', e)
@@ -1238,9 +1234,9 @@ export const App = {
   async ensureChat(a, b, ctx={}){
     const me = this.me()
     if (!me) throw new Error('Войдите в аккаунт')
-    const [clientId, freelancerId] = a < b ? [a, b] : [b, a]
+    const [clientId, freelancerId] = String(a) < String(b) ? [a, b] : [b, a]
     let existing = this.state.chats.find(c =>
-      c.clientId === clientId && c.freelancerId === freelancerId
+      String(c.clientId) === String(clientId) && String(c.freelancerId) === String(freelancerId)
     )
     if (existing) return existing
     const payload = {
@@ -1318,7 +1314,7 @@ export const App = {
     if (me){
       const chat = c || this.chat(chatId)
       if (chat){
-        const recipientId = chat.clientId === me.id ? chat.freelancerId : chat.clientId
+        const recipientId = String(chat.clientId) === String(me.id) ? chat.freelancerId : chat.clientId
         this.createNotification(recipientId, 'message',
           `Новое сообщение от ${me.name}`,
           displayText.slice(0, 120), { chatId, senderId: me.id },
@@ -1341,7 +1337,7 @@ export const App = {
     const me = this.me(); if (!me) return false
     const { data, error } = await sb.rpc('edit_message', { p_message_id: messageId, p_new_text: newText.trim() })
     if (error || !data || data.error) { console.error('editMessage error:', error || data.error); toast('\u041E\u0448\u0438\u0431\u043A\u0430 \u0440\u0435\u0434\u0430\u043A\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F', 'error'); return false }
-    const msg = this.state.messages.find(m => m.id === messageId)
+    const msg = this.state.messages.find(m => String(m.id) === String(messageId))
     if (msg) { msg.text = newText.trim(); msg.editedAt = data.edited_at || Date.now() }
     const c = this.chat(msg?.chatId)
     if (c && msg) { const dt = newText.trim().slice(0,60); c.lastText = dt; c.lastAt = Date.now() }
@@ -1352,7 +1348,7 @@ export const App = {
     const me = this.me(); if (!me) return false
     const { data, error } = await sb.rpc('delete_message_for_all', { p_message_id: messageId })
     if (error || !data || data.error) { console.error('deleteMessageForAll error:', error || data.error); toast('\u041E\u0448\u0438\u0431\u043A\u0430 \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u044F', 'error'); return false }
-    const msg = this.state.messages.find(m => m.id === messageId)
+    const msg = this.state.messages.find(m => String(m.id) === String(messageId))
     if (msg) { msg.deletedAt = Date.now(); msg.deletedForAll = true }
     try { window.dispatchEvent(new CustomEvent('chat:message-updated', { detail: { messageId, chatId: msg?.chatId } })) } catch(_){}
     return true
@@ -1365,7 +1361,7 @@ export const App = {
     if (error || !data || data.error) { console.error('deleteChatForMe error:', error || data.error); toast('\u041E\u0448\u0438\u0431\u043A\u0430 \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u044F \u0447\u0430\u0442\u0430', 'error'); return false }
     if (!this.state.chatUserStates) this.state.chatUserStates = {}
     this.state.chatUserStates[chatId + ':' + me.id] = { deletedAt: Date.now() }
-    this.state.chats = this.state.chats.filter(c => c.id !== chatId)
+    this.state.chats = this.state.chats.filter(c => String(c.id) !== String(chatId))
     try { window.dispatchEvent(new CustomEvent('chat:deleted', { detail: { chatId } })) } catch(_){}
     return true
   },
@@ -1373,7 +1369,7 @@ export const App = {
     const me = this.me(); if (!me) return false
     const { data, error } = await sb.rpc('delete_chat_for_both', { p_chat_id: chatId })
     if (error || !data || data.error) { console.error('deleteChatForBoth error:', error || data.error); toast('\u041E\u0448\u0438\u0431\u043A\u0430 \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u044F \u0447\u0430\u0442\u0430', 'error'); return false }
-    this.state.chats = this.state.chats.filter(c => c.id !== chatId)
+    this.state.chats = this.state.chats.filter(c => String(c.id) !== String(chatId))
     this.state.messages = this.state.messages.filter(m => String(m.chatId) !== String(chatId))
     try { window.dispatchEvent(new CustomEvent('chat:deleted', { detail: { chatId } })) } catch(_){}
     return true
@@ -1381,7 +1377,7 @@ export const App = {
 
   chatsFor(userId){
     return this.state.chats
-      .filter(c => (c.clientId === userId || c.freelancerId === userId) && !this._chatUserDeleted(c.id, userId))
+      .filter(c => (String(c.clientId) === String(userId) || String(c.freelancerId) === String(userId)) && !this._chatUserDeleted(c.id, userId))
       .sort((a,b) => (b.lastAt||0) - (a.lastAt||0))
   },
   _chatUserDeleted(chatId, userId){
@@ -1394,7 +1390,7 @@ export const App = {
       .sort((a,b) => a.createdAt - b.createdAt)
   },
   otherInChat(c, meId){
-    const otherId = c.clientId === meId ? c.freelancerId : c.clientId
+    const otherId = String(c.clientId) === String(meId) ? c.freelancerId : c.clientId
     return this.user(otherId)
   },
 
@@ -1405,9 +1401,9 @@ export const App = {
     if (!rateLimit('review:'+me.id, 5, 30000)) return { err: 'Слишком много отзывов. Подождите 30 секунд.' }
     targetRole = targetRole || 'freelancer'
     if (!['freelancer','client'].includes(targetRole)) return { err: 'Недопустимая роль отзыва' }
-    if (targetRole === 'freelancer' && o.clientId !== me.id) return { err: 'Только заказчик может оценить фрилансера' }
-    if (targetRole === 'client' && o.freelancerId !== me.id) return { err: 'Только фрилансер может оценить заказчика' }
-    if (this.state.reviews.some(r => r.orderId === orderId && r.reviewerId === me.id)) return { dup:true }
+    if (targetRole === 'freelancer' && String(o.clientId) !== String(me.id)) return { err: 'Только заказчик может оценить фрилансера' }
+    if (targetRole === 'client' && String(o.freelancerId) !== String(me.id)) return { err: 'Только фрилансер может оценить заказчика' }
+    if (this.state.reviews.some(r => String(r.orderId) === String(orderId) && String(r.reviewerId) === String(me.id))) return { dup:true }
     const starsVal = Math.round(Math.max(1, Math.min(5, Number(rating)||5)))
     const t = (text||'').trim()
     if (!t) return { err: 'Текст отзыва обязателен' }
@@ -1430,7 +1426,7 @@ export const App = {
       targetRole === 'freelancer' ? `#profile/${o.freelancerId}` : `#profile/${o.clientId}`)
     return { ok:true, review: fromReview(data) }
   },
-  reviewsFor(userId){ return this.state.reviews.filter(r => r.targetId === userId) },
+  reviewsFor(userId){ return this.state.reviews.filter(r => String(r.targetId) === String(userId)) },
   metrics(userId){
     const u = this.user(userId)
     if (u){
@@ -1442,10 +1438,10 @@ export const App = {
         ratingAvg: Math.round(u.rating * 10) / 10,
       }
     }
-    const orders = this.state.orders.filter(o => o.freelancerId === userId)
+    const orders = this.state.orders.filter(o => String(o.freelancerId) === String(userId))
     const total = orders.length
     const done = orders.filter(o => o.status === 'completed').length
-    const reviews = this.state.reviews.filter(r => r.targetId === userId && r.targetRole === 'freelancer')
+    const reviews = this.state.reviews.filter(r => String(r.targetId) === String(userId) && r.targetRole === 'freelancer')
     const avg = reviews.length ? (reviews.reduce((s,r)=>s+r.rating,0)/reviews.length) : 0
     return {
       ordersTotal: total, ordersDone: done,
@@ -1537,7 +1533,7 @@ export const App = {
   async confirmOrderPayment(orderId){
     const me = this.me(); if (!me) return false
     const o = this.order(orderId); if (!o) return false
-    if (o.clientId !== me.id && !this.isAdmin()) return false
+    if (String(o.clientId) !== String(me.id) && !this.isAdmin()) return false
     if (o.status !== 'created') return false
     const { data, error } = await sb.rpc('escrow_pay', { p_order_id: orderId })
     if (error || !data) return false
@@ -1557,7 +1553,7 @@ export const App = {
   async acceptWork(orderId){
     const me = this.me(); if (!me) return false
     const o = this.order(orderId); if (!o) return false
-    if (o.clientId !== me.id && !this.isAdmin()) return false
+    if (String(o.clientId) !== String(me.id) && !this.isAdmin()) return false
     if (o.status !== 'under_review') return false
     const { data, error } = await sb.rpc('complete_order_with_escrow', { p_order_id: orderId })
     if (error || !data) return false
@@ -1641,7 +1637,7 @@ export const App = {
     return data
   },
   portfolioFor(userId){
-    return this.state.portfolio.filter(p => p.userId === userId)
+    return this.state.portfolio.filter(p => String(p.userId) === String(userId))
   },
   async touchOnline(){
     const me = this.me(); if (!me) return
@@ -1657,7 +1653,7 @@ export const App = {
   /* ----- notifications ----- */
   async createNotification(userId, type, title, body, data, link){
     try {
-      const user = this.state.users.find(u => u.id === userId)
+      const user = this.state.users.find(u => String(u.id) === String(userId))
       if (user && user.notifPrefs && user.notifPrefs[type] === false) return
       const { data: { session } } = await sb.auth.getSession()
       if (!session?.access_token) return
@@ -1683,7 +1679,7 @@ export const App = {
   },
   getNotifications(limit){
     const me = this.me(); if (!me) return []
-    return this.state.notifications.filter(n => n.userId === me.id).slice(0, limit || 50)
+    return this.state.notifications.filter(n => String(n.userId) === String(me.id)).slice(0, limit || 50)
   },
   getUnreadNotificationsCount(){
     return this.state.notifUnread || 0
@@ -1691,17 +1687,18 @@ export const App = {
   async markNotificationRead(id){
     const { error } = await sb.from('notifications').update({ is_read: true }).eq('id', id)
     if (error) { console.warn('markNotificationRead error:', error); return }
-    const n = this.state.notifications.find(x => x.id === id)
+    const n = this.state.notifications.find(x => String(x.id) === String(id))
     if (n && !n.read){ n.read = true; this.state.notifUnread = Math.max(0, this.state.notifUnread - 1) }
     window.updateNotificationBadge()
   },
   async markAllNotificationsRead(){
     const me = this.me(); if (!me) return true
-    const ids = this.state.notifications.filter(n => n.userId === me.id && !n.read).map(n => n.id)
+    const ids = this.state.notifications.filter(n => String(n.userId) === String(me.id) && !n.read).map(n => n.id)
     if (!ids.length) return true
     const { error } = await sb.from('notifications').update({ is_read: true }).in('id', ids)
     if (error) return false
-    for (const n of this.state.notifications){ if (ids.includes(n.id)) n.read = true }
+    const idSet = new Set(ids.map(String))
+    for (const n of this.state.notifications){ if (idSet.has(String(n.id))) n.read = true }
     this.state.notifUnread = 0
     window.updateNotificationBadge()
     window.scheduleRender()
@@ -1711,7 +1708,7 @@ export const App = {
   /* ----- message status ----- */
   async markMessageDelivered(messageId){
     await sb.from('messages').update({ delivered_at: new Date().toISOString() }).eq('id', messageId)
-    const m = this.state.messages.find(x => x.id === messageId)
+    const m = this.state.messages.find(x => String(x.id) === String(messageId))
     if (m) m.deliveredAt = Date.now()
   },
   async markMessagesRead(chatId){
@@ -1721,7 +1718,8 @@ export const App = {
       .map(m => m.id)
     if (!ids.length) return
     await sb.from('messages').update({ read_at: new Date().toISOString() }).in('id', ids)
-    for (const m of this.state.messages){ if (ids.includes(m.id)) m.readAt = Date.now() }
+    const idSet = new Set(ids.map(String))
+    for (const m of this.state.messages){ if (idSet.has(String(m.id))) m.readAt = Date.now() }
   },
 
   /* ----- admin ----- */
@@ -1810,7 +1808,7 @@ export const App = {
     if (!this.isAdmin()) throw new Error('Доступ только администратору')
     const { error } = await sb.rpc('admin_reset_balance', { target_user_id: id })
     if (error) throw error
-    const u = this.state.users.find(x => x.id === id)
+    const u = this.state.users.find(x => String(x.id) === String(id))
     if (u) u.balance = 0
     return true
   },
@@ -1872,10 +1870,10 @@ export const App = {
     if (!this.isAdmin()) throw new Error('Доступ только администратору')
     const { data, error } = await sb.rpc('approve_withdrawal', { p_withdrawal_id: id })
     if (error) throw error
-    const w = this.state.withdrawals.find(x => x.id === id)
+    const w = this.state.withdrawals.find(x => String(x.id) === String(id))
     if (w) w.status = 'completed'
     const me = this.me()
-    if (w && w.userId !== me.id){
+    if (w && String(w.userId) !== String(me.id)){
       this.createNotification(w.userId, 'system', 'Вывод средств подтверждён',
         `Ваш запрос на вывод ${w.amount}₽ подтверждён и обработан.`)
     }
@@ -1885,7 +1883,7 @@ export const App = {
     if (!this.isAdmin()) throw new Error('Доступ только администратору')
     const { data, error } = await sb.rpc('reject_withdrawal', { p_withdrawal_id: id })
     if (error) throw error
-    const w = this.state.withdrawals.find(x => x.id === id)
+    const w = this.state.withdrawals.find(x => String(x.id) === String(id))
     if (w) w.status = 'rejected'
     if (w){
       this.createNotification(w.userId, 'system', 'Вывод отклонён',
@@ -1906,7 +1904,7 @@ export const App = {
       freelancer_share_arg: freelancerShare,
     })
     if (error) throw new Error(error.message)
-    var d = this.state.disputes.find(function(x){ return x.id === disputeId })
+    var d = this.state.disputes.find(function(x){ return String(x.id) === String(disputeId) })
     if (d){ d.status = 'resolved'; d.resolvedAt = Date.now(); d.clientShare = clientShare; d.freelancerShare = freelancerShare }
     return true
   },
@@ -1925,9 +1923,9 @@ export const App = {
     const hasMore = data.length > pageSize
     if (hasMore) data.pop()
     const msgs = (data || []).map(fromMessage).reverse()
-    const existingIds = new Set(this.state.messages.map(m => m.id))
+    const existingIds = new Set(this.state.messages.map(m => String(m.id)))
     for (const m of msgs) {
-      if (!existingIds.has(m.id)) { this.state.messages.push(m); existingIds.add(m.id) }
+      if (!existingIds.has(String(m.id))) { this.state.messages.push(m); existingIds.add(String(m.id)) }
     }
     try { window.dispatchEvent(new CustomEvent('chat:fetch', { detail: { chatId, hasMore } })) } catch(_){}
     return { data: msgs, error: null, hasMore }
@@ -1938,7 +1936,7 @@ export const App = {
     // Handle UPDATE events (edit, delete)
     if (p.eventType === "UPDATE" && p.new) {
       const m = fromMessage(p.new)
-      const existing = this.state.messages.find(x => x.id === m.id)
+      const existing = this.state.messages.find(x => String(x.id) === String(m.id))
       if (existing) {
         existing.deletedAt = m.deletedAt
         existing.deletedForAll = m.deletedForAll
@@ -1959,7 +1957,7 @@ export const App = {
 
     if (p.eventType === "INSERT" && p.new){
       const m = fromMessage(p.new)
-      if (!this.state.messages.find(x => x.id === m.id)) {
+      if (!this.state.messages.find(x => String(x.id) === String(m.id))) {
         this.state.messages.push(m)
       }
       const chat = this.chat(m.chatId)
@@ -2057,7 +2055,7 @@ export const App = {
     if (p.eventType === 'INSERT' && p.new){ this._tavernProjects.unshift(fromTavernProject(p.new)); window.scheduleRender() }
     else if (p.eventType === 'UPDATE' && p.new){
       const tp = fromTavernProject(p.new)
-      const idx = this._tavernProjects.findIndex(x => x.id === tp.id)
+      const idx = this._tavernProjects.findIndex(x => String(x.id) === String(tp.id))
       if (idx >= 0) this._tavernProjects[idx] = tp; else this._tavernProjects.unshift(tp)
       window.scheduleRender()
     }
@@ -2066,10 +2064,10 @@ export const App = {
   _onTavernProposal(p){
     if (p.eventType === 'INSERT' && p.new){
       const meId = this.me()?.id
-      if (meId && p.new.freelancer_id === meId) {
+      if (meId && String(p.new.freelancer_id) === String(meId)) {
         const prop = fromTavernProposal(p.new)
         if (!this._tavernProposals) this._tavernProposals = []
-        if (!this._tavernProposals.find(x => x.id === prop.id)) this._tavernProposals.push(prop)
+        if (!this._tavernProposals.find(x => String(x.id) === String(prop.id))) this._tavernProposals.push(prop)
       }
       const proj = this.tavernProject(p.new.project_id)
       if (proj) proj.proposalCount = (proj.proposalCount||0) + 1
@@ -2080,7 +2078,7 @@ export const App = {
     const me = this.me()
     if (!me) return
     console.log("NOTIF realtime:", p.eventType, p.new?.type)
-    if (p.eventType === "INSERT" && p.new && p.new.user_id === me.id){
+    if (p.eventType === "INSERT" && p.new && String(p.new.user_id) === String(me.id)){
       const n = fromNotification(p.new)
       if (n.type === "message"){
         const chatId = n.data?.chatId
@@ -2094,7 +2092,7 @@ export const App = {
           }
         }
       }
-      if (!this.state.notifications.find(x => x.id === n.id)){
+      if (!this.state.notifications.find(x => String(x.id) === String(n.id))){
         this.state.notifications.unshift(n)
         if (!n.read) this.state.notifUnread++
         window.updateNotificationBadge()
@@ -2104,8 +2102,8 @@ export const App = {
         }
         window.scheduleRender()
       }
-    } else if (p.eventType === "UPDATE" && p.new && p.new.user_id === me.id){
-      const existing = this.state.notifications.find(x => x.id === p.new.id)
+    } else if (p.eventType === "UPDATE" && p.new && String(p.new.user_id) === String(me.id)){
+      const existing = this.state.notifications.find(x => String(x.id) === String(p.new.id))
       if (existing){
         const wasUnread = !existing.read
         Object.assign(existing, fromNotification(p.new))
@@ -2122,14 +2120,14 @@ export const App = {
 
   /* ----- proposals ----- */
   proposalsForProject(projectId){
-    return this.state.proposals.filter(p => p.projectId === projectId)
+    return this.state.proposals.filter(p => String(p.projectId) === String(projectId))
   },
   async createProposal(payload){
     const { projectId, freelancerId, title, description, price, deadline, file, onUploadProgress } = payload
     if (!projectId || !freelancerId) return { ok:false, error:'Не выбран проект или пользователь' }
     if (!rateLimit('proposal:'+freelancerId, 3, 15000)) return { ok:false, error:'Слишком много откликов. Подождите 15 секунд.' }
     if (!title || !description) return { ok:false, error:'Заполните все поля' }
-    if (this.state.proposals.find(p => p.projectId === projectId && p.freelancerId === freelancerId && (p.status === 'pending' || p.status === 'accepted'))){
+    if (this.state.proposals.find(p => String(p.projectId) === String(projectId) && String(p.freelancerId) === String(freelancerId) && (p.status === 'pending' || p.status === 'accepted'))){
       return { ok:false, error: 'Вы уже откликнулись на это задание' }
     }
     let videoUrl = ''
@@ -2156,7 +2154,7 @@ export const App = {
     if (error) return { ok:false, error: error.message || 'Не удалось сохранить заявку' }
     const proposal = fromProposal(data)
     upsertById(this.state.proposals, proposal)
-    const job = this.job(projectId)
+    const job = this.task(projectId)
     const me = this.me()
     if (job && me){
       this.createNotification(job.clientId, 'proposal',
@@ -2190,7 +2188,7 @@ export const App = {
     if (error) return
     this._tavernProjects = (data||[]).map(fromTavernProject)
   },
-  tavernProject(id){ return (this._tavernProjects||[]).find(p => p.id === id) },
+  tavernProject(id){ return (this._tavernProjects||[]).find(p => String(p.id) === String(id)) },
   async fetchTavernProject(id){
     try {
       const { data, error } = await sb.from('tavern_projects')
@@ -2225,7 +2223,7 @@ export const App = {
     return true
   },
   tavernProposalsForProject(projectId){
-    return (this._tavernProposals||[]).filter(p => p.projectId === projectId)
+    return (this._tavernProposals||[]).filter(p => String(p.projectId) === String(projectId))
   },
   async loadTavernProposals(projectId){
     const { data, error } = await sb.from('tavern_proposals').select('*').eq('project_id', projectId)
@@ -2233,7 +2231,7 @@ export const App = {
     if (!this._tavernProposals) this._tavernProposals = []
     for (const row of data||[]){
       const p = fromTavernProposal(row)
-      if (!this._tavernProposals.find(x => x.id === p.id)) this._tavernProposals.push(p)
+      if (!this._tavernProposals.find(x => String(x.id) === String(p.id))) this._tavernProposals.push(p)
     }
   },
   async respondTavern(projectId, coverLetter, price){
@@ -2241,9 +2239,9 @@ export const App = {
     if (me.role !== 'freelancer') return { error:'Только фрилансеры могут откликаться' }
     if (!rateLimit('respondTavern:'+me.id, 5, 15000)) return { error:'Слишком много откликов. Подождите 15 секунд.' }
     const project = this.tavernProject(projectId)
-    if (!project || project.clientId === me.id) return { error:'Нельзя откликнуться на свой проект' }
+    if (!project || String(project.clientId) === String(me.id)) return { error:'Нельзя откликнуться на свой проект' }
     if (project.status !== 'open') return { error:'Проект закрыт' }
-    if ((this._tavernProposals||[]).some(p => p.projectId === projectId && p.freelancerId === me.id)){
+    if ((this._tavernProposals||[]).some(p => String(p.projectId) === String(projectId) && String(p.freelancerId) === String(me.id))){
       return { error:'Вы уже откликнулись на этот проект' }
     }
     if ((me.connectsRemaining ?? 50) < 1) return { error:'Недостаточно коннектов. Осталось: ' + (me.connectsRemaining ?? 50) }
@@ -2280,12 +2278,12 @@ export const App = {
 
   /* ----- bookmarks ----- */
   isBookmarked(targetType, targetId){
-    return this.state.bookmarks.some(b => b.targetType === targetType && b.targetId === targetId)
+    return this.state.bookmarks.some(b => b.targetType === targetType && String(b.targetId) === String(targetId))
   },
   getBookmarks(targetType){
     const me = this.me()
     if (!me) return []
-    let items = this.state.bookmarks.filter(b => b.userId === me.id)
+    let items = this.state.bookmarks.filter(b => String(b.userId) === String(me.id))
     if (targetType) items = items.filter(b => b.targetType === targetType)
     return items
   },
@@ -2303,12 +2301,12 @@ export const App = {
   async removeBookmark(targetType, targetId){
     const me = this.me()
     if (!me) throw new Error('Войдите в аккаунт')
-    const existing = this.state.bookmarks.find(b => b.userId === me.id && b.targetType === targetType && b.targetId === targetId)
+    const existing = this.state.bookmarks.find(b => String(b.userId) === String(me.id) && b.targetType === targetType && String(b.targetId) === String(targetId))
     if (!existing) return
     const { error } = await sb.from('bookmarks').delete()
       .eq('user_id', me.id).eq('target_type', targetType).eq('target_id', targetId)
     if (error) throw new Error(error.message)
-    this.state.bookmarks = this.state.bookmarks.filter(b => b.id !== existing.id)
+    this.state.bookmarks = this.state.bookmarks.filter(b => String(b.id) !== String(existing.id))
   },
   async toggleBookmark(targetType, targetId){
     if (this.isBookmarked(targetType, targetId)){

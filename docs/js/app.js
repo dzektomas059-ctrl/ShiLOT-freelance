@@ -1,9 +1,9 @@
-import { sb, PLATFORM_COMMISSION } from './config.min.js?v=36'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce, formatCountdown } from './utils.min.js?v=36'
-import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, compressAndConvertImage } from './api.min.js?v=36'
-import { ChatController } from './chat-controller.min.js?v=36'
-import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openTavernCreateModal, openCreateActionModal, openRespondForm, openOrderForm, openPaymentModal, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, viewTermsPage, viewPrivacyPage, viewHowItWorksPage, viewFaqPage, viewForClientsPage, viewForFreelancersPage, viewBlogPage, viewMobilePage, viewSupportPage, viewCommunityPage, view404, renderChatMessages, openChatWith } from './ui.min.js?v=36'
-import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.min.js?v=36'
+import { sb, PLATFORM_COMMISSION } from './config.min.js?v=37'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, initials, colorFor, uid, fmtAmount, toast, CATS, catName, notFound, emptyState, stars, skeletonCards, urlBase64ToUint8Array, debounce, formatCountdown } from './utils.min.js?v=37'
+import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromComplaint, fromWithdrawal, upsertById, removeById, updateCategoryCounters, applyFallbackCounters, showCustomNotification, toggleVoiceRecord, checkConnects, spendConnect, getQuests, incrementQuestProgress, claimQuestReward, changeUserStatus, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, compressAndConvertImage } from './api.min.js?v=37'
+import { ChatController } from './chat-controller.min.js?v=37'
+import { viewHome, viewTavern, viewServices, viewTask, viewService, viewProfile, viewMe, meOrders, meServices, meTasks, meResponses, viewInfo, viewOffer, viewMyTasks, viewBookmarks, viewMessages, viewFreelancers, freelancerCard, openModal, closeModal, viewAdmin, viewAdminJobs, viewAdminServices, viewAdminUsers, viewAdminComplaints, viewAdminDisputes, viewAdminWithdrawals, bindAfterRender, openTaskForm, openServiceForm, openTavernCreateModal, openCreateActionModal, openRespondForm, openOrderForm, openPaymentModal, openReviewForm, openDisputeModal, openEditProfile, openPortfolioModal, aviStyle, aviHTML, openLightbox, closeLightbox, trapFocus, enableSheetDragDismiss, openPortfolioLightbox, refreshAutoCloseBanners, INFO_PAGES, viewInfoPage, viewAboutPage, viewCareersPage, viewCasesPage, viewTermsPage, viewPrivacyPage, viewHowItWorksPage, viewFaqPage, viewForClientsPage, viewForFreelancersPage, viewBlogPage, viewMobilePage, viewSupportPage, viewCommunityPage, view404, renderChatMessages, openChatWith } from './ui.min.js?v=37'
+import { showLogin, showForgotPassword, showSetNewPassword, showRegister, showRolePrompt, showOnboarding, bindAuthCommon, setErr, clearErrors, requireAuth, loginPrompt } from './auth.min.js?v=37'
 
 function captureReferralCode() {
     let ref = null;
@@ -112,7 +112,7 @@ function autoMarkNotificationsRead(){
   const me = App.me(); if (!me) return
   if (App.state.notifUnread === 0) return
   if (_markAllReadTimer) clearTimeout(_markAllReadTimer)
-  _markAllReadIds = App.state.notifications.filter(n => n && n?.userId === me?.id && !n.read).map(n => n?.id)
+  _markAllReadIds = App.state.notifications.filter(n => n && String(n?.userId) === String(me?.id) && !n.read).map(n => n?.id)
   if (!_markAllReadIds.length) return
   App.state.notifUnread = 0
   for (const n of App.state.notifications) n.read = true
@@ -342,10 +342,10 @@ function switchMeTab(tab){
   $$('.tab').forEach(function(t){ t.classList.toggle('active', t.dataset.tab === tab) })
   var ct = $('#tabContent')
   if (!ct) return
-  var myOrders = App.state.orders.filter(function(o){ return o && (o?.clientId === me?.id || o?.freelancerId === me?.id) })
-  var myServices = App.state.services.filter(function(s){ return s && s?.freelancerId === me?.id })
-  var myTasks = App.state.tasks.filter(function(t){ return t && t?.clientId === me?.id })
-  var myResponses = App.state.responses.filter(function(r){ return r && r?.freelancerId === me?.id })
+  var myOrders = App.state.orders.filter(function(o){ return o && (String(o?.clientId) === String(me?.id) || String(o?.freelancerId) === String(me?.id)) })
+  var myServices = App.state.services.filter(function(s){ return s && String(s?.freelancerId) === String(me?.id) })
+  var myTasks = App.state.tasks.filter(function(t){ return t && String(t?.clientId) === String(me?.id) })
+  var myResponses = App.state.responses.filter(function(r){ return r && String(r?.freelancerId) === String(me?.id) })
   var html = ''
   if (tab === 'orders')       html = meOrders(myOrders, me)
   else if (tab === 'services')  html = meServices(myServices, me)

@@ -10,3 +10,5 @@ __pycache__
 *.db
 docs-backup/
 supabase/.temp/
+dist/
+.DS_Store

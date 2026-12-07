@@ -1,22 +1,24 @@
-import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.min.js?v=36'
-import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.min.js?v=36'
-import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.min.js?v=36'
-import { clearErrors, setErr } from './auth.min.js?v=36'
-import { ChatController } from './chat-controller.min.js?v=36'
+import { sb, SUPABASE_URL, REF_CONFIG, PLATFORM_COMMISSION } from './config.min.js?v=37'
+import { $, $$, esc, fmtMoney, fmtDate, fmtDateTime, safeUrl, initials, colorFor, uid, plural, reviewsWord, ordersWord, debounce, shuffle, formatCountdown, getPluralForm, fmtAmount, toast, CATS, catName, CATEGORY_MAPPER, fallbackCounts, stripTagsToText, sanitiseRichText, notFound, emptyState, stars, skeletonCards, DEADLINE_OPTIONS, fmtBytes } from './utils.min.js?v=37'
+import { App, fromProfile, fromJob, fromService, fromApplication, fromOrder, fromChat, fromMessage, fromReview, fromProposal, fromPortfolio, fromBookmark, fromComplaint, fromWithdrawal, fromTavernProject, fromTavernProposal, upsertById, removeById, ensureBucket, checkConnects, spendConnect, renderCountersUI, applyFallbackCounters, updateCategoryCounters, incrementQuestProgress, getQuests, showQuestsModal, showQuestsModal_impl, validateForm, applyFieldErrors, changeUserStatus, compressAndConvertImage, showCustomNotification, toggleVoiceRecord } from './api.min.js?v=37'
+import { clearErrors, setErr } from './auth.min.js?v=37'
+import { ChatController } from './chat-controller.min.js?v=37'
 
 /* ---------- core UI ---------- */
 export function aviStyle(user, size){
   if (!user) return '';
   const base = 'background-size:cover;background-position:center;';
-  if (user.avatar) return base + "background-image:url('" + esc(user.avatar) + "');";
+  const av = safeUrl(user.avatar);
+  if (av) return base + "background-image:url('" + esc(av) + "');";
   return base + 'background-color:' + colorFor(user.id||user.name) + ';';
 }
 export function aviHTML(user, cls){
   if (cls === undefined) cls = '';
   if (!user) return '<span class="avi-wrap ' + cls + '"><div class="avi ' + cls + '">?</div></span>';
   const online = App.isOnline(user) ? 'online' : '';
-  const inner = user.avatar
-    ? '<img src="' + esc(user.avatar) + '" alt="' + esc(user.name) + '" loading="lazy" decoding="async" width="40" height="40" style="object-fit:cover">'
+  const av = safeUrl(user.avatar);
+  const inner = av
+    ? '<img src="' + esc(av) + '" alt="' + esc(user.name) + '" loading="lazy" decoding="async" width="40" height="40" style="object-fit:cover">'
     : esc(initials(user.name));
   return '<span class="avi-wrap ' + cls + ' ' + online + '"><div class="avi ' + cls + '">' + inner + '</div></span>';
 }
@@ -51,8 +53,11 @@ function escClose(e){ if (e.key === 'Escape') closeModal(); }
 var _lb = null;
 export function openLightbox(images, startIndex, meta){
   if (!images || !images.length) return;
+  images = images.map(function(u){ return safeUrl(u); }).filter(Boolean);
+  if (!images.length) return;
   if (typeof startIndex !== 'number' || startIndex < 0 || startIndex >= images.length) startIndex = 0;
   var root = $('#lightboxRoot');
+  var pUrl = meta?.projectUrl ? safeUrl(meta.projectUrl) : '';
   root.innerHTML = '<div class="lightbox-bg" role="dialog" aria-modal="true" aria-label="' + esc(meta?.title || 'Просмотр изображения') + '">' +
     '<button class="lightbox-close" data-lb="close" aria-label="Закрыть">×</button>' +
     (images.length > 1 ? '<span class="lightbox-counter" data-lb="counter">' + (startIndex+1) + ' / ' + images.length + '</span>' : '') +
@@ -64,7 +69,7 @@ export function openLightbox(images, startIndex, meta){
     '<div class="lightbox-meta">' +
     (meta?.title ? '<h3 class="lb-title">' + esc(meta.title) + '</h3>' : '') +
     (meta?.description ? '<p class="lb-desc">' + esc(meta.description) + '</p>' : '') +
-    (meta?.projectUrl ? '<p style="margin-top:8px"><a href="' + esc(meta.projectUrl) + '" target="_blank" rel="noopener" style="color:var(--green)">🔗 Открыть проект</a></p>' : '') +
+    (pUrl ? '<p style="margin-top:8px"><a href="' + esc(pUrl) + '" target="_blank" rel="noopener" style="color:var(--green)">🔗 Открыть проект</a></p>' : '') +
     (images.length > 1 ? '<div class="lightbox-thumbs">' + images.map(function(u, i) { return '<img src="' + esc(u) + '" data-lb-thumb="' + i + '" class="' + (i===startIndex?'active':'') + '" loading="lazy" alt="Фото '+(i+1)+'">'; }).join('') + '</div>' : '') +
     '</div></div>';
   _lb = { images: images, index: startIndex, meta: meta || {}, root: root };
@@ -148,10 +153,10 @@ export function closeLightbox(){
 if (typeof window !== 'undefined') window._openLightbox = openLightbox;
 export function openPortfolioLightbox(userId, portfolioId, startIndex){
   var me = App.me();
-  var isOwn = me && me.id === userId;
+  var isOwn = me && String(me.id) === String(userId);
   var items = App.portfolioFor(userId);
   if (!items.length){ toast('Портфолио пусто','info'); return; }
-  var startIdx = Math.max(0, items.findIndex(function(x) { return x.id === portfolioId; }));
+  var startIdx = Math.max(0, items.findIndex(function(x) { return String(x.id) === String(portfolioId); }));
   var images = items.flatMap(function(p) { return p.imageUrls || (p.imageUrl ? [p.imageUrl] : []); });
   if (!images.length){ toast('В портфолио нет изображений','info'); return; }
   var offset = 0;
@@ -241,7 +246,7 @@ export function viewGuestWelcome(){
     '<header class="guest-welcome-topbar">' +
       '<div class="guest-topbar-brand">' +
         '<a class="logo" href="/tavern" data-link>' +
-          '<span class="mark"><img src="/icons/logo.png?v=2" alt="ShiLOT" width="20" height="20"></span>' +
+          '<span class="mark"><img src="./icons/logo.png?v=2" alt="ShiLOT" width="20" height="20"></span>' +
           '<span class="name"><b>Shi</b>LOT</span>' +
         '</a>' +
         '<span class="beta-badge">БЕТА | 0%</span>' +
@@ -285,10 +290,11 @@ export function viewGuestWelcome(){
             '</form>' +
             '<div class="guest-auth-links">' +
               '<span>Впервые в ShiLOT? <button type="button" class="guest-inline-link" id="switchToGuestReg">Регистрация</button></span>' +
-              '<span class="guest-dot">·</span>' +
-              '<button type="button" class="guest-inline-link" id="guestForgotLink">Забыли пароль?</button>' +
-              '<span class="guest-dot">·</span>' +
-              '<button type="button" class="guest-inline-link" id="guestDemoFill" title="Заполнить данные демо-аккаунта">Демо</button>' +
+              '<div class="guest-auth-sublinks">' +
+                '<button type="button" class="guest-inline-link" id="guestForgotLink">Забыли пароль?</button>' +
+                '<span class="guest-dot">·</span>' +
+                '<button type="button" class="guest-inline-link" id="guestDemoFill" title="Заполнить данные демо-аккаунта">Демо-вход</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
 
@@ -338,7 +344,7 @@ export function viewGuestWelcome(){
               '<div class="crystal-tile t-bl"></div>' +
               '<div class="crystal-tile t-br"></div>' +
               '<div class="crystal-core">' +
-                '<img src="/icons/logo.png?v=2" alt="ShiLOT" width="44" height="44">' +
+                '<img src="./icons/logo.png?v=2" alt="ShiLOT" width="44" height="44">' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -360,7 +366,7 @@ export function viewGuestWelcome(){
             '</div>' +
             '<div class="guest-fact-item">' +
               '<span class="guest-fact-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>' +
-              '<div><b>Прямой чат и файлы</b><span>' + stats.tasks + ' проектов · ' + stats.services + ' услуг · ' + stats.freelancers + ' профи</span></div>' +
+              '<div><b>Прямой чат и файлы</b><span>Мгновенные сообщения, файлы и голосовые</span></div>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -393,8 +399,8 @@ function renderHomeFeedHTML(tab, me){
   if (tab === 'tasks'){
     return tasks.length
       ? '<div class="contra-feed-stack">' + tasks.slice(0, 10).map(function(t){
-          var resp = me ? App.state.responses.some(function(r){ return r.taskId === t.id && r.freelancerId === me.id; }) : false;
-          var own = me ? t.clientId === me.id : false;
+          var resp = me ? App.state.responses.some(function(r){ return String(r.taskId) === String(t.id) && String(r.freelancerId) === String(me.id); }) : false;
+          var own = me ? String(t.clientId) === String(me.id) : false;
           return taskCard(t, resp, own);
         }).join('') + '</div>'
         + '<div class="home-feed-more"><a class="btn-outline" href="/tavern" data-link>Смотреть все задания →</a></div>'
@@ -471,7 +477,7 @@ export function viewHome(opts){
       '<div class="contra-topic-title">' + esc(c.name) + '</div>' +
       '<div class="contra-topic-desc">' + esc(c.desc) + '</div>' +
       '<div class="contra-topic-meta">' +
-        '<span><b>' + total + '</b> ' + plural(total, 'предложение', 'предложения', 'предложений') + '</span>' +
+        '<span><b>' + total + '</b> ' + plural(total, ['предложение', 'предложения', 'предложений']) + '</span>' +
         '<span>0% комиссия</span>' +
       '</div>' +
     '</a>';
@@ -482,7 +488,7 @@ export function viewHome(opts){
     var href = c.slug === 'gaming' ? '/services?cat=gaming' : '/tavern?cat=' + c.slug;
     return '<a class="contra-trending-item" href="' + href + '" data-link>' +
       '<div class="contra-trending-tag">#' + esc(c.slug) + ' · ' + esc(c.name) + '</div>' +
-      '<div class="contra-trending-sub">' + count + ' ' + plural(count, 'активный лот', 'активных лота', 'активных лотов') + '</div>' +
+      '<div class="contra-trending-sub">' + count + ' ' + plural(count, ['активный лот', 'активных лота', 'активных лотов']) + '</div>' +
     '</a>';
   }).join('');
 
@@ -493,14 +499,14 @@ export function viewHome(opts){
       '<div class="contra-challenge-avi">' + aviHTML(author) + '</div>' +
       '<div class="contra-challenge-info">' +
         '<div class="contra-challenge-title">' + esc(p.title) + '</div>' +
-        '<div class="contra-challenge-meta">' + fmtMoney(p.budget) + ' · ' + (p.proposalCount||0) + ' откликов</div>' +
+        '<div class="contra-challenge-meta">' + fmtMoney(p.budget) + ' · ' + (p.proposalCount||0) + ' ' + plural(p.proposalCount||0, ['отклик', 'отклика', 'откликов']) + '</div>' +
       '</div>' +
     '</a>';
   }).join('') || '<div class="muted small" style="padding:8px 0">Открытых проектов пока нет.</div>';
 
   var composerAvatar = me
     ? aviHTML(me)
-    : '<span class="contra-guest-mark"><img src="/icons/logo.png?v=2" alt="ShiLOT" width="22" height="22"></span>';
+    : '<span class="contra-guest-mark"><img src="./icons/logo.png?v=2" alt="ShiLOT" width="22" height="22"></span>';
   var firstName = me && me.name ? esc(me.name.split(' ')[0]) : '';
 
   return '<div class="contra-home-wrap">' +
@@ -556,10 +562,16 @@ export function viewHome(opts){
 
       '<aside class="contra-right-rail">' +
         '<div class="contra-rail-pills">' +
-          '<button type="button" class="contra-rail-pill" id="railConnectsBtn">' +
-            '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
-            '<span>' + connectsLeft + '/50 коннектов</span>' +
-          '</button>' +
+          (function(){
+            var connectsText = connectsLeft > 50
+              ? connectsLeft + ' ' + plural(connectsLeft, ['коннект','коннекта','коннектов'])
+              : connectsLeft + '/50 ' + plural(connectsLeft, ['коннект','коннекта','коннектов']);
+            var connectsTitle = connectsLeft > 50 ? '50 базовых + ' + (connectsLeft - 50) + ' за квесты' : 'Коннекты';
+            return '<button type="button" class="contra-rail-pill" id="railConnectsBtn" title="' + esc(connectsTitle) + '">' +
+              '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
+              '<span>' + connectsText + '</span>' +
+            '</button>';
+          })() +
           '<button type="button" class="contra-rail-pill" id="railQuestsBtn">' +
             '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>' +
             '<span>Квесты</span>' +
@@ -576,9 +588,9 @@ export function viewHome(opts){
           '</div>' +
           '<div class="contra-challenge-list">' + railChallengesHtml + '</div>' +
           '<div class="contra-rail-stats-foot">' +
-            '<span><b>' + stats.tasks + '</b> проектов</span>' +
-            '<span><b>' + stats.services + '</b> услуг</span>' +
-            '<span><b>' + stats.freelancers + '</b> профи</span>' +
+            '<span><b>' + stats.tasks + '</b> ' + plural(stats.tasks, ['проект','проекта','проектов']) + '</span>' +
+            '<span><b>' + stats.services + '</b> ' + plural(stats.services, ['услуга','услуги','услуг']) + '</span>' +
+            '<span><b>' + stats.freelancers + '</b> ' + plural(stats.freelancers, ['фрилансер','фрилансера','фрилансеров']) + '</span>' +
           '</div>' +
         '</div>' +
 
@@ -593,28 +605,49 @@ export function viewHome(opts){
   '</div>';
 }
 
+function formatTavernTimer(expiresStr, createdStr){
+  var expiresDate = expiresStr ? new Date(expiresStr) : new Date(NaN);
+  if (isNaN(expiresDate.getTime())){
+    var cDate = createdStr ? new Date(createdStr) : new Date();
+    if (isNaN(cDate.getTime())) cDate = new Date();
+    expiresDate = new Date(cDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+  }
+  var diff = expiresDate - Date.now();
+  if (diff <= 0) return 'Истекло';
+  var days = Math.floor(diff / 86400000);
+  var hours = Math.floor((diff % 86400000) / 3600000);
+  var minutes = Math.floor((diff % 3600000) / 60000);
+  var seconds = Math.floor((diff % 60000) / 1000);
+  var s = '';
+  if (days > 0) s += days + 'д ';
+  if (hours > 0 || days > 0) s += hours + 'ч ';
+  s += minutes + 'м ' + seconds + 'с';
+  return s;
+}
+
 function tavernProjectCard(p, me){
   const author = App.user(p.clientId);
   const authorName = author ? esc(author.name) : '—';
-  const authorAvi = author && author.avatar
-    ? `<img class="contra-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(author.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="contra-avi-init" style="display:none">${initials(author.name)}</div>`
+  const authorAvatarUrl = author ? safeUrl(author.avatar) : '';
+  const authorAvi = authorAvatarUrl
+    ? `<img class="contra-avi" src="${esc(authorAvatarUrl)}" alt="Аватар ${esc(author.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="contra-avi-init" style="display:none">${initials(author.name)}</div>`
     : `<div class="contra-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const link = p.isJob ? `/task/${p.id}` : `/tavern?view=project&project=${p.id}`;
   const expiresAt = p.createdAt ? new Date(p.createdAt + 7 * 24 * 60 * 60 * 1000).toISOString() : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
   const createdAtStr = p.createdAt ? new Date(p.createdAt).toISOString() : new Date().toISOString();
   const responded = me ? (
     p.isJob
-      ? (App.state.responses||[]).some(r => r.taskId === p.id && r.freelancerId === me.id)
-      : (App._tavernProposals||[]).some(r => r.projectId === p.id && r.freelancerId === me.id)
+      ? (App.state.responses||[]).some(r => String(r.taskId) === String(p.id) && String(r.freelancerId) === String(me.id))
+      : (App._tavernProposals||[]).some(r => String(r.projectId) === String(p.id) && String(r.freelancerId) === String(me.id))
   ) : false;
-  const authorOrders = (App.state.orders || []).filter(o => o.clientId === p.clientId);
+  const authorOrders = (App.state.orders || []).filter(o => String(o.clientId) === String(p.clientId));
   const customerOrders = Math.max(author ? (author.orders_total || 0) : 0, authorOrders.length);
-  const authorPosts = (App.state.tasks || []).filter(t => t.clientId === p.clientId).length + (App._tavernProjects || []).filter(tp => tp.clientId === p.clientId).length;
+  const authorPosts = (App.state.tasks || []).filter(t => String(t.clientId) === String(p.clientId)).length + (App._tavernProjects || []).filter(tp => String(tp.clientId) === String(p.clientId)).length;
   const hireRate = customerOrders > 0 ? Math.min(100, Math.round((customerOrders / Math.max(authorPosts, customerOrders)) * 100)) : 0;
   const authorMeta = customerOrders > 0
     ? `${customerOrders} ${ordersWord(customerOrders)}${hireRate > 0 ? ' · наём ' + hireRate + '%' : ''}`
     : 'Новый заказчик';
-  const canRespond = me && me.id !== p.clientId && me.role === 'freelancer' && p.status === 'open' && !p.isJob;
+  const canRespond = me && String(me.id) !== String(p.clientId) && me.role === 'freelancer' && p.status === 'open' && !p.isJob;
   return `
     <div class="contra-card" data-project="${p.id}" data-expires="${expiresAt}" data-created="${createdAtStr}">
       <div class="contra-card-header">
@@ -645,8 +678,8 @@ function tavernProjectCard(p, me){
         <div class="contra-card-title" data-go="${link}">${esc(p.title)}</div>
         <div class="contra-card-meta">
           <span class="contra-meta-item contra-meta-budget">${fmtMoney(p.budget)}</span>
-          <span class="contra-meta-item contra-meta-proposals">${p.proposalCount||0} откликов</span>
-          <span class="contra-meta-item contra-meta-time"><span class="contra-timer-text">Загрузка...</span></span>
+          <span class="contra-meta-item contra-meta-proposals">${p.proposalCount||0} ${plural(p.proposalCount||0, ['отклик', 'отклика', 'откликов'])}</span>
+          <span class="contra-meta-item contra-meta-time"><span class="contra-timer-text">${formatTavernTimer(expiresAt, createdAtStr)}</span></span>
         </div>
         <div class="contra-card-desc">${esc(p.description.substring(0,120))}${p.description.length > 120 ? '…' : ''}</div>
         <div class="contra-card-tags">
@@ -737,16 +770,17 @@ function renderTavernProjectDetail(projectId, sidebar, me){
   }
   const author = App.user(p.clientId);
   const authorName = author ? esc(author.name) : '—';
-  const authorAvi = author && author.avatar
-    ? `<img class="td-client-avi" src="${esc(author.avatar)}" alt="Аватар ${esc(authorName)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="td-client-avi-init" style="display:none">${initials(author.name)}</div>`
+  const authorAvatarUrl = author ? safeUrl(author.avatar) : '';
+  const authorAvi = authorAvatarUrl
+    ? `<img class="td-client-avi" src="${esc(authorAvatarUrl)}" alt="Аватар ${esc(authorName)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="td-client-avi-init" style="display:none">${initials(author.name)}</div>`
     : `<div class="td-client-avi-init">${author && author.name ? initials(author.name) : '?'}</div>`;
   const proposals = App.tavernProposalsForProject(projectId);
-  const myProposal = me ? proposals.find(pr => pr.freelancerId === me.id) : null;
-  const isOwner = !!me && me.id === p.clientId;
+  const myProposal = me ? proposals.find(pr => String(pr.freelancerId) === String(me.id)) : null;
+  const isOwner = !!me && String(me.id) === String(p.clientId);
   const isOpen = p.status === 'open';
-  const authorOrders = (App.state.orders || []).filter(o => o.clientId === p.clientId);
+  const authorOrders = (App.state.orders || []).filter(o => String(o.clientId) === String(p.clientId));
   const customerOrders = Math.max(author ? (author.orders_total || 0) : 0, authorOrders.length);
-  const authorPosts = (App.state.tasks || []).filter(t => t.clientId === p.clientId).length + (App._tavernProjects || []).filter(tp => tp.clientId === p.clientId).length;
+  const authorPosts = (App.state.tasks || []).filter(t => String(t.clientId) === String(p.clientId)).length + (App._tavernProjects || []).filter(tp => String(tp.clientId) === String(p.clientId)).length;
   const hireRate = customerOrders > 0 ? Math.min(100, Math.round((customerOrders / Math.max(authorPosts, customerOrders)) * 100)) : 0;
   const authorRating = author ? Math.max(0, Number(author.rating) || 0) : 0;
   const authorDate = author && author.createdAt ? fmtDate(author.createdAt) : '—';
@@ -823,8 +857,9 @@ function renderTavernProjectDetail(projectId, sidebar, me){
       ${proposals.length ? proposals.map(pr => {
         const fr = App.user(pr.freelancerId);
         const frName = fr ? esc(fr.name) : '—';
-        const frAvi = fr && fr.avatar
-          ? `<img class="td-proposal-avi" src="${esc(fr.avatar)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="td-client-avi-init td-proposal-avi" style="display:none">${initials(fr.name)}</div>`
+        const frAviUrl = fr ? safeUrl(fr.avatar) : '';
+        const frAvi = frAviUrl
+          ? `<img class="td-proposal-avi" src="${esc(frAviUrl)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="td-client-avi-init td-proposal-avi" style="display:none">${initials(fr.name)}</div>`
           : `<div class="td-client-avi-init td-proposal-avi">${fr && fr.name ? initials(fr.name) : '?'}</div>`;
         const stLabel = pr.status === 'accepted' ? 'Принят' : (pr.status === 'rejected' ? 'Отклонён' : 'На рассмотрении');
         return `<div class="td-proposal-item">
@@ -926,7 +961,8 @@ function renderTavernProposalsList(projectId, proposals){
       ${proposals.map(pr => {
         const fr = App.user(pr.freelancerId);
         const frName = fr ? esc(fr.name) : '—';
-        const frAvatar = fr && fr.avatar_url ? `<img class="tavern-card-avatar-img" src="${esc(fr.avatar_url)}" alt="Аватар ${esc(frName)}">` : `<div class="tavern-card-avatar-initials">${initials(frName)}</div>`;
+        const frAvatarUrl = fr ? safeUrl(fr.avatar_url || fr.avatar) : '';
+        const frAvatar = frAvatarUrl ? `<img class="tavern-card-avatar-img" src="${esc(frAvatarUrl)}" alt="Аватар ${esc(frName)}">` : `<div class="tavern-card-avatar-initials">${initials(frName)}</div>`;
         const statusColor = pr.status === 'pending' ? '' : (pr.status === 'accepted' ? 'var(--green)' : '#ef4444');
         return `<div class="tavern-proposal-item" data-proposal="${pr.id}">
           <div class="tavern-card-author">
@@ -941,35 +977,20 @@ function renderTavernProposalsList(projectId, proposals){
 }
 function startTavernTimers(){
   if (window.tavernTimerInterval) clearInterval(window.tavernTimerInterval);
-  window.tavernTimerInterval = setInterval(function(){
+  var updateTimers = function(){
     var cards = document.querySelectorAll('.contra-card[data-expires]');
-    if (!cards.length){ clearInterval(window.tavernTimerInterval); return; }
+    if (!cards.length){
+      if (window.tavernTimerInterval){ clearInterval(window.tavernTimerInterval); window.tavernTimerInterval = null; }
+      return;
+    }
     cards.forEach(function(card){
-      var expiresStr = card.getAttribute('data-expires');
-      var expiresDate = new Date(expiresStr);
-      if (isNaN(expiresDate.getTime())){
-        var createdStr = card.getAttribute('data-created') || new Date().toISOString();
-        expiresDate = new Date(new Date(createdStr).getTime() + 7 * 24 * 60 * 60 * 1000);
-      }
-      var now = new Date();
-      var diff = expiresDate - now;
       var el = card.querySelector('.contra-timer-text');
       if (!el) return;
-      if (diff <= 0){
-        el.textContent = 'Истекло';
-        return;
-      }
-      var days = Math.floor(diff / 86400000);
-      var hours = Math.floor((diff % 86400000) / 3600000);
-      var minutes = Math.floor((diff % 3600000) / 60000);
-      var seconds = Math.floor((diff % 60000) / 1000);
-      var s = '';
-      if (days > 0) s += days + 'д ';
-      if (hours > 0 || days > 0) s += hours + 'ч ';
-      s += minutes + 'м ' + seconds + 'с';
-      el.textContent = s;
+      el.textContent = formatTavernTimer(card.getAttribute('data-expires'), card.getAttribute('data-created'));
     });
-  }, 1000);
+  };
+  updateTimers();
+  window.tavernTimerInterval = setInterval(updateTimers, 1000);
 }
 export function viewTavern(params){
   setTimeout(() => incrementQuestProgress('respondTavern'), 100);
@@ -984,7 +1005,7 @@ export function viewTavern(params){
   const max = params.max || '';
   const sview = params.view || 'browse';
   const projects = App.tavernProjects({ category: cat, q, budgetMin: min, budgetMax: max });
-  const myProjects = me ? App.tavernProjects().filter(p => p.clientId === me.id) : [];
+  const myProjects = me ? App.tavernProjects().filter(p => String(p.clientId) === String(me.id)) : [];
   const connectsLeft = me ? (me.connectsRemaining ?? 50) : 0;
   const categoryOptions = CATS.map(function(c){ return { value: c.id, label: c.name }; });
   const sidebar = `
@@ -1003,8 +1024,8 @@ export function viewTavern(params){
       ${me && me.role === 'freelancer' ? `
         <div class="tavern-connects">
           <strong>Коннекты:</strong> <span class="tavern-connects-count">${connectsLeft}</span>
-          <div class="muted small">из 50 коннектов</div>
-          <div class="tavern-connects-bar"><div class="tavern-connects-fill" style="width:${Math.round(connectsLeft/50*100)}%"></div></div>
+          <div class="muted small">${connectsLeft > 50 ? '50 базовых + ' + (connectsLeft - 50) + ' бонус' : 'из 50 коннектов'}</div>
+          <div class="tavern-connects-bar"><div class="tavern-connects-fill" style="width:${Math.min(100, Math.round(connectsLeft/50*100))}%"></div></div>
         </div>
       ` : ''}
       ${me && me.role !== 'freelancer' ? `
@@ -1125,8 +1146,8 @@ export function viewTask(id){
     App.ensureProfileById(t?.clientId);
   }
   var me = App.me();
-  var responses = App.state.responses.filter(function(r){ return r && r?.taskId === id; });
-  var own = me && u && me?.id === u?.id;
+  var responses = App.state.responses.filter(function(r){ return r && String(r?.taskId) === String(id); });
+  var own = me && u && String(me?.id) === String(u?.id);
   return '<div class="container">'+
     '<a class="btn-ghost" href="/tavern" data-link>← Все задания</a>'+
     '<div class="card" style="margin-top:8px">'+
@@ -1195,12 +1216,12 @@ export function viewTask(id){
                 '<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--t-text)">'+
                   '<span><b>'+fmtMoney(p?.price)+'</b></span>'+
                   '<span class="muted small">Срок: '+esc(p?.deadline || '')+'</span>'+
-                  (p?.videoUrl ? '<a class="small" href="'+esc(p.videoUrl)+'" target="_blank" rel="noopener">📹 Видео-визитка</a>' : '')+
+                  (p?.videoUrl && safeUrl(p.videoUrl) ? '<a class="small" href="'+esc(safeUrl(p.videoUrl))+'" target="_blank" rel="noopener">📹 Видео-визитка</a>' : '')+
                 '</div>'+
               '</div>'+
               (own ? '<button class="btn-outline btn-sm" data-msg-user="'+(f?.id || p?.freelancerId || '')+'">Написать</button>' : '')+
             '</div>'+
-            (p?.videoUrl ? '<video class="proposal-video" src="'+esc(p.videoUrl)+'" controls preload="metadata" style="margin-top:10px;max-width:480px;width:100%;border-radius:8px"></video>' : '')+
+            (p?.videoUrl && safeUrl(p.videoUrl) ? '<video class="proposal-video" src="'+esc(safeUrl(p.videoUrl))+'" controls preload="metadata" style="margin-top:10px;max-width:480px;width:100%;border-radius:8px"></video>' : '')+
           '</div>';
         }).join('');
     })()+
@@ -1222,7 +1243,7 @@ export function viewService(id){
     App.ensureProfileById(s?.freelancerId);
   }
   var me = App.me();
-  var own = me && f && me?.id === f?.id;
+  var own = me && f && String(me?.id) === String(f?.id);
   return '<div class="container">'+
     '<a class="btn-ghost" href="/services" data-link>← Все услуги</a>'+
     '<div class="card" style="margin-top:8px">'+
@@ -1254,9 +1275,9 @@ export function viewService(id){
 export function viewOrders(query){
   var me = App.me();
   if (!me) return '<div class="container">'+emptyState('Авторизуйтесь для просмотра заказов','<a class="btn-primary" onclick="window.navigate(\'#login\')">Войти</a>')+'</div>';
-  var orders = App.state.orders.filter(function(o){ return o.clientId === me.id || o.freelancerId === me.id; });
-  var totalSpent = orders.filter(function(o){ return o.clientId === me.id && o.status === 'completed'; }).reduce(function(s,o){ return s+(o.amount||o.total||0); },0);
-  var totalEarned = orders.filter(function(o){ return o.freelancerId === me.id && o.status === 'completed'; }).reduce(function(s,o){ return s+(o.amount||o.total||0); },0);
+  var orders = App.state.orders.filter(function(o){ return String(o.clientId) === String(me.id) || String(o.freelancerId) === String(me.id); });
+  var totalSpent = orders.filter(function(o){ return String(o.clientId) === String(me.id) && o.status === 'completed'; }).reduce(function(s,o){ return s+(o.amount||o.total||0); },0);
+  var totalEarned = orders.filter(function(o){ return String(o.freelancerId) === String(me.id) && o.status === 'completed'; }).reduce(function(s,o){ return s+(o.amount||o.total||0); },0);
   var statusCounts = {active:0,completed:0,pending:0,review:0,negotiation:0,cancelled:0};
   orders.forEach(function(o){ if (statusCounts[o.status] !== undefined) statusCounts[o.status]++; });
   return '<div class="container"><div class="orders-page">'+
@@ -1283,7 +1304,7 @@ export function viewProfile(id){
   const loading = !App.state.isLoaded || App.state._loadedProfileIds?.[id] === 'loading';
   var cached = null; try { cached = App._restoreProfile ? App._restoreProfile() : null } catch(_){}
   var u = App.user(id);
-  if (!u && cached && id === App.state.session) {
+  if (!u && cached && String(id) === String(App.state.session)) {
     u = { id: App.state.session, name: cached.name, avatar: cached.avatar, cover_url: cached.cover_url, role: 'freelancer', bio: '', specialization: '', rating: 0, reviews_count: 0, orders_done: 0, orders_total: 0, lastSeen: 0, activity_status: 'free' };
   }
   if (!u && !loading && !App.state._loadedProfileIds?.[id]) {
@@ -1294,14 +1315,16 @@ export function viewProfile(id){
   if (!u) return '<div class="container" style="padding:60px 0;text-align:center">' + emptyState('Пользователь не найден или удалён', '<a class="btn-primary" href="/freelancers" data-link>← Исполнители</a>') + '</div>';
 
   const me = App.me();
-  if (me && me.id !== id && u?.role === 'freelancer') incrementQuestProgress('viewProfiles');
-  const own = me && me?.id === id;
+  if (me && String(me.id) !== String(id) && u?.role === 'freelancer') incrementQuestProgress('viewProfiles');
+  const own = me && String(me?.id) === String(id);
   const m = App.metrics(id) || {};
-  const services = App.state.services.filter(s => s && s?.freelancerId === id);
+  const services = App.state.services.filter(s => s && String(s?.freelancerId) === String(id));
   const reviews = App.reviewsFor(id) || [];
   const portfolio = App.portfolioFor(id) || [];
-  var avatarImg = u?.avatar ? '<img '+_profileImgSrc(u.avatar)+' alt="'+esc(u?.name)+'">' : '<span class="avi-initial">'+esc(initials(u?.name))+'</span>';
-  var coverImg = u?.cover_url ? '<img '+_profileImgSrc(u.cover_url)+' alt="Обложка">' : '';
+  const safeAvatar = safeUrl(u?.avatar);
+  const safeCover = safeUrl(u?.cover_url);
+  var avatarImg = safeAvatar ? '<img '+_profileImgSrc(safeAvatar)+' alt="'+esc(u?.name)+'">' : '<span class="avi-initial">'+esc(initials(u?.name))+'</span>';
+  var coverImg = safeCover ? '<img '+_profileImgSrc(safeCover)+' alt="Обложка">' : '';
   return `
   <div class="container">
     <div class="card" style="padding:0;overflow:hidden">
@@ -1356,7 +1379,8 @@ export function viewProfile(id){
       </div>
       ${portfolio.length ? `<div class="portfolio-grid">${portfolio.map((p, i) => {
         const imgs = (p?.imageUrls && p?.imageUrls.length) ? p.imageUrls : (p?.imageUrl ? [p.imageUrl] : []);
-        const cover = imgs[0] || '';
+        const cover = safeUrl(imgs[0] || '');
+        const pUrl = safeUrl(p?.projectUrl);
         return `
         <div class="portfolio-item" data-portfolio="${p?.id}" data-portfolio-uid="${id}" style="animation-delay:${i * 0.05}s">
           <div class="p-cover">
@@ -1365,7 +1389,7 @@ export function viewProfile(id){
             <div class="p-overlay">
               <div class="p-title">${esc(p?.title)}</div>
               ${p?.description ? `<div class="p-desc">${esc(p?.description)}</div>` : ''}
-              ${p?.projectUrl ? `<a href="${esc(p.projectUrl)}" target="_blank" rel="noopener" style="font-size:12px;color:rgba(255,255,255,.85);margin:2px 0 0;display:inline-block">🔗 Открыть проект</a>` : ''}
+              ${pUrl ? `<a href="${esc(pUrl)}" target="_blank" rel="noopener" style="font-size:12px;color:rgba(255,255,255,.85);margin:2px 0 0;display:inline-block">🔗 Открыть проект</a>` : ''}
               ${own ? `<div class="p-actions"><button class="btn-outline btn-sm" data-delete-portfolio="${p?.id}">Удалить</button></div>` : ''}
             </div>
           </div>
@@ -1395,10 +1419,10 @@ export function viewMe(tabParam){
   const urlTab = typeof parsePath === 'function' ? parsePath().params.tab : null;
   const tab = (tabParam || urlTab || (me.role === 'freelancer' ? 'services' : 'orders')).replace('withdrawals', 'transactions');
   const m = App.metrics(me.id);
-  const myOrders = App.state.orders.filter(o => o.clientId === me.id || o.freelancerId === me.id);
-  const myServices = App.state.services.filter(s => s.freelancerId === me.id);
-  const myTasks = App.state.tasks.filter(t => t.clientId === me.id);
-  const myResponses = App.state.responses.filter(r => r.freelancerId === me.id);
+  const myOrders = App.state.orders.filter(o => String(o.clientId) === String(me.id) || String(o.freelancerId) === String(me.id));
+  const myServices = App.state.services.filter(s => String(s.freelancerId) === String(me.id));
+  const myTasks = App.state.tasks.filter(t => String(t.clientId) === String(me.id));
+  const myResponses = App.state.responses.filter(r => String(r.freelancerId) === String(me.id));
   var pushSub = false; try { pushSub = !!localStorage.getItem('push_sub') } catch(_){}
   return `
   <div class="container">
@@ -1518,7 +1542,7 @@ export function meOrders(orders, me){
     disputed:'Открыт спор. Админ разберётся.',
   };
   const html = orders.map(o => {
-    const isFree = me.id === o.freelancerId;
+    const isFree = String(me.id) === String(o.freelancerId);
     const other = App.user(isFree ? o.clientId : o.freelancerId);
     const canPay = !isFree && o.status === 'created';
     const canStart = isFree && o.status === 'paid_escrow';
@@ -1526,8 +1550,8 @@ export function meOrders(orders, me){
     const canApprove = !isFree && o.status === 'under_review';
     const canDispute = o.status === 'paid_escrow' || o.status === 'in_progress' || o.status === 'under_review';
     const canCancel = o.status !== 'completed' && o.status !== 'cancelled' && o.status !== 'disputed';
-    const canReviewClient = isFree && o.status === 'completed' && !App.state.reviews.some(r => r.orderId === o.id && r.reviewerId === me.id && r.targetRole === 'client');
-    const canReviewFl = !isFree && o.status === 'completed' && !App.state.reviews.some(r => r.orderId === o.id && r.reviewerId === me.id && r.targetRole === 'freelancer');
+    const canReviewClient = isFree && o.status === 'completed' && !App.state.reviews.some(r => String(r.orderId) === String(o.id) && String(r.reviewerId) === String(me.id) && r.targetRole === 'client');
+    const canReviewFl = !isFree && o.status === 'completed' && !App.state.reviews.some(r => String(r.orderId) === String(o.id) && String(r.reviewerId) === String(me.id) && r.targetRole === 'freelancer');
     const statusColor = {
       created:'rgba(245,158,11,.14),#D97706', paid_escrow:'var(--green-l),var(--green)',
       in_progress:'var(--t-surface-2),var(--t-text)', under_review:'rgba(139,92,246,.14),#8B5CF6',
@@ -1556,7 +1580,7 @@ export function meOrders(orders, me){
           ${autoCloseBannerHTML(o, isFree)}
           ${o.disputeReason ? `<div class="small" style="margin-top:4px;color:#D97706">⚠ Причина спора: ${esc(o.disputeReason)}</div>` : ''}
           <div class="time-tracking small muted" data-order="${o.id}" style="margin-top:4px;font-size:11px"></div>
-          ${App.state.reviews.filter(r=>r.orderId===o.id).map(r=>`<span>★ ${r.rating}</span>`).join('')}
+          ${App.state.reviews.filter(r=>String(r.orderId)===String(o.id)).map(r=>`<span>★ ${r.rating}</span>`).join('')}
         </div>
         <div class="right">
           <div class="price">${fmtMoney(o.price)}</div>
@@ -3580,7 +3604,7 @@ export function viewMyTasks(){
     </div>`;
   }
   const myTasks = App.state.tasks
-    .filter(t => t.clientId === me.id)
+    .filter(t => String(t.clientId) === String(me.id))
     .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
   const total = myTasks.length;
   const totalBudget = myTasks.reduce((s,t) => s + Number(t.budget||0), 0);
@@ -3652,7 +3676,8 @@ export function viewMessages(activeChatId){
             var last = (c.lastText || '—');
             if (last.startsWith('[VOICE_MSG]:')) last = '🎤 Голосовое сообщение';
             else if (last.startsWith('[IMAGE_MSG]:')) last = '📷 Фотография';
-            return `<div class="chat-item ${String(c.id)===String(active.id)?'active':''}" data-chat="${c.id}" onclick="ChatController._onItemClick(this)">
+            else if (last.startsWith('[FILE_MSG]:')) last = '📎 Файл';
+            return `<div class="chat-item ${String(c.id)===String(active.id)?'active':''}" data-chat="${c.id}">
               ${aviHTML(o)}
               <div class="ci-body">
                 <div class="ci-top">
@@ -3667,35 +3692,39 @@ export function viewMessages(activeChatId){
       </div>
       <div class="chat-pane">
         <div class="chat-head">
-          <button class="chat-back" id="chatBackBtn" aria-label="К диалогам">← К диалогам</button>
+          <button type="button" class="chat-back" id="chatBackBtn" aria-label="К диалогам">← К диалогам</button>
           ${aviHTML(other)}
           <div>
             <div class="name">${esc(other?other.name:'—')}</div>
             <div class="muted small">${other ? (App.isOnline(other) ? '<span class="online-dot"></span> Онлайн' : 'Был(а) ' + fmtDate(other.lastSeen)) : ''}</div>
-            <div class="typing-indicator" id="typingIndicator" style="display:none;font-size:12px;color:var(--green)">\uD83D\uDCDD \u043F\u0435\u0447\u0430\u0442\u0430\u0435\u0442...</div>
+            <div class="typing-indicator" id="typingIndicator">\u043F\u0435\u0447\u0430\u0442\u0430\u0435\u0442...</div>
           </div>
           <div class="spacer"></div>
-          ${other ? `<button class="btn-ghost btn-sm chat-delete-btn" id="deleteChatBtn" title="\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0447\u0430\u0442">\uD83D\uDDD1\uFE0F</button>` : ''}
-          ${other ? `<a class="btn-outline btn-sm" href="/profile/${other.id}" data-link>Профиль</a>` : ''}
+          ${other ? `<div class="chat-head-actions">
+            <button type="button" class="btn-outline btn-sm chat-delete-btn" id="deleteChatBtn" title="\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0447\u0430\u0442" aria-label="\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0447\u0430\u0442">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            </button>
+            <a class="btn-outline btn-sm" href="/profile/${other.id}" data-link>Профиль</a>
+          </div>` : ''}
         </div>
         <div class="chat-body" id="chatBody">
           ${renderChatMessagesBody(msgs, me)}
         </div>
         <form class="chat-form" id="chatForm" action="javascript:void(0)" onsubmit="event.preventDefault();event.stopPropagation();return false;">
           <div class="chat-form-inner">
-            <div class="chat-preview" id="chatPreview" style="display:none"></div>
+            <div class="chat-preview" id="chatPreview"></div>
             <div class="chat-form-row">
-              <input class="input" id="chatText" placeholder="Напишите сообщение..." autocomplete="off" onkeydown="ChatController._onInputKeydown(event)">
+              <input class="input" id="chatText" placeholder="Напишите сообщение..." autocomplete="off">
               <button type="button" class="chat-attach-btn" id="chatAttachBtn" aria-label="Прикрепить файл">📎</button>
               <button type="button" class="chat-action-btn" id="chatVoiceBtn" aria-label="Голосовое сообщение">
                 <svg class="icon-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 19v4M8 23h8"/>
                 </svg>
               </button>
-              <button class="btn-primary" type="button" id="sendBtn" onclick="ChatController._onSubmit()">Отправить</button>
+              <button class="btn-primary" type="submit" id="sendBtn">Отправить</button>
             </div>
           </div>
-          <input type="file" id="chatFileInput" accept="image/*" style="display:none">
+          <input type="file" id="chatFileInput" class="chat-file-input" accept="image/jpeg,image/png,image/webp,application/pdf,audio/webm" multiple>
         </form>
       </div>
     </div>
@@ -3704,11 +3733,11 @@ export function viewMessages(activeChatId){
 
 export function renderChatMessagesBody(msgs, me){
   return msgs.map(m => {
-    const isMine = m.senderId === me.id;
+    const isMine = String(m.senderId) === String(me.id);
     const isDeleted = m.deletedAt && m.deletedForAll
 
     if (isDeleted) {
-      return '<div class="bubble ' + (isMine ? 'out' : 'in') + ' deleted-msg" data-id="' + m.id + '"><span class="deleted-stub" style="font-style:italic;color:var(--t-muted,#9CA3AF);font-size:13px">\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0443\u0434\u0430\u043B\u0435\u043D\u043E</span></div>'
+      return '<div class="bubble ' + (isMine ? 'out' : 'in') + ' deleted-msg" data-id="' + esc(m.id) + '"><span class="deleted-stub">\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0443\u0434\u0430\u043B\u0435\u043D\u043E</span></div>'
     }
 
     let statusHtml = '';
@@ -3718,7 +3747,7 @@ export function renderChatMessagesBody(msgs, me){
       else if (m.deliveredAt) statusHtml = '<span class="msg-status"><span class="check done">\u2713\u2713</span></span>';
       else statusHtml = '<span class="msg-status"><span class="check">\u2713</span></span>';
     }
-    const editedHtml = m.editedAt ? ' <span class="edited-label" style="font-size:11px;color:var(--t-muted,#9CA3AF);font-style:italic">\u0438\u0437\u043C\u0435\u043D\u0435\u043D\u043E</span>' : '';
+    const editedHtml = m.editedAt ? ' <span class="edited-label">\u0438\u0437\u043C\u0435\u043D\u0435\u043D\u043E</span>' : '';
     const imgHtml = m.imageUrl && (!m.fileType || m.fileType.startsWith('image/')) ? '<img class="chat-img" src="' + esc(safeUrl(m.imageUrl)) + '" alt="\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u0432 \u0447\u0430\u0442\u0435" loading="lazy" decoding="async">' : '';
     const fileHtml = m.fileName && (!m.imageUrl || (m.fileType && !m.fileType.startsWith('image/'))) ? '<div class="chat-file"><a href="' + esc(safeUrl(m.imageUrl)) + '" download="' + esc(m.fileName) + '" class="chat-file-link">\uD83D\uDCCE ' + esc(m.fileName) + '</a></div>' : '';
     var textHtml = '';
@@ -3732,7 +3761,7 @@ export function renderChatMessagesBody(msgs, me){
       }
     }
     const eid = esc(m.id)
-    const menuBtn = isMine ? '<button class="chat-msg-menu-btn" data-id="' + eid + '" onclick="ChatController._showActionMenu(\'' + eid + '\')">\u22EE</button>' : '';
+    const menuBtn = isMine ? '<button type="button" class="chat-msg-menu-btn" data-id="' + eid + '" onclick="ChatController._showActionMenu(\'' + eid + '\')">\u22EE</button>' : '';
     return '<div class="bubble ' + (isMine ? 'out' : 'in') + '" data-id="' + eid + '">' + menuBtn + imgHtml + fileHtml + textHtml + '<span class="time">' + fmtDate(m.createdAt) + editedHtml + statusHtml + '</span></div>';
   }).join('');
 }
@@ -3780,9 +3809,10 @@ export function viewFreelancers(params){
 }
 export function freelancerCard(u){
   const m = App.metrics(u.id);
+  const safeAvatar = safeUrl(u.avatar);
   return `
   <a class="fl-card" href="/profile/${u.id}" data-link>
-    <div class="fl-avi">${u.avatar ? `<img src="${esc(u.avatar)}" alt="Аватар ${esc(u.name)}" loading="lazy" decoding="async" width="48" height="48" style="object-fit:cover">` : `<span class="avi-initial">${esc(initials(u.name))}</span>`}</div>
+    <div class="fl-avi">${safeAvatar ? `<img src="${esc(safeAvatar)}" alt="Аватар ${esc(u.name)}" loading="lazy" decoding="async" width="48" height="48" style="object-fit:cover">` : `<span class="avi-initial">${esc(initials(u.name))}</span>`}</div>
     <div class="fl-body">
       <div class="fl-name">${esc(u.name)}</div>
       <div class="fl-spec">${esc(u.specialization || (u.role==='freelancer'?'Фрилансер':'Заказчик'))}</div>
@@ -3801,8 +3831,8 @@ export function viewOffer(taskId){
   if (!t) return notFound('Задание не найдено');
   const me = App.me();
   const client = App.user(t.clientId);
-  const own = me && me.id === t.clientId;
-  const already = me ? App.state.proposals.find(p => p.projectId === t.id && p.freelancerId === me.id) : null;
+  const own = me && String(me.id) === String(t.clientId);
+  const already = me ? App.state.proposals.find(p => String(p.projectId) === String(t.id) && String(p.freelancerId) === String(me.id)) : null;
   if (!me){
     return `<div class="offer-shell">
       <div class="offer-card offer-empty">
@@ -3978,7 +4008,7 @@ function taskCard(t, alreadyResponded, ownTask){
   if (alreadyResponded === undefined) alreadyResponded = false;
   if (ownTask === undefined) ownTask = false;
   var u = App.user(t.clientId);
-  var responses = App.state.responses.filter(function(r){ return r.taskId === t.id; }).length;
+  var responses = App.state.responses.filter(function(r){ return String(r.taskId) === String(t.id); }).length;
   var bookmarked = App.me() ? App.isBookmarked('job', t.id) : false;
   return '<article class="list-card" data-task="'+t.id+'">'+
     aviHTML(u)+
@@ -4005,7 +4035,7 @@ function taskCard(t, alreadyResponded, ownTask){
 }
 
 function myTaskCard(t){
-  var responses = App.state.responses.filter(function(r){ return r.taskId === t.id; }).length;
+  var responses = App.state.responses.filter(function(r){ return String(r.taskId) === String(t.id); }).length;
   var proposals = App.proposalsForProject ? App.proposalsForProject(t.id).length : 0;
   return '<article class="list-card" data-task="'+t.id+'">'+
     '<div class="body">'+
@@ -4027,6 +4057,24 @@ function myTaskCard(t){
     '</div>'+
   '</article>';
 }
+function serviceCategorySvg(cat){
+  var p = '';
+  switch (cat) {
+    case 'dev':     p = '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>'; break;
+    case 'design':  p = '<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/>'; break;
+    case 'text':    p = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>'; break;
+    case 'seo':     p = '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'; break;
+    case 'smm':     p = '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'; break;
+    case 'av':      p = '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>'; break;
+    case 'biz':     p = '<rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>'; break;
+    case 'gaming':
+    case 'boost':   p = '<path d="M6 12h4m-2-2v4m7-1h.01M17 11h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5h-1.5l-2-2h-3l-2 2H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z"/>'; break;
+    case 'ai':      p = '<path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/><path d="M6 10v2a6 6 0 0 0 12 0v-2"/><line x1="12" y1="18" x2="12" y2="22"/>'; break;
+    case 'traffic': p = '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'; break;
+    default:        p = '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'; break;
+  }
+  return '<svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+}
 function serviceCard(s){
   if (!s) return '';
   var f = App.user(s?.freelancerId);
@@ -4036,20 +4084,29 @@ function serviceCard(s){
   var m = f && f?.id ? App.metrics(f?.id) : { ratingAvg: 0, reviewsCount: 0 };
   var bookmarked = App.me() ? App.isBookmarked('service', s?.id) : false;
   var titleStr = String(s?.title || 'Услуга без названия');
-  return '<a class="svc-card c-'+(s?.category || 'other')+'" data-go="/service/'+(s?.id || '')+'">'+
-    '<div class="svc-cover">'+esc(titleStr.length>40?titleStr.slice(0,40)+'…':titleStr)+'</div>'+
+  var cat = s?.category || 'other';
+  var coverUrl = safeUrl(s?.imageUrl || s?.coverUrl || '');
+  var ratingLine = (m.reviewsCount || 0) > 0
+    ? '<div class="muted">★ '+(m.ratingAvg||'—')+' · '+m.reviewsCount+' '+reviewsWord(m.reviewsCount)+'</div>'
+    : '<div class="muted"><span class="svc-new-badge">Новая услуга</span></div>';
+  return '<a class="svc-card c-'+cat+'" data-go="/service/'+(s?.id || '')+'">'+
+    '<div class="svc-cover">'+
+      (coverUrl
+        ? '<img class="svc-cover-img" src="'+esc(coverUrl)+'" alt="'+esc(titleStr)+'" loading="lazy" decoding="async">'
+        : '<span class="svc-cover-icon">'+serviceCategorySvg(cat)+'</span>')+
+      '<span class="svc-cover-badge">'+esc(catName(cat))+'</span>'+
+      '<button type="button" class="btn-bookmark-svc '+(bookmarked?'on':'')+'" data-bookmark="service|'+(s?.id || '')+'" title="'+(bookmarked?'В избранном':'В избранное')+'" aria-label="'+(bookmarked?'В избранном':'В избранное')+'">'+(bookmarked?'★':'☆')+'</button>'+
+    '</div>'+
     '<div class="svc-body">'+
-      '<div class="svc-title">'+esc(titleStr)+
-        '<button class="btn-bookmark-svc '+(bookmarked?'on':'')+'" data-bookmark="service|'+(s?.id || '')+'" title="'+(bookmarked?'В избранном':'В избранное')+'">'+(bookmarked?'★':'☆')+'</button>'+
-      '</div>'+
+      '<div class="svc-title">'+esc(titleStr)+'</div>'+
       '<div class="row" style="gap:8px">'+aviHTML(f)+
-        '<div style="font-size:12px">'+
-          '<div style="font-weight:600;color:var(--t-text)">'+esc(f ? f?.name : 'Фрилансер')+'</div>'+
-          '<div class="muted">★ '+(m.ratingAvg||'—')+' · '+m.reviewsCount+' '+reviewsWord(m.reviewsCount)+'</div>'+
+        '<div style="font-size:12px;min-width:0">'+
+          '<div class="svc-author">'+esc(f ? f?.name : 'Фрилансер')+'</div>'+
+          ratingLine+
         '</div>'+
       '</div>'+
       '<div class="svc-meta">'+
-        '<span class="chip">'+esc(catName(s?.category))+'</span>'+
+        '<span class="chip">'+esc(catName(cat))+'</span>'+
         '<span class="price">'+fmtMoney(s?.price)+'</span>'+
       '</div>'+
     '</div>'+
@@ -4284,7 +4341,7 @@ export function viewAdminUsers(){
       var dotColor = isBlocked ? '#ef4444' : '#22c55e';
       var statusText = isBlocked ? 'Заблокирован' : 'Активен';
       var roleDot = u.isAdmin ? '#a855f7' : u.role === 'freelancer' ? '#60a5fa' : '#34d399';
-      var isSelf = u.id === me?.id;
+      var isSelf = String(u.id) === String(me?.id);
       return '<tr>'+
         '<td class="admin-user-cell" data-label="Пользователь"><a href="/profile/'+u.id+'" data-link class="admin-user-name">'+esc(u.name||'Без имени')+'</a><div class="admin-user-email">'+esc(u.email||'')+'</div></td>'+
         '<td data-label="Роль"><span class="admin-dot" style="background:'+roleDot+'"></span> '+roleLabel+'</td>'+
@@ -4648,7 +4705,7 @@ export function openServiceForm(prefillTitle){
 export function openRespondForm(taskId){
   var t = App.task(taskId); if (!t) return;
   var me = App.me();
-  if (me && t?.clientId === me?.id){ toast('Вы не можете откликнуться на своё задание','error'); return; }
+  if (me && String(t?.clientId) === String(me?.id)){ toast('Вы не можете откликнуться на своё задание','error'); return; }
   openModal('<button class="close" data-close>&times;</button><h2>Откликнуться на задание</h2>'+
     '<p class="sub">'+esc(t?.title)+' · бюджет '+fmtMoney(t?.budget)+'</p>'+
     '<form id="respForm" onsubmit="event.preventDefault(); return false;"><div class="form-row"><label>Сопроводительное сообщение</label>'+
@@ -4674,7 +4731,7 @@ export function openRespondForm(taskId){
 export function openOrderForm(serviceId){
   var s = App.service(serviceId); if (!s) return;
   var me = App.me();
-  if (me && (me.id === s?.freelancerId || me.id === s?.userId)){ toast('Нельзя заказать собственную услугу','error'); return; }
+  if (me && (String(me.id) === String(s?.freelancerId) || String(me.id) === String(s?.userId))){ toast('Нельзя заказать собственную услугу','error'); return; }
   var balance = me ? (me.balance || 0) : 0;
   var enough = balance >= (s?.price || 0);
   openModal('<button class="close" data-close aria-label="Закрыть">&times;</button><h2>Оформление заказа</h2>'+
@@ -5087,7 +5144,7 @@ export function openPortfolioModal(){
 }
 export async function openChatWith(userId){
   if (!requireAuth()) return;
-  var me = App.me(); if (me.id === userId){ toast('Это вы сами 🙂','error'); return; }
+  var me = App.me(); if (String(me.id) === String(userId)){ toast('Это вы сами 🙂','error'); return; }
   try {
     var c = await App.ensureChat(me.id, userId, {});
     navigate('/messages?chat=' + c.id);
@@ -5227,6 +5284,7 @@ export function bindAfterRender(route, param, params){
             if (feedEl){
               feedEl.innerHTML = renderHomeFeedHTML(key, App.me());
               bindContraCardMenus();
+              startTavernTimers();
             }
           };
         });
@@ -5261,6 +5319,7 @@ export function bindAfterRender(route, param, params){
           showQuestsModal();
         });
         bindContraCardMenus();
+        startTavernTimers();
       }
     } catch(_) {}
   }
@@ -5570,7 +5629,7 @@ export function bindAfterRender(route, param, params){
         catch(e){ toast(e.message,'error'); }
       } else if (btn.dataset.resetbalance !== undefined){
         var uid = btn.dataset.resetbalance;
-        var u = App.state.users.find(function(x){ return x.id === uid; });
+        var u = App.state.users.find(function(x){ return String(x.id) === String(uid); });
         if (!confirm('Вы уверены, что хотите обнулить баланс пользователя «'+(u?esc(u.name):'')+'»?')) return;
         try { await App.resetUserBalance(uid); toast('Баланс обнулён','success'); render(); }
         catch(e){ toast(e.message,'error'); }
@@ -5670,7 +5729,7 @@ export function bindAfterRender(route, param, params){
       if (!requireAuth()) return;
       var pid = b.dataset.respond;
       var me = App.me();
-      if (me && (App._tavernProposals||[]).some(function(p){ return p.projectId === pid && p.freelancerId === me.id; })){
+      if (me && (App._tavernProposals||[]).some(function(p){ return String(p.projectId) === String(pid) && String(p.freelancerId) === String(me.id); })){
         toast('Вы уже откликнулись на этот проект','error'); return;
       }
       openTavernRespondModal(pid);

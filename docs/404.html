@@ -3,13 +3,13 @@
 <head><meta charset="utf-8"><title>ShiLOT</title>
 <script>
   sessionStorage.redirect = location.pathname + location.search + location.hash
-  var segs = location.pathname.split('/').filter(Boolean)
-  if (segs.length <= 1) {
-    sessionStorage.spaBase = ''
-    location.replace('index.html')
+  var isGh = location.pathname.indexOf('/shilot-freelance') === 0
+  if (isGh) {
+    sessionStorage.spaBase = '/shilot-freelance'
+    location.replace('/shilot-freelance/index.html')
   } else {
-    sessionStorage.spaBase = '/' + segs[0]
-    location.replace('/' + segs[0] + '/index.html')
+    sessionStorage.spaBase = ''
+    location.replace('/index.html')
   }
 </script>
 </head>

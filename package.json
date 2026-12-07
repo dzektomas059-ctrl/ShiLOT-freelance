@@ -7,6 +7,7 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "node update-sw-precache.js && vite build",
     "preview": "vite preview",
+    "lint": "for f in docs/js/*.js docs/sw.js; do node --check \"$f\" || exit 1; done",
     "update-sw": "node update-sw-precache.js"
   },
   "devDependencies": {

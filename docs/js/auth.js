@@ -1,6 +1,6 @@
-import { sb } from './config.min.js?v=36'
-import { $, $$, esc, toast, emptyState, formatCountdown, colorFor, initials } from './utils.min.js?v=36'
-import { App, validateForm, applyFieldErrors, showCustomNotification, showQuestsModal_impl, incrementQuestProgress } from './api.min.js?v=36'
+import { sb } from './config.min.js?v=37'
+import { $, $$, esc, toast, emptyState, formatCountdown, colorFor, initials } from './utils.min.js?v=37'
+import { App, validateForm, applyFieldErrors, showCustomNotification, showQuestsModal_impl, incrementQuestProgress } from './api.min.js?v=37'
 
 const ONBOARDING_STEPS = [
   {icon:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>',title:'Добро пожаловать в ShiLOT!',body:'Фриланс-экосистема нового поколения: проекты в Таверне, готовые услуги, Safe Deal и чат в реальном времени.'},
@@ -14,7 +14,7 @@ function authAsideHTML(badgeText, titleText, descText){
   return `
     <div class="auth-aside">
       <div class="auth-brand">
-        <img src="/icons/logo.png?v=2" alt="ShiLOT" width="28" height="28">
+        <img src="./icons/logo.png?v=2" alt="ShiLOT" width="28" height="28">
         <span>ShiLOT</span>
       </div>
       <div class="auth-aside-copy">
